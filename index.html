@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/refinements.css">
+  <link rel="stylesheet" href="assets/home.css">
   <script src="assets/page-transition.js"></script>
   <script src="site.config.js" defer></script>
   <script src="assets/vendor/libphonenumber-max.js" defer></script>
@@ -18,13 +19,16 @@
   <script src="assets/fields.js" defer></script>
   <script src="assets/contact.js" defer></script>
   <script src="assets/newsletter.js" defer></script>
+  <script src="assets/video-links.js" defer></script>
+  <script src="assets/social-videos.js" defer></script>
+  <script src="assets/reveal.js" defer></script>
 </head>
 <body data-page="home">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header id="site-header" class="site-header"></header>
 
   <main id="main-content" tabindex="-1">
-    <!-- Set the hero video path in site.config.js. -->
+    
     <section class="hero" id="home" aria-labelledby="hero-heading">
       <div class="hero-media-window" id="hero-media-window" aria-hidden="true">
         <video id="hero-video" class="hero-video" muted loop playsinline preload="metadata" tabindex="-1" hidden></video>
@@ -37,6 +41,7 @@
       <div class="hero-inner wide-container">
         <div class="hero-copy">
           <h1 id="hero-heading">Adapted<br>to you</h1>
+          <p class="hero-service">1:1 Fitness Coaching</p>
           <p class="hero-tagline">Every single plan, instruction and adjustment.</p>
           <a class="hero-section-peek" href="#who-i-coach" data-scroll="who-i-coach" aria-label="Scroll to Who I coach"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 9 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
@@ -44,7 +49,7 @@
       <button id="video-toggle" class="video-toggle" type="button" hidden>Pause video</button>
     </section>
 
-    <!-- WHO I COACH: these three cards remain equal in width and height. -->
+    
     <section class="audience-section content-container" id="who-i-coach" aria-labelledby="audience-heading" tabindex="-1">
       <h2 class="section-heading centered" id="audience-heading">Who I coach</h2>
       <div class="audience-grid">
@@ -79,7 +84,7 @@
       <p class="audience-closing"><em>All plans, instructions and adjustments, adapted to you.</em></p>
     </section>
 
-    <!-- ABOUT: the portrait is 75% of a coaching image's desktop width. -->
+    
     <section class="about-section content-container" aria-labelledby="about-heading">
       <div class="about-copy">
         <h2 class="section-heading" id="about-heading">About me</h2>
@@ -94,7 +99,7 @@
       </figure>
     </section>
 
-    <!-- HOW I COACH: all three rows use image-left / text-right on desktop. -->
+    
     <section class="method-section content-container" id="how-i-coach" aria-labelledby="method-heading" tabindex="-1">
       <h2 class="section-heading" id="method-heading">How I coach</h2>
       <div class="method-rows">
@@ -128,19 +133,41 @@
       </div>
     </section>
 
-    <!-- FINAL CALL TO ACTION -->
+    
+    <section class="social-section" id="coaching-videos" aria-labelledby="social-heading">
+      <div class="social-rows" id="social-video-rows"></div>
+      <div class="social-introduction">
+        <h2 class="section-heading" id="social-heading">See how I coach</h2>
+        <p>Exercise explanations, coaching examples and the thinking behind my advice. Watch a few videos here, or find more on my profiles.</p>
+      </div>
+      <noscript><p class="social-unavailable">Enable JavaScript to see the video selection.</p></noscript>
+    </section>
+
     <section class="closing-section" aria-labelledby="closing-heading">
       <div class="closing-inner">
         <h2 id="closing-heading">Interested?<br>Let's get in touch.</h2>
         <p>We can go over your goals and you can ask me any questions you'd like.<br>There's no pressure to sign up!</p>
+        <div class="coaching-pricing" aria-label="Coaching price and commitment">
+          <div class="coaching-price"><strong>€200</strong><span>per month</span></div>
+          <div class="coaching-commitment"><p>3 month initial commitment</p><p>cancellable monthly afterwards</p></div>
+        </div>
         <a class="button button-primary button-large" href="application.html">Apply</a>
         <p class="closing-note">We can hop onto a video/audio call or, if you prefer, we can chat back and forth. If you want to ask questions instead, the contact form is below.</p>
+        <p class="referral-note">Know someone who might be interested in coaching? Feel free to share this website with them.</p>
       </div>
     </section>
   </main>
 
   <footer id="site-footer" class="site-footer"></footer>
   <div id="contact-root"></div>
+  <dialog class="video-dialog" id="social-video-dialog" aria-labelledby="video-dialog-heading">
+    <div class="video-dialog-header">
+      <h2 id="video-dialog-heading">Watch video</h2>
+      <button class="video-dialog-close" type="button" aria-label="Close video"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="social-video-player" class="social-video-player"></div>
+    <a class="video-original-link" id="social-video-original" target="_blank" rel="noopener noreferrer">Open original post</a>
+  </dialog>
   <noscript><p class="noscript-note">Please enable JavaScript to use the navigation and contact form.</p></noscript>
 </body>
 </html>

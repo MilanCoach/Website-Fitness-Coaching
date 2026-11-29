@@ -23,7 +23,7 @@
     form.classList.remove("is-confirming");
     confirmation.setAttribute("aria-hidden", "true");
     input.removeAttribute("aria-hidden");
-    after(reduced.matches ? 0 : 2000, () => {
+    after(reduced.matches ? 0 : 2e3, () => {
       form.dataset.state = "idle";
       input.readOnly = false;
       input.tabIndex = 0;
@@ -36,9 +36,12 @@
   }
   input.addEventListener("input", () => {
     window.CoachUI?.hideNewsletterCue();
-    if (!busy) { clearError(); requestId = null; }
+    if (!busy) {
+      clearError();
+      requestId = null;
+    }
   });
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", async event => {
     event.preventDefault();
     window.CoachUI?.hideNewsletterCue();
     if (busy) return;
@@ -47,7 +50,9 @@
     if (!window.CoachValidation.email(input.value)) {
       input.setAttribute("aria-invalid", "true");
       error.textContent = "You've entered an invalid E-Mail address.";
-      input.focus({ preventScroll: true });
+      input.focus({
+        preventScroll: true
+      });
       return;
     }
     busy = true;
@@ -58,7 +63,10 @@
     input.readOnly = true;
     requestId ||= window.CoachAPI.requestId();
     try {
-      await window.CoachAPI.subscribe({ email: input.value, website: form.elements.website.value }, requestId);
+      await window.CoachAPI.subscribe({
+        email: input.value,
+        website: form.elements.website.value
+      }, requestId);
       if (submittedGeneration !== generation) return;
       form.removeAttribute("aria-busy");
       form.dataset.state = "confirming";
@@ -68,7 +76,7 @@
       button.setAttribute("aria-label", "Confirmation E-Mail requested");
       status.textContent = "Please check your E-Mail to confirm your subscription.";
       form.classList.add("is-confirming");
-      after(reduced.matches ? 0 : 1000, () => {
+      after(reduced.matches ? 0 : 1e3, () => {
         form.dataset.state = "success";
         after(2500, restore);
       });
@@ -85,10 +93,19 @@
   });
   window.addEventListener("pagehide", () => {
     generation++;
-    timers.forEach(clearTimeout); timers = [];
-    form.classList.remove("is-confirming"); form.dataset.state = "idle"; form.removeAttribute("aria-busy");
-    confirmation.setAttribute("aria-hidden", "true"); input.removeAttribute("aria-hidden");
-    input.value = ""; input.readOnly = false; input.tabIndex = 0;
-    button.disabled = false; button.removeAttribute("aria-label"); busy = false; requestId = null;
+    timers.forEach(clearTimeout);
+    timers = [];
+    form.classList.remove("is-confirming");
+    form.dataset.state = "idle";
+    form.removeAttribute("aria-busy");
+    confirmation.setAttribute("aria-hidden", "true");
+    input.removeAttribute("aria-hidden");
+    input.value = "";
+    input.readOnly = false;
+    input.tabIndex = 0;
+    button.disabled = false;
+    button.removeAttribute("aria-label");
+    busy = false;
+    requestId = null;
   });
 })();

@@ -20,25 +20,27 @@
   <script src="assets/contact.js" defer></script>
   <script src="assets/newsletter.js" defer></script>
   <script src="assets/calendar.js" defer></script>
+  <script src="assets/calendar-export.js" defer></script>
   <script src="assets/application.js" defer></script>
 </head>
 <body data-page="application" class="application-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header id="site-header" class="site-header"></header>
   <main id="main-content" class="application-main" tabindex="-1">
-    <h1 class="sr-only">Apply for coaching</h1>
     <section class="application-card" id="application-card" aria-label="Coaching application">
       <div class="application-stage" data-stage="details">
-        <form id="application-details" class="application-details-form" autocomplete="off" novalidate>
+        <h1 class="application-heading application-intro-heading">Apply for coaching</h1>
+        <p class="application-intro">Enter your details, then choose a video call or contact via WhatsApp.</p>
+        <form id="application-details" class="application-details-form" autocomplete="on" novalidate>
           <div class="application-fields">
             <div class="name-address-row">
               <div class="contact-field">
                 <label for="application-name">First- and Last Name</label>
-                <input id="application-name" name="name" type="text" autocomplete="off" required data-field-limit="name" data-field-label="First- and Last Name">
+                <input id="application-name" name="name" type="text" autocomplete="name" required data-field-limit="name" data-field-label="First- and Last Name">
               </div>
               <div class="contact-field">
-                <label for="application-salutation">Address <span class="sr-only">(optional)</span></label>
-                <select id="application-salutation" name="salutation">
+                <label for="application-salutation">Title <span class="sr-only">(optional)</span></label>
+                <select id="application-salutation" name="salutation" autocomplete="honorific-prefix">
                   <option value=""></option>
                   <option value="Mr.">Mr.</option>
                   <option value="Ms.">Ms.</option>
@@ -48,10 +50,10 @@
             </div>
             <div class="contact-field">
               <label for="application-email">Email</label>
-              <input id="application-email" name="email" type="email" autocomplete="off" required data-field-limit="email" data-field-label="Email">
+              <input id="application-email" name="email" type="email" autocomplete="email" inputmode="email" required data-field-limit="email" data-field-label="Email">
             </div>
             <div class="contact-field">
-              <label for="application-message">Your Message <span class="optional-label">(Optional)</span></label>
+              <label for="application-message">Anything you'd like me to know before we speak? <span class="optional-label">(Optional)</span></label>
               <textarea id="application-message" name="message" aria-describedby="application-privacy" data-field-limit="message" data-field-label="Your Message (Optional)"></textarea>
             </div>
             <p class="form-privacy-note form-privacy-disclosure" id="application-privacy">You can read how your information is handled in the <a href="privacy-policy.html" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">privacy policy</a>.<br>(Please do not send sensitive data via this form)</p>
@@ -82,13 +84,13 @@
 
         <div class="method-folder" id="call-panel" role="tabpanel" aria-labelledby="call-tab" hidden>
           <div id="call-calendar">
-            <p class="calendar-status" role="status">Call booking is currently unavailable.</p>
+            <p class="calendar-status" role="status">Loading availability…</p>
           </div>
           <p class="form-privacy-note">You'll receive an E-Mail with everything you need to know after booking.</p>
         </div>
 
         <div class="method-folder" id="whatsapp-panel" role="tabpanel" aria-labelledby="whatsapp-tab" hidden>
-          <form id="whatsapp-request" autocomplete="off" novalidate>
+          <form id="whatsapp-request" autocomplete="on" novalidate>
             <div class="contact-field">
               <label for="application-goals">What are your goals? <span class="optional-label">(Optional)</span></label>
               <textarea id="application-goals" name="goals" data-field-limit="goals" data-field-label="Your Goals (Optional)"></textarea>
@@ -100,7 +102,7 @@
             <div class="phone-field-row">
               <div class="contact-field phone-field">
                 <label for="application-phone">Phone Number</label>
-                <input id="application-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" required data-field-limit="phone" data-field-label="Phone Number" aria-describedby="phone-note">
+                <input id="application-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required data-field-limit="phone" data-field-label="Phone Number" aria-describedby="phone-note">
               </div>
               <p id="phone-note" class="phone-note">(Include your country code, e.g. +49.)</p>
             </div>
@@ -122,8 +124,17 @@
           <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="48" stroke="currentColor" stroke-width="2"/><path class="confirmation-tick" d="m36 60 17 17 34-36" pathLength="1" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
         <div class="confirmation-copy-window"><h2 id="confirmation-heading" tabindex="-1">Check your email!</h2></div>
-        <a class="button button-secondary confirmation-return" href="index.html#home">Return to homepage</a>
+        <dl class="confirmation-details" id="confirmation-details" hidden>
+          <div><dt>Date and time</dt><dd id="confirmation-time"></dd></div>
+          <div><dt>Time zone</dt><dd id="confirmation-zone"></dd></div>
+          <div><dt>Call</dt><dd>25 minutes via Zoom</dd></div>
+          <div><dt>Confirmation email</dt><dd id="confirmation-email"></dd></div>
+        </dl>
         <p class="confirmation-note" hidden></p>
+        <div class="confirmation-actions">
+          <a class="button button-primary confirmation-calendar" id="confirmation-calendar" download="coaching-call.ics" hidden>Add to calendar</a>
+          <a class="button button-secondary confirmation-return" href="index.html#home">Return to homepage</a>
+        </div>
       </div>
     </section>
   </main>

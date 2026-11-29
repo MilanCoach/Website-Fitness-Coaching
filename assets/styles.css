@@ -1,4 +1,3 @@
-/* DESIGN TOKENS — change the font, sizes and colours in one place. */
 :root {
   color-scheme: light;
   --page: #F7F8FA;
@@ -56,8 +55,6 @@ main:focus, section[tabindex="-1"]:focus, #newsletter:focus { outline: none; }
 .skip-link { position: fixed; z-index: 200; top: 12px; left: 16px; padding: 10px 18px; border-radius: 6px; background: var(--surface); transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-
-/* HEADER — its opacity is controlled by the footer's visible fraction. */
 .site-header { position: fixed; z-index: 100; inset: 0 0 auto; height: var(--header-height); background: var(--glass); border-bottom: 1px solid var(--divider); box-shadow: var(--shadow); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); opacity: var(--header-opacity, 1); }
 .contact-is-open .site-header { opacity: 1; }
 .site-header[data-fully-hidden] { pointer-events: none; }
@@ -84,8 +81,6 @@ main:focus, section[tabindex="-1"]:focus, #newsletter:focus { outline: none; }
 .mobile-navigation { position: absolute; top: 100%; left: 0; right: 0; display: grid; gap: 4px; padding: 16px var(--page-gutter) 22px; background: var(--surface); border-bottom: 1px solid var(--divider); box-shadow: var(--shadow); }
 .mobile-navigation .text-control { padding: 12px 0; text-align: left; }
 main { padding-top: var(--header-height); }
-
-/* HERO — first screen, with no fabricated stock image or video. */
 .hero { position: relative; min-height: 480px; height: calc(100svh - var(--header-height)); isolation: isolate; overflow: hidden; background: var(--text); color: var(--surface); }
 .hero-video, .hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-video { z-index: -3; object-fit: cover; }
@@ -98,8 +93,6 @@ main { padding-top: var(--header-height); }
 .hero-video-placeholder svg { width: 112px; height: 76px; }
 .hero.has-media .hero-video-placeholder { display: none; }
 .video-toggle { position: absolute; right: var(--page-gutter); bottom: 28px; min-height: 42px; padding: 8px 16px; border: 1px solid rgb(255 255 255 / 60%); color: var(--surface); background: rgb(32 36 44 / 55%); font-size: 14px; }
-
-/* WHO I COACH */
 .audience-section { padding-top: 106px; padding-bottom: 102px; }
 .audience-section .section-heading { margin-bottom: 46px; }
 .audience-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
@@ -107,8 +100,6 @@ main { padding-top: var(--header-height); }
 .audience-card h3 { margin-bottom: 29px; text-align: center; font-size: 24px; letter-spacing: -0.025em; }
 .audience-card p { color: var(--supporting); font-size: 16px; line-height: 1.7; }
 .audience-closing { max-width: 680px; margin: 34px auto 0; text-align: center; color: var(--supporting); font-size: 18px; }
-
-/* ABOUT + HOW I COACH */
 .about-section { display: grid; grid-template-columns: 1fr calc(var(--method-image-width) * .75); align-items: center; gap: 100px; padding-top: 74px; padding-bottom: 118px; }
 .about-copy .section-heading { margin-bottom: 24px; }
 .about-copy p, .method-copy p { color: var(--supporting); font-size: 18px; line-height: 1.8; }
@@ -124,16 +115,12 @@ main { padding-top: var(--header-height); }
 .method-row { display: grid; grid-template-columns: var(--method-image-width) minmax(0, 1fr); align-items: center; gap: 96px; }
 .method-image { width: 100%; }
 .method-copy p + p { margin-top: 22px; }
-
-/* CLOSING SECTION */
 .closing-section { min-height: clamp(540px, 76svh, 800px); display: grid; place-items: center; padding: 90px var(--page-gutter) 104px; text-align: center; }
 .closing-inner { max-width: 780px; }
 .closing-section h2 { margin-bottom: 26px; font-size: clamp(40px, 4.2vw, 60px); line-height: 1.13; }
 .closing-section p { color: var(--supporting); font-size: 18px; }
 .closing-section .button { margin-top: 37px; }
 .closing-section .closing-note { margin-top: 35px; font-size: 16px; }
-
-/* FOOTER — same glass, border and shadow as the header. */
 .site-footer { position: relative; z-index: 1; background: var(--glass); border-top: 1px solid var(--divider); box-shadow: 0 -4px 24px rgb(32 36 44 / 6%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .footer-inner { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); align-items: start; gap: 76px; padding-top: 43px; padding-bottom: 34px; }
 .copyright { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--divider); font-size: 14px; color: var(--supporting); }
@@ -155,8 +142,6 @@ main { padding-top: var(--header-height); }
 .newsletter input::placeholder { font-style: italic; }
 .newsletter-form .button { flex-shrink: 0; padding-inline: 18px; font-size: 14px; }
 .newsletter-description { max-width: 370px; margin-top: 13px; color: var(--supporting); font-size: 13px; line-height: 1.65; }
-
-/* CONTACT — header remains fully visible and crisp above the backdrop. */
 input, textarea, select { border: 1px solid var(--outline); background: var(--surface); color: var(--text); }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; font-style: italic; }
 [data-field-limit]::placeholder { font-size: 13px; }
@@ -192,8 +177,6 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 .status-success { background: var(--success-pale); color: var(--text); }
 .status-success svg { color: var(--success); }
 .status-error { background: var(--error-pale); color: var(--error); }
-
-/* RESERVED PAGES — ready for the next sketches. */
 .reserved-page { min-height: calc(100svh - var(--header-height)); display: grid; align-items: center; padding-block: 110px; }
 .reserved-page-inner { max-width: 670px; }
 .reserved-page h1 { margin-bottom: 25px; font-size: clamp(44px, 5vw, 64px); }

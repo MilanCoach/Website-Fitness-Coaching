@@ -1,4 +1,3 @@
-/* EDITABLE DESIGN CONTROLS — see DESIGN_GUIDE.md for examples. */
 :root {
   --chrome-black: #000000;
   --chrome-text: #FFFFFF;
@@ -18,8 +17,6 @@
   --newsletter-raise: 10px;
   --newsletter-button-width: 94px;
 }
-
-/* The page still scrolls with the wheel, touch, trackpad and keyboard. */
 html { scrollbar-width: none; scrollbar-gutter: auto; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 
@@ -68,8 +65,6 @@ html[data-page-arriving]::before {
 .page-transition.is-arriving { animation: page-cover-out 700ms ease-in-out both; }
 .page-transition.is-arriving .brand-mark { animation: none; }
 @keyframes page-cover-out { from { opacity: 1; } to { opacity: 0; } }
-
-/* Full black surrounds the quarter-ellipse, including the seam at the header. */
 .hero { background: #000000; }
 .hero.has-poster { background-image: none; }
 .hero-inner.wide-container { width: 100%; margin: 0; padding-left: var(--headline-inset); padding-right: var(--baseline-inset); }
@@ -84,15 +79,23 @@ html[data-page-arriving]::before {
 .hero-section-peek:hover { color: var(--blue); }
 .hero-section-peek:focus-visible { outline-offset: -4px; }
 .audience-section {
-  width: min(calc(100% - var(--page-gutter) * 2), calc(var(--content-width) + 80px));
+  width: min(calc(100% - var(--page-gutter) * 2), calc((100% + var(--content-width)) / 2));
+  min-height: calc(100svh - var(--header-height));
+  display: grid;
+  grid-template-rows: auto minmax(320px, 1fr) auto;
+  gap: clamp(24px, 4svh, 42px);
   margin-top: clamp(28px, 4vw, 56px);
-  padding: clamp(30px, 5vw, 66px) clamp(14px, 3vw, 40px);
+  padding: clamp(36px, 6svh, 72px) clamp(24px, 3vw, 52px);
+  scroll-margin-top: -32px;
   border: 1px solid #C8D0DC;
   border-radius: 12px;
   background: var(--quiet);
   box-shadow: var(--shadow);
 }
-.audience-card { display: flex; flex-direction: column; min-height: 260px; }
+.audience-section .section-heading { margin-bottom: 0; }
+.audience-grid { align-items: stretch; }
+.audience-card { display: flex; flex-direction: column; min-height: 320px; padding: clamp(30px, 4svh, 48px) clamp(24px, 2.5vw, 40px); }
+.audience-section .audience-closing { margin-top: 0; }
 .audience-card ul { margin: 0 0 24px; padding-left: 20px; }
 .audience-card li + li { margin-top: 4px; }
 .audience-card li::marker { color: var(--blue); }
@@ -115,8 +118,6 @@ html[data-page-arriving]::before {
   0%, 100% { transform: translate(-44%, 0); }
   48% { transform: translate(-44%, -8px); }
 }
-
-/* Newsletter reveal uses a shorter transition than the return to the form. */
 .newsletter { margin-top: calc(-1 * var(--newsletter-raise)); }
 .newsletter-form { --newsletter-transition-duration: 2s; display: block; }
 .newsletter-form.is-confirming { --newsletter-transition-duration: 1s; }
@@ -140,8 +141,6 @@ html[data-page-arriving]::before {
 .contact-feedback, .application-feedback { min-height: 20px; margin-top: 10px; color: var(--supporting); font-size: 13px; line-height: 1.6; }
 .contact-feedback[data-kind="error"], .application-feedback[data-kind="error"] { color: var(--error); }
 .contact-feedback[data-kind="success"] { color: #137F3A; }
-
-/* Contact stays centred where it fits; visible chrome remains usable. */
 .contact-overlay, .application-page .contact-overlay { inset: 0; display: block; padding: 0; }
 .contact-overlay:not([hidden]), .application-page .contact-overlay:not([hidden]) { animation: contact-backdrop-in 140ms ease-out both; }
 .contact-panel, .application-page .contact-panel { position: absolute; left: 50%; top: var(--contact-top, 12%); width: min(740px, calc(100% - var(--page-gutter) * 2)); max-height: var(--contact-max-height, calc(100dvh - var(--header-height) - 32px)); margin: 0; transform: translateX(-50%); animation: centred-contact-in 150ms ease-out both; }
@@ -159,8 +158,6 @@ html[data-page-arriving]::before {
 .faq-contact p { margin-top: 12px; color: var(--supporting); font-size: 16px; }
 .faq-contact .button { margin-top: 24px; }
 .faq-page .legal-closing { margin-top: 38px; }
-
-/* Calendar UI is enabled only after the booking service is configured. */
 .live-calendar { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 18px; }
 .live-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
 .calendar-month-title { font-size: 15px; font-weight: 500; }
@@ -203,4 +200,28 @@ html[data-page-arriving]::before {
   .newsletter-cue.is-jumping { animation: none; }
   .newsletter-field-wrap input, .newsletter-confirmation, .newsletter-submit, .newsletter-button-label, .newsletter-button-check { transition-duration: 0s !important; }
   .contact-overlay, .contact-panel, .application-page .contact-overlay, .application-page .contact-panel { animation: none !important; }
+}
+.application-intro-heading { margin-bottom: 10px; }
+.application-intro { margin-bottom: 26px; color: var(--supporting); font-size: 15px; line-height: 1.6; }
+.application-details-form { min-height: 0; flex: 1; }
+.application-fields .contact-field textarea { min-height: 100px; height: clamp(100px, 15vh, 140px); }
+.booking-dots { display: inline-block; width: 1.5em; text-align: left; }
+#book-call[aria-busy="true"] { min-width: 190px; }
+.application-actions { flex-wrap: wrap; }
+.application-card.is-confirmed.has-booking-details {
+  width: min(480px, 100%);
+  height: min(590px, calc(100dvh - var(--header-height) - var(--application-footer-height) - 48px));
+}
+.has-booking-details .confirmation-stage { justify-content: flex-start; }
+.has-booking-details .confirmation-icon { width: 64px; height: 64px; }
+.confirmation-details { width: 100%; margin: 18px 0 0; padding: 15px 17px; border-radius: 8px; background: var(--quiet); }
+.confirmation-details > div + div { margin-top: 11px; }
+.confirmation-details dt { color: var(--supporting); font-size: 13px; line-height: 1.4; }
+.confirmation-details dd { margin: 3px 0 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.confirmation-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.confirmation-actions .confirmation-return { margin-top: 0; }
+.confirmation-actions .button { min-height: 38px; padding: 9px 13px; font-size: 13px; }
+.referral-note { max-width: 620px; margin: 24px auto 0; padding-inline: 20px; color: var(--supporting); font-size: 15px; line-height: 1.7; }
+@media (max-width: 760px) {
+  .application-card.is-confirmed.has-booking-details { height: auto; max-height: none; }
 }

@@ -7,14 +7,30 @@
   let busy = false;
   let requestId = null;
   let resetVersion = 0;
-  form.addEventListener("input", () => { if (!busy) { requestId = null; feedback.textContent = ""; } });
-  form.addEventListener("reset", () => { requestId = null; resetVersion++; });
-  window.addEventListener("pagehide", () => { resetVersion++; });
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("input", () => {
+    if (!busy) {
+      requestId = null;
+      feedback.textContent = "";
+    }
+  });
+  form.addEventListener("reset", () => {
+    requestId = null;
+    resetVersion++;
+  });
+  window.addEventListener("pagehide", () => {
+    resetVersion++;
+  });
+  form.addEventListener("submit", async event => {
     event.preventDefault();
     if (busy) return;
     feedback.textContent = "";
-    const data = { name: form.elements.name.value.trim(), salutation: form.elements.salutation.value, email: form.elements.email.value.trim(), message: form.elements.message.value.trim(), website: form.elements.website.value };
+    const data = {
+      name: form.elements.name.value.trim(),
+      salutation: form.elements.salutation.value,
+      email: form.elements.email.value.trim(),
+      message: form.elements.message.value.trim(),
+      website: form.elements.website.value
+    };
     const issue = window.CoachValidation.validateDetails(data, "contact");
     if (issue) {
       const field = form.elements[issue.field];
@@ -30,7 +46,7 @@
     try {
       const result = await window.CoachAPI.contact(data, requestId);
       if (submittedVersion !== resetVersion) return;
-      const unchanged = ["name", "salutation", "email", "message"].every((key) => form.elements[key].value.trim() === data[key]);
+      const unchanged = [ "name", "salutation", "email", "message" ].every(key => form.elements[key].value.trim() === data[key]);
       if (!result.preview && unchanged) window.dispatchEvent(new CustomEvent("coaching:contact-sent"));
       if (!unchanged) requestId = null;
       if (result.preview) {

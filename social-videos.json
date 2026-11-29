@@ -1,0 +1,31 @@
+{
+  "youtube": {
+    "profile": "",
+    "videos": [
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" }
+    ]
+  },
+  "tiktok": {
+    "profile": "",
+    "videos": [
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" },
+      { "title": "", "url": "", "poster": "", "source": "" }
+    ]
+  },
+  "instagram": {
+    "profile": "",
+    "videos": [
+      { "title": "", "url": "", "poster": "" },
+      { "title": "", "url": "", "poster": "" },
+      { "title": "", "url": "", "poster": "" },
+      { "title": "", "url": "", "poster": "" },
+      { "title": "", "url": "", "poster": "" },
+      { "title": "", "url": "", "poster": "" }
+    ]
+  }
+}

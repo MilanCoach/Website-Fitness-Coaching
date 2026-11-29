@@ -27,7 +27,7 @@
   <main id="main-content" tabindex="-1">
     <article class="legal-page" aria-labelledby="page-heading">
       <h1 id="page-heading">Privacy policy</h1>
-      <p class="policy-updated">Last updated: <time id="privacy-updated" datetime="2026-11-25">25 November 2026</time></p>
+      <p class="policy-updated">Last updated: <time id="privacy-updated" datetime="2026-11-28">28 November 2026</time></p>
       <p class="legal-introduction">This notice explains which personal data is used when you visit this website or get in touch, why it is used, and the choices and rights available to you.</p>
 
       <section class="privacy-glance" aria-labelledby="privacy-glance-heading">
@@ -63,9 +63,17 @@
             <p>Names, email addresses, any salutation supplied and the contents of enquiries or applications are processed to respond to submissions and arrange the requested contact. Website form processing services handle submissions. Where email correspondence is sent, the providers used for sending or receiving it process the information required for that correspondence.</p>
             <p>If a video appointment is booked, Nylas processes contact details, the selected appointment time and the time zone. The website checks calendar availability and submits bookings to Nylas from its server. Appointment details are transmitted to Apple iCloud Calendar. Zoom processes meeting details and transmits audio and video during the call. Plunk sends booking confirmations and reminders.</p>
             <p>To prevent duplicate video appointments, the website keeps a hash derived from the booking email address, an appointment reference and booking timing information while an appointment or booking attempt is active. This record does not contain the email address itself. The booking calendar is checked before accepting another call. Expired records are removed during routine booking processing; cancellations are checked when another booking is requested.</p>
+            <p>Booking confirmations, owner notifications and reminders are temporarily stored in a delivery queue in the website database so failed submissions to the email provider can be retried. Pending records contain the recipient, message content and appointment details. Submission is retried for up to 23 hours, ending sooner when the message is no longer relevant. Message content is removed after the provider accepts the submission, when a stale notification is discarded or when the retry period expires. Minimal processing records are kept for up to seven days and removed during routine queue processing.</p>
             <p>If contact via WhatsApp is requested, the telephone number and submitted information are processed to respond to the request. WhatsApp and the business messaging provider handle the contact details and communications necessary to provide that channel.</p>
             <p>The controller will conclude a data processing agreement (DPA) under Article 28 GDPR with any messaging provider acting on the controller’s behalf before the provider begins processing personal data. The agreement requires the provider to follow documented instructions, maintain confidentiality and implement appropriate security measures.</p>
             <p>Processing necessary to take steps at the applicant’s request prior to entering into a coaching contract is based on Article 6(1)(b) GDPR. Other enquiry processing and the use of optional correspondence details are based on Article 6(1)(f) GDPR. The legitimate interest is responding to correspondence and arranging the requested contact. The details marked as required are needed to respond through the selected channel or arrange the appointment. Other information may be provided voluntarily.</p>
+          </div>
+        </details>
+        <details class="privacy-accordion" id="privacy-videos">
+          <summary><span class="accordion-chevron" aria-hidden="true"></span><span>Videos and social links</span></summary>
+          <div class="accordion-content">
+            <p>YouTube and TikTok players are loaded only after you choose to load a video. Loading a player connects your browser to the selected platform, which receives technical information such as your IP address and may use cookies. No social player is loaded automatically when you open the website.</p>
+            <p>Instagram Reels and links to the original posts or social profiles open the respective platform in a new tab. The platform then processes information according to its own privacy policy.</p>
           </div>
         </details>
         <details class="privacy-accordion" id="privacy-newsletter">
