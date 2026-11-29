@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 
 import worker, { createHandler } from "../server/worker.js";
 
+import { EMAIL_TEMPLATES } from "../server/email-templates.js";
+
+import { createEmailOutbox } from "../server/email-outbox.js";
+
 import { memoryD1 } from "./d1-helper.mjs";
 
 const now = Date.parse("2026-11-08T12:00:00Z");
@@ -33,7 +37,6 @@ const joinUrl = "https://us02web.zoom.us/j/123456789?pwd=invite";
 
 const env = () => ({
   PLUNK_API_KEY: "test-only",
-  MAIL_FROM: "coach@example.com",
   MAIL_TO: "owner@example.com",
   NYLAS_API_KEY: "nylas-test",
   NYLAS_API_REGION: "eu",
@@ -361,10 +364,21 @@ test("contact sends separate Plunk messages with distinct keys and escaped conte
   const [notice, receipt] = sends;
   assert.equal(notice.body.to, "owner@example.com");
   assert.equal(notice.body.reply, details.email);
-  assert.match(notice.body.body, /&lt;script&gt;/);
-  assert.match(notice.body.body, /Address: Ms\./);
-  assert.equal(notice.body.body.includes("{{subscribeUrl}}"), false);
+  assert.equal(notice.body.template, EMAIL_TEMPLATES.enquiryOwner);
+  assert.match(notice.body.data.message.value, /&lt;script&gt;/);
+  assert.equal(notice.body.data.salutation.value, "Ms.");
+  assert.equal(notice.body.data.applicantEmail.value, details.email);
+  assert.equal(notice.body.data.message.value.includes("{{subscribeUrl}}"), false);
+  assert.equal(notice.body.data.isWhatsapp.value, false);
+  for (const { body } of sends) {
+    assert.equal("subject" in body, false);
+    assert.equal("body" in body, false);
+    assert.equal("from" in body, false);
+    assert.equal("email" in body.data, false);
+    for (const field of Object.values(body.data)) assert.equal(field.persistent, false);
+  }
   assert.equal(receipt.body.to, details.email);
+  assert.equal(receipt.body.template, EMAIL_TEMPLATES.enquiryReceipt);
   assert.equal("subscribed" in receipt.body, false);
   assert.notEqual(notice.key, receipt.key);
 });
@@ -402,7 +416,7 @@ test("optional WhatsApp goals and obstacle may be empty; invalid phone never rea
   assert.equal(calls, 2);
 });
 
-test("newsletter uses a Plunk confirmation link without changing subscription status", async () => {
+test("newsletter uses the saved confirmation template without changing subscription status", async () => {
   let payload;
   const handle = mockHandler(async (url, options) => {
     assert.equal(url, "https://next-api.useplunk.com/v1/send");
@@ -413,7 +427,9 @@ test("newsletter uses a Plunk confirmation link without changing subscription st
     email: details.email
   }), env())).status, 202);
   assert.equal(payload.to, details.email);
-  assert.match(payload.body, /href="\{\{subscribeUrl\}\}"/);
+  assert.equal(payload.template, EMAIL_TEMPLATES.newsletterConfirmation);
+  assert.equal("body" in payload, false);
+  assert.equal("subject" in payload, false);
   assert.equal("subscribed" in payload, false);
 });
 
@@ -562,7 +578,7 @@ test("booking responds after Nylas confirms without waiting for the Zoom lookup 
     await backgroundWork;
     assert.equal(backgroundFinished, true);
     assert.equal(sends.length, 2);
-    assert.ok(sends.find(({to: to}) => to === details.email).body.includes(joinUrl));
+    assert.equal(sends.find(({to: to}) => to === details.email).data.zoomUrl.value, joinUrl);
     assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
   } finally {
     bookingGate.release();
@@ -595,9 +611,15 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), false);
   assert.match(response.headers.get("Server-Timing"), /nylas_booking;dur=\d+(?:\.\d+)?/);
   const confirmation = sends.find(({to: to}) => to === details.email);
-  assert.match(confirmation.body, /11:00/);
-  assert.ok(confirmation.body.includes(joinUrl));
-  assert.ok(sends.find(({to: to}) => to === "owner@example.com").body.includes(details.message));
+  assert.equal(confirmation.template, EMAIL_TEMPLATES.bookingConfirmation);
+  assert.match(confirmation.data.meetingTime.value, /11:00/);
+  assert.equal(confirmation.data.zoomUrl.value, joinUrl);
+  assert.equal(confirmation.data.durationMinutes.value, 25);
+  assert.equal(confirmation.data.hasZoomUrl.value, true);
+  const owner = sends.find(({to: to}) => to === "owner@example.com");
+  assert.equal(owner.template, EMAIL_TEMPLATES.bookingOwner);
+  assert.equal(owner.data.message.value, details.message);
+  assert.equal(owner.data.bookingReference.value, "booking-123");
   assert.deepEqual(analytics.writes, [ [ "2026-11-02", "booking_attempts_valid" ], [ "2026-11-02", "bookings_confirmed" ] ]);
 });
 
@@ -916,8 +938,8 @@ test("authenticated Nylas reminder forwards the correct guest and skips cancelle
   assert.equal((await handle(webhook(), env())).status, 200);
   assert.equal(sends.length, 1);
   assert.equal(sends[0].to, details.email);
-  assert.match(sends[0].subject, /Reminder/);
-  assert.ok(sends[0].body.includes(joinUrl));
+  assert.equal(sends[0].template, EMAIL_TEMPLATES.bookingReminder);
+  assert.equal(sends[0].data.zoomUrl.value, joinUrl);
   const moved = mockScheduler({
     eventStart: startSeconds + 3600
   });
@@ -935,6 +957,7 @@ test("failed booking mail resumes in a fresh handler without recreating the call
   });
   assert.equal((await first.handle(request("book", bookingDetails), settings)).status, 201);
   const saved = JSON.parse(settings.ANALYTICS_DB.sqlite.prepare("SELECT payload FROM email_outbox WHERE status = 'pending'").get().payload).wire;
+  assert.equal(JSON.parse(saved.body).template, EMAIL_TEMPLATES.bookingConfirmation);
   settings.MAIL_FROM_NAME = "Updated display name";
   clock += 6e4;
   const second = mockScheduler({
@@ -955,6 +978,36 @@ test("failed booking mail resumes in a fresh handler without recreating the call
   assert.equal(second.calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
   assert.equal(settings.ANALYTICS_DB.sqlite.prepare("SELECT COUNT(*) AS total FROM email_outbox WHERE status = 'accepted' AND payload IS NULL").get().total, 2);
   assert.equal(typeof worker.scheduled, "function");
+});
+
+test("an email prepared before the template update retains its body and key when retried", async () => {
+  const settings = env();
+  const wire = {
+    body: JSON.stringify({
+      from: { email: "coach@example.com", name: "Previous sender" },
+      to: details.email,
+      subject: "Previously prepared confirmation",
+      body: "<p>A confirmation already stored before deployment.</p>"
+    }),
+    key: "booking-confirmation-legacy-booking"
+  };
+  const queue = createEmailOutbox({ now: () => now, deliver: () => assert.fail("Enqueue must not deliver") });
+  await queue.enqueue(settings, [{
+    id: "booking-confirmation:legacy-booking",
+    expiresAt: now + 60 * 60 * 1e3,
+    payload: {
+      kind: "confirmation",
+      wire,
+      event: { id: "event-123", calendarId: "icloud-calendar", startSeconds }
+    }
+  }]);
+  const fixture = mockScheduler({ clock: () => now + 6e4 });
+  assert.equal((await fixture.handle.retryEmails(settings)).accepted, 1);
+  const requests = fixture.calls.filter(({url}) => url === "https://next-api.useplunk.com/v1/send");
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].options.body, wire.body);
+  assert.equal(requests[0].options.headers["Idempotency-Key"], wire.key);
+  assert.equal(fixture.calls.some(({path}) => path === "/v3/scheduling/bookings"), false);
 });
 
 test("a lost email acknowledgement is resolved through the original idempotency key", async t => {

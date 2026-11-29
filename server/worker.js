@@ -10,6 +10,8 @@ import { reserveBooking } from "./booking-limit.js";
 
 import { createEmailOutbox, EMAIL_RETRY_WINDOW } from "./email-outbox.js";
 
+import { templateMessage } from "./email.js";
+
 const V = globalThis.CoachValidation;
 
 const DAY = 864e5;
@@ -53,20 +55,8 @@ const dateValue = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2
 
 const clean = value => typeof value === "string" ? value.trim() : "";
 
-const htmlEntities = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  "\"": "&quot;",
-  "'": "&#39;",
-  "{": "&#123;",
-  "}": "&#125;"
-};
-
-const html = value => value.replace(/[&<>"'{}]/g, character => htmlEntities[character]).replace(/\n/g, "<br>");
-
 function capabilities(env) {
-  const plunkReady = !!(env.PLUNK_API_KEY && V.email(env.MAIL_FROM));
+  const plunkReady = !!env.PLUNK_API_KEY;
   const mailReady = plunkReady && V.email(env.MAIL_TO);
   return {
     contact: mailReady,
@@ -134,8 +124,15 @@ function appointmentTime(start, timeZone) {
   return new Intl.DateTimeFormat("en-GB", fields).format(start);
 }
 
-function enquiryDetails(body) {
-  return [ `Name: ${clean(body.name)}`, ...body.salutation ? [ `Address: ${body.salutation}` ] : [], `E-Mail: ${clean(body.email)}` ];
+function enquiryVariables(body) {
+  return {
+    name: clean(body.name),
+    applicantEmail: clean(body.email),
+    hasSalutation: !!clean(body.salutation),
+    salutation: clean(body.salutation),
+    hasMessage: !!clean(body.message),
+    message: clean(body.message)
+  };
 }
 
 export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now()} = {}) {
@@ -209,15 +206,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     }
     return result;
   }, fail);
-  async function preparePlunk(env, message, requestId, purpose) {
-    const sender = {
-      email: env.MAIL_FROM,
-      name: env.MAIL_FROM_NAME || "Milan Grubor"
-    };
-    const body = JSON.stringify({
-      from: sender,
-      ...message
-    });
+  async function preparePlunk(_env, message, requestId, purpose) {
+    // Templates own the sender and content. Prepared requests already stored in
+    // the outbox bypass this function and retain their original body and key.
+    const body = JSON.stringify(message);
     const stableBookingKey = purpose === "booking-confirmation" || purpose === "booking-owner";
     const key = `${purpose}-${requestId}${stableBookingKey ? "" : "-" + await digest(body)}`;
     return {
@@ -250,60 +242,58 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }
   async function mail(env, body, kind, requestId) {
     const isContact = kind === "contact";
-    const title = isContact ? "New website enquiry" : "New WhatsApp coaching request";
     const email = clean(body.email);
-    const lines = enquiryDetails(body);
-    if (!isContact) {
-      lines.push(`WhatsApp: ${V.phone(body.phone)}`);
-      lines.push(`Goals: ${clean(body.goals) || "Not provided"}`);
-      lines.push(`Obstacle: ${clean(body.obstacles) || "Not provided"}`);
-    }
-    lines.push("", clean(body.message) || "No additional message.");
-    await sendPlunk(env, {
+    await sendPlunk(env, templateMessage("enquiryOwner", {
       to: env.MAIL_TO,
-      subject: title,
-      body: `<p>${html(lines.join("\n"))}</p>`,
-      reply: email
-    }, requestId, `${kind}-enquiry`);
-    const requestType = isContact ? "message" : "WhatsApp contact request";
-    const receipt = `Hello ${clean(body.name)},\n\nI received your ${requestType} and will get back to you.\n\n${env.MAIL_FROM_NAME || "Milan Grubor"}`;
+      reply: email,
+      data: {
+        ...enquiryVariables(body),
+        isWhatsapp: !isContact,
+        phone: isContact ? "" : V.phone(body.phone),
+        hasGoals: !isContact && !!clean(body.goals),
+        goals: isContact ? "" : clean(body.goals),
+        hasObstacles: !isContact && !!clean(body.obstacles),
+        obstacles: isContact ? "" : clean(body.obstacles)
+      }
+    }), requestId, `${kind}-enquiry`);
     try {
-      await sendPlunk(env, {
+      await sendPlunk(env, templateMessage("enquiryReceipt", {
         to: email,
-        subject: "Your request has been received",
-        body: `<p>${html(receipt)}</p>`,
-        reply: env.MAIL_TO
-      }, requestId, `${kind}-receipt`);
+        data: { recipientName: clean(body.name), isWhatsapp: !isContact }
+      }), requestId, `${kind}-receipt`);
       return true;
     } catch {
       return false;
     }
   }
-  function videoMessage(env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl}, reminder = false) {
-    const time = appointmentTime(start, timeZone);
-    const subject = reminder ? "Reminder: your coaching call with Milan Grubor" : "Your coaching call with Milan Grubor is booked";
-    const introduction = reminder ? "Here are the details for your upcoming coaching call." : "Your coaching call is confirmed.";
-    const link = zoomUrl ? `<a href="${html(zoomUrl)}">Join the Zoom call</a>` : "I’ll send your Zoom link to this address before the call.";
-    const content = `<p>Hello ${html(name)},</p><p>${introduction}</p><p>${html(time)}<br>${BOOKING_MINUTES}-minute video call via Zoom</p><p>${link}</p><p>Reply to this email if you need to change or cancel the call.</p><p>${html(env.MAIL_FROM_NAME || "Milan Grubor")}</p>`;
-    return {
+  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl}, reminder = false) {
+    return templateMessage(reminder ? "bookingReminder" : "bookingConfirmation", {
       to: email,
-      subject: subject,
-      body: content,
-      reply: env.MAIL_TO
-    };
+      data: {
+        recipientName: name,
+        meetingTime: appointmentTime(start, timeZone),
+        durationMinutes: BOOKING_MINUTES,
+        hasZoomUrl: !!zoomUrl,
+        zoomUrl: zoomUrl || ""
+      }
+    });
   }
   async function videoEmail(env, guest, bookingId, reminder = false) {
     const key = reminder ? `${bookingId}-${guest.start}` : bookingId;
     await sendPlunk(env, videoMessage(env, guest, reminder), key, reminder ? "booking-reminder" : "booking-confirmation", reminder ? 5e3 : undefined);
   }
   function ownerMessage(env, body, start, booking, zoomUrl) {
-    const lines = [ ...enquiryDetails(body), `Video call: ${appointmentTime(start, body.timeZone)} (visitor’s time zone)`, `Nylas booking reference: ${booking.booking_id}`, zoomUrl ? `Zoom: ${zoomUrl}` : "Retrieve the Zoom link from the calendar and send it to the applicant.", "", clean(body.message) || "No additional message." ];
-    return {
+    return templateMessage("bookingOwner", {
       to: env.MAIL_TO,
-      subject: "New coaching video call booked",
-      body: `<p>${html(lines.join("\n"))}</p>`,
-      reply: clean(body.email)
-    };
+      reply: clean(body.email),
+      data: {
+        ...enquiryVariables(body),
+        meetingTime: appointmentTime(start, body.timeZone),
+        bookingReference: booking.booking_id,
+        hasZoomUrl: !!zoomUrl,
+        zoomUrl: zoomUrl || ""
+      }
+    });
   }
   const outbox = createEmailOutbox({
     now: now,
@@ -549,11 +539,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       if (!requestId || !/^[A-Za-z0-9-]{8,100}$/.test(requestId)) fail("invalid_request", 400);
       if (path === "/api/newsletter") {
         if (!status.newsletter) fail("service_unavailable", 503);
-        await sendPlunk(env, {
-          to: clean(body.email),
-          subject: "Confirm your Milan Grubor newsletter subscription",
-          body: "<p>Confirm your email address to receive my newsletter.</p><p><a href=\"{{subscribeUrl}}\">Confirm my subscription</a></p><p>Milan Grubor</p>"
-        }, requestId, "newsletter-confirmation");
+        await sendPlunk(env, templateMessage("newsletterConfirmation", {
+          to: clean(body.email)
+        }), requestId, "newsletter-confirmation");
         return json({
           ok: true
         }, 202);
