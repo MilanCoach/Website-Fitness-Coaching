@@ -12,6 +12,10 @@ import { createEmailOutbox, EMAIL_RETRY_WINDOW } from "./email-outbox.js";
 
 import { templateMessage } from "./email.js";
 
+import { createNewsletterConfirmations } from "./newsletter-confirmation.js";
+
+import { newsletterConfirmationPage } from "./newsletter-page.js";
+
 const V = globalThis.CoachValidation;
 
 const DAY = 864e5;
@@ -60,7 +64,7 @@ function capabilities(env) {
   const mailReady = plunkReady && V.email(env.MAIL_TO);
   return {
     contact: mailReady,
-    newsletter: plunkReady,
+    newsletter: plunkReady && !!env.ANALYTICS_DB,
     calendar: mailReady && nylasConfigured(env) && !!env.ANALYTICS_DB,
     durationMinutes: BOOKING_MINUTES
   };
@@ -183,6 +187,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       fail(code, 503);
     }
   }
+  const newsletter = createNewsletterConfirmations({ provider, fail, now });
   const scheduler = createScheduler(async (...args) => {
     const path = new URL(args[0]).pathname;
     const stage = path === "/v3/scheduling/sessions" ? "session" : path === "/v3/scheduling/availability" ? "availability" : null;
@@ -482,6 +487,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }
   const handle = async function handle(request, env = {}, context) {
     const url = new URL(request.url);
+    if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
+      if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
+      return newsletterConfirmationPage(request.method);
+    }
     const count = metric => countRequest(env, context, metric, now());
     if (!url.pathname.startsWith("/api/")) {
       const response = env.ASSETS ? await env.ASSETS.fetch(request) : new Response("Not found", {
@@ -509,7 +518,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       if (path === "/api/nylas/reminders") return await bookingReminder(request, env, context);
       const isAvailability = path === "/api/availability";
-      if (!isAvailability && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/book" ].includes(path)) fail("not_found", 404);
+      if (!isAvailability && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
       if (request.method !== (isAvailability ? "GET" : "POST")) fail("invalid_request", 405);
       if (!isAvailability && request.headers.get("Origin") !== url.origin) fail("invalid_request", 403);
       await rate(env, "REQUEST_LIMITER", `${path}:${request.headers.get("CF-Connecting-IP") || "local"}`);
@@ -529,6 +538,11 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         });
       }
       const body = await readBody(request);
+      if (path === "/api/newsletter/confirm") {
+        if (!status.newsletter) fail("service_unavailable", 503);
+        await newsletter.confirm(env, body.token);
+        return json({ ok: true });
+      }
       if (typeof body.website !== "undefined" && typeof body.website !== "string") fail("invalid_request", 400);
       if (body.website) return json({
         ok: true
@@ -539,9 +553,14 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       if (!requestId || !/^[A-Za-z0-9-]{8,100}$/.test(requestId)) fail("invalid_request", 400);
       if (path === "/api/newsletter") {
         if (!status.newsletter) fail("service_unavailable", 503);
-        await sendPlunk(env, templateMessage("newsletterConfirmation", {
-          to: clean(body.email)
-        }), requestId, "newsletter-confirmation");
+        const confirmation = await newsletter.issue(env, clean(body.email), url.origin, requestId);
+        if (confirmation) {
+          await sendPlunk(env, templateMessage("newsletterConfirmation", {
+            to: clean(body.email), data: { confirmationUrl: confirmation.confirmationUrl }
+          }), requestId, "newsletter-confirmation");
+          try { await newsletter.markSent(env, confirmation.tokenHash); }
+          catch { console.error("Newsletter confirmation delivery state could not be saved"); }
+        }
         return json({
           ok: true
         }, 202);
@@ -655,6 +674,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   handle.retryEmails = env => outbox.drain(env, {
     rounds: 2
   });
+  handle.expireNewsletterConfirmations = env => newsletter.cleanup(env);
   return handle;
 }
 
@@ -664,5 +684,6 @@ export default {
   fetch: handler,
   async scheduled(_controller, env) {
     await handler.retryEmails(env);
+    await handler.expireNewsletterConfirmations(env);
   }
 };
