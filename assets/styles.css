@@ -126,7 +126,8 @@ main { padding-top: var(--header-height); }
 .copyright { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--divider); font-size: 14px; color: var(--supporting); }
 .footer-links-and-socials { display: flex; align-items: start; justify-content: space-between; gap: 24px; }
 .footer-navigation { display: flex; flex-wrap: wrap; align-items: center; column-gap: 25px; row-gap: 9px; }
-.footer-navigation a, .footer-navigation button { padding: 0; color: var(--supporting); font-size: 14px; line-height: 1.6; }
+.footer-navigation a, .footer-navigation button, .footer-navigation .footer-phone { padding: 0; color: var(--supporting); font-size: 14px; line-height: 1.6; }
+.footer-phone { white-space: nowrap; }
 .footer-navigation a { text-decoration: none; }
 .footer-navigation a:hover, .footer-navigation button:hover { color: var(--blue); }
 .social-links { display: grid; gap: 10px; padding-top: 1px; }

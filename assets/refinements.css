@@ -30,7 +30,7 @@ body[data-page="home"] .site-header[data-over-hero] { border-bottom-color: trans
 .header-inner.wide-container { position: relative; width: 100%; margin: 0; padding-left: var(--brand-inset); padding-right: var(--actions-inset); display: flex; justify-content: space-between; }
 .desktop-navigation { position: absolute; left: 50%; transform: translateX(-50%); }
 .footer-inner.wide-container { width: 100%; margin: 0; padding-left: var(--brand-inset); padding-right: var(--baseline-inset); }
-.site-footer .copyright, .site-footer .footer-navigation a, .site-footer .footer-navigation button, .site-footer .social-link, .site-footer .newsletter-description, .site-footer .application-footer-nav a, .site-footer .application-footer-nav button { color: var(--chrome-supporting); }
+.site-footer .copyright, .site-footer .footer-navigation a, .site-footer .footer-navigation button, .site-footer .footer-navigation .footer-phone, .site-footer .social-link, .site-footer .newsletter-description, .site-footer .application-footer-nav a, .site-footer .application-footer-nav button { color: var(--chrome-supporting); }
 .site-footer .footer-navigation a:hover, .site-footer .footer-navigation button:hover, .site-footer .application-footer-nav a:hover, .site-footer .application-footer-nav button:hover, .site-footer .social-link:hover { color: #FFFFFF; }
 .site-footer .copyright { border-color: rgb(255 255 255 / 20%); }
 .site-footer .newsletter h2 { color: var(--chrome-text); }

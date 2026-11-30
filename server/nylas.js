@@ -32,9 +32,9 @@ export function zoomJoinUrl(...fields) {
 }
 
 export function createScheduler(provider, fail) {
-  function request(env, path, {token: token = env.NYLAS_API_KEY, body: body, timeout: timeout = 8e3} = {}) {
+  function request(env, path, {token: token = env.NYLAS_API_KEY, body: body, method = body ? "POST" : "GET", timeout: timeout = 8e3} = {}) {
     return provider(`${apiHosts[env.NYLAS_API_REGION]}${path}`, {
-      method: body ? "POST" : "GET",
+      method,
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
@@ -68,9 +68,8 @@ export function createScheduler(provider, fail) {
     if (!response.ok || config?.requires_session_auth !== true || !organizer?.booking?.calendar_id || config.availability?.duration_minutes !== BOOKING_MINUTES || (booking?.booking_type ?? "booking") !== "booking" || booking?.disable_emails !== true || booking.notify_participants === true || booking.conferencing?.provider !== "Zoom Meeting" || !id(booking.conferencing.autocreate?.conf_grant_id) || booking.reminders?.some(reminder => reminder.type !== "webhook")) {
       fail("service_unavailable", 503);
     }
-    return {
-      calendarId: organizer.booking.calendar_id
-    };
+    if (booking.conferencing.autocreate.conf_settings?.settings?.use_pmi === true) fail("service_unavailable", 503);
+    return { calendarId: organizer.booking.calendar_id };
   }
   async function slots(env, token, start, end) {
     const query = new URLSearchParams({
@@ -122,7 +121,8 @@ export function createScheduler(provider, fail) {
     if (response.status === 409) fail("slot_unavailable", 409);
     if (response.status >= 500 || response.ok && data?.data?.status === "pending") fail("booking_uncertain", 503);
     const booking = data?.data;
-    if (!response.ok || booking?.status !== "booked" || !id(booking?.booking_id)) fail("service_unavailable", 503);
+    if (response.ok && (booking?.status !== "booked" || !id(booking?.booking_id))) fail("booking_uncertain", 503);
+    if (!response.ok) fail("service_unavailable", 503);
     return {
       booking: booking,
       calendarId: calendarId
@@ -170,7 +170,26 @@ export function createScheduler(provider, fail) {
     if (!response.ok || !data?.data) fail("service_unavailable", 503);
     return data.data;
   }
+  async function cancel(env, bookingId, reason, eventId, calendarId) {
+    if (!id(bookingId)) fail("invalid_request", 400);
+    const token = await session(env);
+    let result;
+    try {
+      result = await request(env, `/scheduling/bookings/${encodeURIComponent(bookingId)}`, {
+        token, method: "DELETE", body: { cancellation_reason: reason }, timeout: 12000
+      });
+    } catch (error) {
+      const current = await event(env, eventId, calendarId);
+      if (!current || current.status === "cancelled") return;
+      throw error;
+    }
+    const current = await event(env, eventId, calendarId);
+    if (!current || current.status === "cancelled") return;
+    if (!result.response.ok) fail("calendar_cleanup_pending", 503);
+    fail("calendar_cleanup_pending", 503);
+  }
   return {
+    cancel,
     availability: availability,
     book: book,
     event: event,

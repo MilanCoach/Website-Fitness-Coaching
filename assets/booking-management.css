@@ -1,0 +1,46 @@
+html { scrollbar-gutter: auto; }
+.booking-management-page { min-height: 100svh; display: grid; place-items: center; padding: 40px 24px; }
+.booking-management-card { width: min(740px, 100%); padding: 34px; border: 1px solid var(--divider); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.booking-management-card h1 { margin: 0; font-size: 29px; line-height: 1.25; letter-spacing: -.03em; }
+.booking-current, .booking-status p { margin: 16px 0 0; color: var(--supporting); font-size: 16px; }
+.booking-person { margin-top: 16px; font-size: 16px; overflow-wrap: anywhere; }
+.booking-person + .booking-current { margin-top: 8px; }
+.booking-calendar { margin-top: 28px; padding: 20px; border: 1px solid var(--divider); border-radius: 8px; background: var(--quiet); }
+.booking-calendar .calendar-month-title, .booking-calendar .calendar-time-button { font-size: 16px; }
+.booking-calendar .calendar-day, .booking-calendar .live-calendar-weekdays span, .booking-calendar .calendar-times-title, .booking-calendar .calendar-timezone { font-size: 14px; }
+.booking-management-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
+.booking-management-actions .button { min-width: 102px; }
+.booking-hint { margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.booking-feedback { margin-top: 18px; color: var(--error, #A82D2D); font-size: 16px; }
+.booking-unlock { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+.booking-unlock label { font-size: 16px; }
+.booking-unlock input { width: 100%; min-height: 48px; padding: 12px; border: 1px solid var(--divider); border-radius: 6px; background: var(--surface); font-size: 16px; }
+.booking-unlock .button { align-self: flex-end; margin-top: 10px; }
+#cancel-editor { margin-top: 28px; }
+#cancellation-reason { width: 100%; min-height: 150px; resize: vertical; font-size: 16px; }
+.booking-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 26px; cursor: pointer; }
+.booking-switch-row strong { display: block; font-size: 16px; font-weight: 500; }
+.booking-switch-row small { display: block; margin-top: 5px; color: var(--muted); font-size: 14px; }
+.booking-switch-control { position: relative; display: flex; align-items: center; gap: 12px; flex-shrink: 0; font-size: 16px; }
+.booking-switch-control input { position: absolute; right: 0; width: 46px; height: 28px; opacity: 0; cursor: pointer; }
+.booking-switch-track { width: 46px; height: 28px; border: 1px solid var(--divider); border-radius: 30px; background: #858E99; pointer-events: none; transition: background 150ms ease; }
+.booking-switch-track::before { content: ""; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: #FFF; transition: transform 150ms ease; }
+.booking-switch-control input:checked + .booking-switch-track { background: var(--blue); }
+.booking-switch-control input:checked + .booking-switch-track::before { transform: translateX(18px); }
+.booking-switch-control input:focus-visible + .booking-switch-track { outline: 2px solid var(--blue); outline-offset: 3px; }
+.booking-management-card.is-confirmed { width: min(420px, 100%); }
+.booking-complete { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0; }
+.booking-complete h1 { margin-top: 20px; font-size: 28px; }
+#booking-complete-time { margin-top: 18px; font-size: 16px; }
+#booking-complete-note { margin-top: 14px; color: var(--supporting); font-size: 14px; line-height: 1.6; }
+#booking-calendar-download { margin-top: 24px; }
+.booking-status a { color: inherit; }
+@media (max-width: 600px) {
+  .booking-management-page { padding: 24px 16px; }
+  .booking-management-card { padding: 26px 20px; }
+  .booking-management-card h1 { font-size: 26px; }
+  .booking-calendar { padding: 16px 12px; }
+  .booking-switch-row { gap: 14px; }
+  .booking-management-card .live-calendar { gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .booking-management-card *, .booking-management-card *::before { animation: none !important; transition: none !important; } }

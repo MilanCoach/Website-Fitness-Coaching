@@ -16,6 +16,10 @@ import { createNewsletterConfirmations } from "./newsletter-confirmation.js";
 
 import { newsletterConfirmationPage } from "./newsletter-page.js";
 
+import { createBookingManagement } from "./booking-management.js";
+import { createZoomCleanup, zoomMeetingId } from "./zoom-cleanup.js";
+import { bookingManagementPage } from "./booking-page.js";
+
 const V = globalThis.CoachValidation;
 
 const DAY = 864e5;
@@ -188,6 +192,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     }
   }
   const newsletter = createNewsletterConfirmations({ provider, fail, now });
+  const zoomCleanup = createZoomCleanup({ provider, fail });
+  let management;
   const scheduler = createScheduler(async (...args) => {
     const path = new URL(args[0]).pathname;
     const stage = path === "/v3/scheduling/sessions" ? "session" : path === "/v3/scheduling/availability" ? "availability" : null;
@@ -271,7 +277,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       return false;
     }
   }
-  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl}, reminder = false) {
+  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl, rescheduleUrl = ""}, reminder = false) {
     return templateMessage(reminder ? "bookingReminder" : "bookingConfirmation", {
       to: email,
       data: {
@@ -279,7 +285,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         meetingTime: appointmentTime(start, timeZone),
         durationMinutes: BOOKING_MINUTES,
         hasZoomUrl: !!zoomUrl,
-        zoomUrl: zoomUrl || ""
+        zoomUrl: zoomUrl || "",
+        hasRescheduleUrl: !!rescheduleUrl,
+        rescheduleUrl
       }
     });
   }
@@ -287,7 +295,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     const key = reminder ? `${bookingId}-${guest.start}` : bookingId;
     await sendPlunk(env, videoMessage(env, guest, reminder), key, reminder ? "booking-reminder" : "booking-confirmation", reminder ? 5e3 : undefined);
   }
-  function ownerMessage(env, body, start, booking, zoomUrl) {
+  function ownerMessage(env, body, start, booking, zoomUrl, cancelUrl = "") {
     return templateMessage("bookingOwner", {
       to: env.MAIL_TO,
       reply: clean(body.email),
@@ -296,7 +304,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         meetingTime: appointmentTime(start, body.timeZone),
         bookingReference: booking.booking_id,
         hasZoomUrl: !!zoomUrl,
-        zoomUrl: zoomUrl || ""
+        zoomUrl: zoomUrl || "",
+        hasCancelUrl: !!cancelUrl,
+        cancelUrl
       }
     });
   }
@@ -304,6 +314,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     now: now,
     async deliver(env, job, save) {
       let payload = job.payload;
+      if (payload.managed && !await management.current(env, payload.managed)) return "discarded";
       const reference = payload.event;
       let event;
       if (reference?.id && now() - job.created_at >= 6e4) {
@@ -311,39 +322,80 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         if (!event || event.status === "cancelled" || event.when?.start_time !== reference.startSeconds) return "discarded";
       }
       if (!payload.wire) {
+        if (payload.message) {
+          const definition = payload.message;
+          if (definition.data.hasZoomUrl === false && reference?.id) {
+            const meeting = await scheduler.event(env, reference.id, reference.calendarId);
+            const url = zoomJoinUrl(meeting?.conferencing?.details?.url, meeting?.location, meeting?.description);
+            definition.data.zoomUrl = url;
+            definition.data.hasZoomUrl = !!url;
+          }
+          const wire = await preparePlunk(env, templateMessage(definition.template, definition), payload.operationId, payload.purpose);
+          payload = { kind: payload.kind, wire, event: reference, managed: payload.managed };
+          await save(payload);
+        } else {
         const {details: details, start: start, booking: booking, kind: kind} = payload;
-        let zoomUrl = zoomJoinUrl(booking.location, booking.description);
+        let zoomUrl = zoomJoinUrl(booking.conferencing?.details?.url, booking.location, booking.description);
         if (!zoomUrl) {
           try {
             event ||= await scheduler.event(env, reference?.id, reference?.calendarId);
             zoomUrl = zoomJoinUrl(event?.conferencing?.details?.url, event?.location, event?.description);
           } catch {}
         }
+        await management.rememberZoom(env, payload.managed, zoomMeetingId(booking,event));
         const message = kind === "confirmation" ? videoMessage(env, {
           email: details.email,
           name: details.name,
           start: start,
           timeZone: details.timeZone,
-          zoomUrl: zoomUrl
-        }) : ownerMessage(env, details, start, booking, zoomUrl);
+          zoomUrl: zoomUrl,
+          rescheduleUrl: payload.managementLinks?.rescheduleUrl || ""
+        }) : ownerMessage(env, details, start, booking, zoomUrl, payload.managementLinks?.cancelUrl || "");
         const wire = await preparePlunk(env, message, booking.booking_id, kind === "confirmation" ? "booking-confirmation" : "booking-owner");
         payload = {
           kind: kind,
           wire: wire,
           event: reference,
+          managed: payload.managed,
           zoomUrl: zoomUrl
         };
         await save(payload);
+        }
       }
       await sendPreparedPlunk(env, payload.wire, payload.kind === "reminder" ? 5e3 : undefined, true);
     }
   });
+  management = createBookingManagement({ scheduler, zoom: zoomCleanup, outbox, createJobs: changeEmailJobs, digest, fail, now });
+  function changeEmailJobs(env, {operation, source, next, replacement, links, cancelled}) {
+    const zoomUrl = zoomJoinUrl(replacement?.booking.conferencing?.details?.url, replacement?.booking.location, replacement?.booking.description);
+    const data = {
+      recipientName: source.name, applicantEmail: source.email,
+      meetingTime: appointmentTime(next.start_seconds * 1000, next.time_zone),
+      previousMeetingTime: appointmentTime(source.start_seconds * 1000, source.time_zone),
+      durationMinutes: BOOKING_MINUTES, bookingReference: next.booking_id,
+      hasZoomUrl: !!zoomUrl, zoomUrl,
+      reason: operation.reason, inviteToReschedule: !!operation.invite,
+      hasRescheduleUrl: !cancelled || !!operation.invite,
+      rescheduleUrl: !cancelled || operation.invite ? links.rescheduleUrl : "",
+      hasCancelUrl: !cancelled, cancelUrl: cancelled ? "" : links.cancelUrl
+    };
+    const event = cancelled ? null : {id:next.event_id,calendarId:next.calendar_id,startSeconds:next.start_seconds};
+    return ["guest", "owner"].map(role => ({
+      id: `booking-change:${operation.id}:${role}`,
+      expiresAt: cancelled ? now() + EMAIL_RETRY_WINDOW : Math.min(now() + EMAIL_RETRY_WINDOW, next.end_seconds * 1000),
+      payload: {
+        kind: "change", event, managed: {id:source.id,version:next.version,cancelled}, operationId:operation.id,
+        purpose: `booking-${cancelled ? "cancelled" : "rescheduled"}-${role}`,
+        message: {template:cancelled ? role === "guest" ? "bookingCancelledGuest" : "bookingCancelledOwner" : role === "guest" ? "bookingRescheduledGuest" : "bookingRescheduledOwner", to:role === "guest" ? source.email : env.MAIL_TO, ...(role === "owner" ? {reply:source.email} : {}), data: {...data,...(role === "guest" ? {hasCancelUrl:false,cancelUrl:""} : {})}}
+      }
+    }));
+  }
   function resumeEmails(env, context) {
     if (env.ANALYTICS_DB && typeof context?.waitUntil === "function") {
       context.waitUntil(outbox.drain(env).catch(() => console.error("Booking email retries could not be processed")));
     }
   }
-  function bookingEmailJobs(body, start, {booking: booking, calendarId: calendarId}) {
+  function bookingEmailJobs(body, start, {booking: booking, calendarId: calendarId}, managed) {
     const event = {
       id: booking.event_id,
       calendarId: calendarId,
@@ -357,6 +409,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       },
       event: event
     };
+    if (managed) {
+      base.managed = {id:managed.id,version:managed.version};
+      base.managementLinks = {rescheduleUrl:managed.rescheduleUrl,cancelUrl:managed.cancelUrl};
+    }
     const details = {
       name: clean(body.name),
       email: clean(body.email),
@@ -385,7 +441,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
     } ];
   }
-  async function bookingEmails(env, body, start, {booking: booking, calendarId: calendarId}) {
+  async function bookingEmails(env, body, start, {booking: booking, calendarId: calendarId}, managed) {
     let zoomUrl = zoomJoinUrl(booking.location, booking.description);
     if (!zoomUrl) {
       try {
@@ -398,9 +454,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       name: clean(body.name),
       start: start,
       timeZone: body.timeZone,
-      zoomUrl: zoomUrl
+      zoomUrl: zoomUrl,
+      rescheduleUrl: managed?.rescheduleUrl || ""
     };
-    const [confirmation, owner] = await Promise.allSettled([ videoEmail(env, guest, booking.booking_id), sendPlunk(env, ownerMessage(env, body, start, booking, zoomUrl), booking.booking_id, "booking-owner") ]);
+    const [confirmation, owner] = await Promise.allSettled([ videoEmail(env, guest, booking.booking_id), sendPlunk(env, ownerMessage(env, body, start, booking, zoomUrl, managed?.cancelUrl || ""), booking.booking_id, "booking-owner") ]);
     if (confirmation.status === "rejected") console.error("Booking confirmation email could not be queued");
     if (owner.status === "rejected") console.error("Booking owner email could not be queued");
     const confirmationEmail = confirmation.status === "fulfilled";
@@ -485,11 +542,54 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       ok: true
     });
   }
+  async function verifyOwnerPassword(request, env, password) {
+    if (typeof env.BOOKING_ADMIN_PASSWORD !== "string" || env.BOOKING_ADMIN_PASSWORD.length < 16) fail("admin_setup_required",503);
+    const supplied = typeof password === "string" && password.length <= 256 ? password : "";
+    const a = await digest(supplied), b = await digest(env.BOOKING_ADMIN_PASSWORD);
+    let difference = 0;
+    for (let index = 0; index < a.length; index++) difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
+    if (difference) {
+      await rate(env,"RECIPIENT_LIMITER",`booking-admin:${request.headers.get("CF-Connecting-IP") || "local"}`);
+      fail("incorrect_password",401);
+    }
+  }
+  async function manageRequest(request, env, path, body, context) {
+    if (!capabilities(env).calendar) fail("service_unavailable",503);
+    const role = path === "/api/booking/admin" || path === "/api/booking/cancel" || path === "/api/booking/change-status" && body.role === "owner" ? "owner" : "guest";
+    if (role === "owner") await verifyOwnerPassword(request,env,body.password);
+    if (["/api/booking/manage","/api/booking/admin"].includes(path)) return json(await management.view(env,body.token,role));
+    if (path === "/api/booking/change-status") {
+      const progress = await management.poll(env,body.token,role,body.operationId);
+      if (!progress.pending) {
+        const emails = outbox.drain(env);
+        if (typeof context?.waitUntil === "function") context.waitUntil(emails.catch(() => console.error("Booking change email submission deferred")));
+        else await emails;
+      }
+      return json(progress,progress.pending ? 202 : 200);
+    }
+    const requestId = request.headers.get("Idempotency-Key");
+    if (!requestId || !/^[A-Za-z0-9-]{8,100}$/.test(requestId)) fail("invalid_request",400);
+    if (role === "guest") {
+      const start = dateValue(body.start);
+      if (!Number.isFinite(start) || start % 1000 !== 0 || start <= now() || start > now()+366*DAY || !zoneIsValid(body.timeZone)) fail("invalid_request",400);
+    }
+    const response = await management.change(env,body.token,role,body,requestId);
+    if (!response.pending) {
+      const emails = outbox.drain(env);
+      if (typeof context?.waitUntil === "function") context.waitUntil(emails.catch(() => console.error("Booking change email submission deferred")));
+      else await emails;
+    }
+    return json(response,response.pending ? 202 : 200);
+  }
   const handle = async function handle(request, env = {}, context) {
     const url = new URL(request.url);
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
       return newsletterConfirmationPage(request.method);
+    }
+    if (["/call/reschedule","/call/reschedule/","/call/cancel","/call/cancel/"].includes(url.pathname)) {
+      if (!["GET","HEAD"].includes(request.method)) return json({code:"invalid_request"},405);
+      return bookingManagementPage(url.pathname.startsWith("/call/cancel") ? "owner" : "guest",request.method);
     }
     const count = metric => countRequest(env, context, metric, now());
     if (!url.pathname.startsWith("/api/")) {
@@ -518,7 +618,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       if (path === "/api/nylas/reminders") return await bookingReminder(request, env, context);
       const isAvailability = path === "/api/availability";
-      if (!isAvailability && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
+      const isManagement = ["/api/booking/manage","/api/booking/admin","/api/booking/reschedule","/api/booking/cancel","/api/booking/change-status"].includes(path);
+      if (!isAvailability && !isManagement && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
       if (request.method !== (isAvailability ? "GET" : "POST")) fail("invalid_request", 405);
       if (!isAvailability && request.headers.get("Origin") !== url.origin) fail("invalid_request", 403);
       await rate(env, "REQUEST_LIMITER", `${path}:${request.headers.get("CF-Connecting-IP") || "local"}`);
@@ -538,6 +639,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         });
       }
       const body = await readBody(request);
+      if (isManagement) return await manageRequest(request,env,path,body,context);
       if (path === "/api/newsletter/confirm") {
         if (!status.newsletter) fail("service_unavailable", 503);
         await newsletter.confirm(env, body.token);
@@ -600,7 +702,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       try {
         result = await scheduler.book(env, start / 1e3, guest, {
           timings: timings,
-          beforeCreate: config => guard.check(scheduler, config)
+          beforeCreate: async config => {
+            await management.assertCanBook(env,guest.email);
+            await guard.check(scheduler,config);
+          }
         });
         await guard.confirm(result, end);
       } catch (error) {
@@ -608,7 +713,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         throw error;
       }
       count("bookings_confirmed");
-      const jobs = bookingEmailJobs(body, start, result);
+      let managed;
+      try { managed = await management.register(env,body,start,result,url.origin); }
+      catch { console.error("Booking management links could not be saved"); }
+      const jobs = bookingEmailJobs(body, start, result, managed);
       let stored = false;
       try {
         await outbox.enqueue(env, jobs);
@@ -625,7 +733,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       };
       const receipts = stored ? outbox.drain(env, {
         only: jobs.map(job => job.id)
-      }) : bookingEmails(env, body, start, result);
+      }) : bookingEmails(env, body, start, result, managed);
       if (typeof context?.waitUntil === "function") {
         context.waitUntil(receipts.catch(() => {
           console.error("Booking notification work could not be completed");
@@ -675,6 +783,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     rounds: 2
   });
   handle.expireNewsletterConfirmations = env => newsletter.cleanup(env);
+  handle.retryBookingChanges = env => management.retry(env);
   return handle;
 }
 
@@ -683,6 +792,7 @@ const handler = createHandler();
 export default {
   fetch: handler,
   async scheduled(_controller, env) {
+    await handler.retryBookingChanges(env);
     await handler.retryEmails(env);
     await handler.expireNewsletterConfirmations(env);
   }
