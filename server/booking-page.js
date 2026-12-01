@@ -41,7 +41,6 @@ export function bookingManagementPage(role = "guest", method = "GET") {
       <p id="booking-current" class="booking-current"></p>
       <div id="reschedule-editor" ${owner ? "hidden" : ""}>
         <div id="reschedule-calendar" class="booking-calendar"></div>
-        <p id="reschedule-allowance" class="booking-hint"></p>
       </div>
       <form id="cancel-editor" ${owner ? "" : "hidden"}>
         <div class="contact-field">

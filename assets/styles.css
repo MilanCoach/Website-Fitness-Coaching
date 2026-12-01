@@ -128,6 +128,7 @@ main { padding-top: var(--header-height); }
 .footer-navigation { display: flex; flex-wrap: wrap; align-items: center; column-gap: 25px; row-gap: 9px; }
 .footer-navigation a, .footer-navigation button, .footer-navigation .footer-phone { padding: 0; color: var(--supporting); font-size: 14px; line-height: 1.6; }
 .footer-phone { white-space: nowrap; }
+.footer-navigation a.footer-phone { color: var(--blue); text-decoration: none; }
 .footer-navigation a { text-decoration: none; }
 .footer-navigation a:hover, .footer-navigation button:hover { color: var(--blue); }
 .social-links { display: grid; gap: 10px; padding-top: 1px; }

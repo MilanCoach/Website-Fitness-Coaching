@@ -22,7 +22,7 @@ export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),ori
       if(options.failMail) return json({},503);
       return json({success:true,data:{emails:[{status:"queued"}]}});
     }
-    if(path==="/oauth/token") return options.badZoomAccess ? json({},401) : json({access_token:"fake-zoom-token",scope:options.zoomScopes ?? "meeting:read:meeting:admin meeting:delete:meeting:admin"});
+    if(path==="/oauth/token") return options.zoomUnavailable ? json({},503) : options.badZoomAccess ? json({},401) : json({access_token:"fake-zoom-token",scope:options.zoomScopes ?? "meeting:read:meeting:admin meeting:delete:meeting:admin"});
     if(parsed.hostname==="api.zoom.us") {
       const id=path.split("/").at(-1);
       if(options.zoomUnknown) return json({code:200},404);

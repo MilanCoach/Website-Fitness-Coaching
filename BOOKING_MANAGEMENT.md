@@ -1,6 +1,6 @@
 # Rescheduling and cancellation setup
 
-This patch is based on commit `56316d080badc3784d0a307c1c518ea8de3c7995`. That repository version already contains the earlier newsletter confirmation update. Apply this new patch once; there is no need to reapply an earlier patch.
+This UI follow-up is based on commit `110f7fa9a980b768cf0bad7ba5940fc3e489aa19`, which already contains booking management. Apply `booking-ui-fixes.patch` on top of that version; do not reapply the initial booking-management patch. Configure the private Zoom credentials below before testing meeting changes.
 
 ## Set your private cancellation password
 
@@ -18,7 +18,15 @@ You can also add it through Cloudflare → Workers & Pages → your Worker (`mil
 
 The existing Nylas connection still creates bookings and Zoom rooms. Nylas documents its Zoom deletion as best-effort, so this patch also checks and deletes the old room directly through Zoom before it reports a completed change.
 
-Create and activate a **Server-to-Server OAuth** app in the Zoom App Marketplace, in the same Zoom account that hosts your Nylas-created meetings. Add these granular scopes:
+In the same Zoom account that hosts your Nylas-created meetings:
+
+1. Open [Zoom App Marketplace](https://marketplace.zoom.us/) and select **Developers** to open **Created Apps**.
+2. Select the **+** button beside Developer, then **Build an app**. Choose **Server-to-Server OAuth app** and create it. A name such as **Website meeting cleanup** is sufficient.
+3. Fill in the required app information. Event subscriptions can remain off.
+4. Under **Scopes**, add the two granular scopes below.
+5. Open **Activation** and activate the app.
+
+Required scopes:
 
 - `meeting:read:meeting:admin`
 - `meeting:delete:meeting:admin`
@@ -31,7 +39,17 @@ npx wrangler secret put ZOOM_CLIENT_ID
 npx wrangler secret put ZOOM_CLIENT_SECRET
 ```
 
-The values come from the Zoom app's credentials page. No Zoom credential is committed or included in the browser or email. Keep the Nylas Zoom connection's existing create, update and delete permissions. The code refuses to delete personal or recurring rooms; bookings must use unique scheduled Zoom meetings, with `use_pmi` disabled.
+Use **App credentials** in that new Zoom app to map the values:
+
+| Zoom field | Cloudflare secret |
+| --- | --- |
+| Account ID | `ZOOM_ACCOUNT_ID` |
+| Client ID | `ZOOM_CLIENT_ID` |
+| Client Secret | `ZOOM_CLIENT_SECRET` |
+
+Add the values to the Worker that serves your website (or use the prompts above). Keep the existing Nylas/Zoom integration. Reopen the link from the latest booking email after saving the secrets and redeploying if your Cloudflare workflow requires it.
+
+The values come from the new Server-to-Server app, not the existing OAuth app used by Nylas. No Zoom credential is committed or included in the browser or email. Keep the Nylas Zoom connection's existing create, update and delete permissions. The code refuses to delete personal or recurring rooms; bookings must use unique scheduled Zoom meetings, with `use_pmi` disabled.
 
 Until these Zoom secrets and scopes are set, existing booking creation still works, while meeting changes fail before changing the original appointment. This prevents a false success that leaves an old room usable.
 
@@ -40,8 +58,8 @@ References: [Zoom Server-to-Server OAuth](https://developers.zoom.us/docs/intern
 ## Apply and deploy
 
 ```sh
-git apply --check ~/Downloads/booking-management.patch
-git apply ~/Downloads/booking-management.patch
+git apply --check ~/Downloads/booking-ui-fixes.patch
+git apply ~/Downloads/booking-ui-fixes.patch
 npm test
 npm run build
 ```
@@ -88,6 +106,19 @@ The original booking confirmation and owner notification were also updated to in
 
 Keep `hasRescheduleUrl`/`rescheduleUrl` on guest booking emails, `hasCancelUrl`/`cancelUrl` only on owner emails, and the `inviteToReschedule` condition around the cancellation invitation. Already-sent emails are unchanged; these features apply to bookings made after deploying the patch.
 
+## Zoom setup error codes
+
+The API distinguishes setup failures without returning credential values. The owner page explains these errors when a cancellation is attempted; guests keep a general contact message.
+
+| Code | Meaning |
+| --- | --- |
+| `zoom_credentials_missing` | At least one of the three Zoom Cloudflare secrets is missing or blank. |
+| `zoom_auth_failed` | Zoom rejected the account/client credentials; check the app type, credentials and activation. |
+| `zoom_permissions_missing` | The access token lacks the required meeting read/delete scopes. |
+| `zoom_provider_unavailable` | Zoom could not be reached or returned a temporary/malformed response. |
+
+The reschedule counter is enforced on the server but is no longer displayed next to the calendar.
+
 ## Retry and recovery behavior
 
 Changes are stored before provider mutations. If removing a room or cancelling a calendar event temporarily fails, the page shows processing and the existing five-minute cron resumes the saved change. A replacement is reused instead of created again. Outdated queued notifications are discarded, and completed changes notify through the existing durable email queue.
@@ -116,7 +147,7 @@ AND EXISTS (
 
 Do not use this reset for a cleanup already in progress: those operations must finish their stored cleanup. Fix missing Zoom permissions/secrets and let the scheduled retry run.
 
-The phone number was already correct in the legal notice. The main footer now also displays it as plain text immediately after Privacy policy, with the same typography and spacing; the application footer is unchanged. The privacy notice describes the new booking-management storage and retention.
+The phone number was already correct in the legal notice. The main footer now also displays it immediately after Privacy policy as a blue telephone link without an underline, with the same typography and spacing; the application footer is unchanged. The privacy notice describes the new booking-management storage and retention.
 
 ## Live check after deployment
 

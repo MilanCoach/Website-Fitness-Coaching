@@ -13,7 +13,7 @@
   };
   messages.delivery_uncertain = "This request is already being processed. Please check your E-Mail before trying again.";
   messages.booking_uncertain = "Your booking may have gone through. Please check your E-Mail or use Contact me before choosing another time.";
-  messages.booking_exists = "You've already signed up for a call! You can change or cancel in the e-mail you received though.";
+  messages.booking_exists = "You've already signed up for a call! You can reschedule in the e-mail you received though.";
   messages.booking_in_progress = "A booking for this email address is being processed. Please wait and check your email before trying again.";
   async function request(path, data, requestId) {
     const controller = new AbortController;

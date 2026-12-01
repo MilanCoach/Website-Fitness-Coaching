@@ -167,6 +167,32 @@ test("missing setup, inadequate Zoom scopes and shared rooms fail before changin
   assert.equal((await f.api(ownerPath,{token:seed.ownerToken,password:"anything",inviteToReschedule:true})).body.code,"admin_setup_required");
 });
 
+test("Zoom setup failures have distinct safe error codes and never change the original call",async()=>{
+  const cases=[
+    ["zoom_credentials_missing",f=>delete f.env.ZOOM_CLIENT_SECRET],
+    ["zoom_auth_failed",f=>{f.options.badZoomAccess=true;}],
+    ["zoom_permissions_missing",f=>{f.options.zoomScopes="meeting:read:meeting:admin";}],
+    ["zoom_provider_unavailable",f=>{f.options.zoomUnavailable=true;}]
+  ];
+  for(const [code,configure] of cases) {
+    const f=bookingFixture(),seed=await f.book();configure(f);
+    const result=await f.api(guestPath,{token:seed.guestToken,...f.future()});
+    assert.equal(result.status,503);assert.deepEqual(result.body,{code});
+    assert.equal(bookingsCreated(f),1);assert.equal(count(f),0);
+    assert.equal(f.calls.some(call=>call.method==="DELETE"),false);
+    assert.equal(f.events.size,1);assert.equal(f.rooms.size,1);
+  }
+});
+
+test("adding the missing Zoom credentials lets the same email link reschedule successfully",async()=>{
+  const f=bookingFixture(),seed=await f.book();const secret=f.env.ZOOM_CLIENT_SECRET;
+  delete f.env.ZOOM_CLIENT_SECRET;
+  assert.equal((await f.api(guestPath,{token:seed.guestToken,...f.future()})).body.code,"zoom_credentials_missing");
+  f.env.ZOOM_CLIENT_SECRET=secret;
+  assert.equal((await f.api(guestPath,{token:seed.guestToken,...f.future()})).status,200);
+  assert.equal(count(f),1);assert.equal(f.events.size,1);assert.equal(f.rooms.size,1);
+});
+
 test("simultaneous changes cannot race the email allowance or create two replacements",async()=>{
   const f=bookingFixture(),seed=await f.book();let release;f.options.createGate=new Promise(resolve=>{release=resolve;});
   const first=f.api(guestPath,{token:seed.guestToken,...f.future()});
@@ -192,9 +218,9 @@ test("invalid times and password failures cannot bypass server validation or use
   assert.equal(count(f),0);assert.equal(bookingsCreated(f),1);
 });
 
-test("phone number remains plain footer text after privacy policy and stays out of the application footer",()=>{
+test("phone number uses a telephone link after privacy policy and stays out of the application footer",()=>{
   const site=readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
-  assert.match(site,/Privacy policy<\/a>\\n\s*<span class="footer-phone">\+49 152 04380224<\/span>/);
+  assert.match(site,/Privacy policy<\/a>\\n\s*<a class="footer-phone" href="tel:\+4915204380224">\+49 152 04380224<\/a>/);
   assert.doesNotMatch(site.match(/footer.innerHTML = `<nav class="application-footer-nav"[^`]+/)[0],/footer-phone|04380224/);
   assert.match(readFileSync(new URL("../legal-notice.html",import.meta.url),"utf8"),/Phone: <a href="tel:\+4915204380224">\+49 152 04380224/);
 });

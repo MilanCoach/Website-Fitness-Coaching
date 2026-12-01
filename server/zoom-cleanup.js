@@ -14,19 +14,23 @@ export function zoomMeetingId(...sources) {
 }
 
 export function createZoomCleanup({ provider, fail }) {
-  const configured = env => [env.ZOOM_ACCOUNT_ID, env.ZOOM_CLIENT_ID, env.ZOOM_CLIENT_SECRET].every(value => typeof value === "string" && value.length > 0);
+  const configured = env => [env.ZOOM_ACCOUNT_ID, env.ZOOM_CLIENT_ID, env.ZOOM_CLIENT_SECRET].every(value => typeof value === "string" && value.trim().length > 0);
   async function access(env) {
-    if (!configured(env)) fail("zoom_setup_required", 503);
-    const { response, data } = await provider("https://zoom.us/oauth/token", {
+    if (!configured(env)) fail("zoom_credentials_missing", 503);
+    let result;
+    try { result = await provider("https://zoom.us/oauth/token", {
       method: "POST",
-      headers: { Authorization: `Basic ${btoa(`${env.ZOOM_CLIENT_ID}:${env.ZOOM_CLIENT_SECRET}`)}`, "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "account_credentials", account_id: env.ZOOM_ACCOUNT_ID }).toString()
-    }, 8000);
-    if (!response.ok || typeof data?.access_token !== "string" || !data.access_token) fail("zoom_setup_required", 503);
+      headers: { Authorization: `Basic ${btoa(`${env.ZOOM_CLIENT_ID.trim()}:${env.ZOOM_CLIENT_SECRET.trim()}`)}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "account_credentials", account_id: env.ZOOM_ACCOUNT_ID.trim() }).toString()
+    }, 8000); } catch { fail("zoom_provider_unavailable", 503); }
+    const { response, data } = result;
+    if (response.status === 429 || response.status >= 500) fail("zoom_provider_unavailable", 503);
+    if (!response.ok) fail("zoom_auth_failed", 503);
+    if (typeof data?.access_token !== "string" || !data.access_token) fail("zoom_provider_unavailable", 503);
     const scopes = new Set(typeof data.scope === "string" ? data.scope.split(" ") : []);
     const canRead = ["meeting:read:meeting:admin", "meeting:read:admin", "meeting:write:admin"].some(scope => scopes.has(scope));
     const canDelete = ["meeting:delete:meeting:admin", "meeting:write:admin"].some(scope => scopes.has(scope));
-    if (!canRead || !canDelete) fail("zoom_setup_required", 503);
+    if (!canRead || !canDelete) fail("zoom_permissions_missing", 503);
     return data.access_token;
   }
   async function inspect(token, meetingId) {

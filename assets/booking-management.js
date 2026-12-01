@@ -22,6 +22,10 @@
     reschedule_limit:"You've rescheduled 3 times already, please E-Mail or message me at +49 152 04380224 on WhatsApp for further rescheduling.",
     admin_setup_required:"The cancellation password has not been configured yet.",
     zoom_setup_required:"Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
+    zoom_credentials_missing:owner ? "Zoom cleanup credentials are missing from this Worker. Add ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET as Cloudflare secrets." : "Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
+    zoom_auth_failed:owner ? "Zoom rejected the cleanup credentials. Check that the Server-to-Server OAuth app is active and its account ID, client ID and client secret are correct." : "Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
+    zoom_permissions_missing:owner ? "The Zoom cleanup app needs meeting:read:meeting:admin and meeting:delete:meeting:admin permissions. Add the scopes and activate the app." : "Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
+    zoom_provider_unavailable:owner ? "Zoom could not be reached. Please try again in a moment." : "Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
     zoom_room_not_unique:"This meeting needs to be changed manually. Please contact me.",
     slot_unavailable:"That time is no longer available. Please choose another time.",
     rate_limited:"Please wait a moment before trying again.",
@@ -69,7 +73,6 @@
       defaultReason=result.defaultReason; defaultClosedReason=result.defaultClosedReason;
       invite.checked=true; reason.value=defaultReason;
     } else {
-      element("reschedule-allowance").textContent=`${result.remaining} of 3 reschedules remaining.`;
       calendar = new window.CoachCalendar(element("reschedule-calendar"),selected=>{slot=selected;submit.disabled=!slot || busy;});
       await calendar.load();
     }
