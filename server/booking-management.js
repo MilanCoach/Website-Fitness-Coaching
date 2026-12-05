@@ -107,8 +107,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     try {
       guard = await reserveBooking(env,source.email,Math.floor(now()/1000),{digest,fail});
       if (operation.stage === "creating") {
-        // A worker may have stopped after the provider accepted a creation.
-        // Never repeat this POST without knowing its outcome.
+
         await db.prepare("UPDATE booking_change_operations SET status = 'uncertain', error_code = 'booking_uncertain' WHERE id = ?1").bind(id).run();
         return {ok:true,pending:true,uncertain:true,operationId:id};
       }
@@ -120,7 +119,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
         if (source.status === "active" && !source.zoom_id) fail("zoom_cleanup_pending",503);
         if (oldEvent && oldEvent.status !== "cancelled" && oldEvent.when?.start_time !== source.start_seconds) fail("booking_changed",409);
         await zoom.preflight(env,source.status === "active" ? source.zoom_id : "");
-        // Persist the room ID before any destructive provider request.
+
         await db.prepare("UPDATE booking_change_operations SET source = ?1 WHERE id = ?2 AND lease_id = ?3").bind(JSON.stringify(source),id,lease).run();
         if (operation.kind === "reschedule") {
           await stage("creating");
@@ -180,8 +179,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
         return result(env,operation);
       }
     } catch (error) {
-      // Before any new meeting or deletion, a failed request can safely be retried
-      // as a new operation. Later stages retain progress for the scheduled retry.
+
       if (operation.stage === "ready") {
         await db.batch([
           db.prepare("UPDATE booking_change_operations SET status='failed',error_code=?1,updated_at=?2 WHERE id=?3").bind(error.code || "service_unavailable",now(),id),

@@ -1,0 +1,54 @@
+import { random, DAY } from './onboarding-core.js';
+import { ONBOARDING_TEMPLATE_IDS } from './onboarding-template-ids.js';
+
+const escape=value=>String(value??'').replace(/[&<>"'{}]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'}[c]));
+export const INTAKE_EMAILS={
+ contractInvitation:{subject:'Your coaching contract',heading:'Your coaching contract',text:'Your introductory conversation is complete. Read your contract, enter your details and accept it online. Your invitation expires after seven days and closes after successful submission.',action:'Read and complete your contract'},
+ questionnaireInvitation:{subject:'Your coaching questionnaire',heading:'Your onboarding questionnaire',text:'Milan has approved your questionnaire invitation. Your submitted contract details are already filled in. This invitation expires after seven days and closes after successful submission.',action:'Complete your questionnaire'},
+ guardianInvitation:{subject:'Guardian approval for fitness coaching',heading:'Review and approve participation',text:'A client aged 16 or 17 has requested your approval. Review the exact coaching contract and confirm your legal authority. Coaching cannot begin before all required approvals and authority checks are complete.',action:'Review guardian approval'},
+ submissionOwner:{subject:'Coaching document submitted',heading:'A client has submitted a document',text:'{{clientName}} has submitted {{documentName}}. Review the status and download the documents from your private admin page. This email contains no questionnaire answers or health information.',action:'Open private admin'},
+ submissionClient:{subject:'Your coaching document is available',heading:'Your document has been received',text:'Your {{documentName}} is available to download. {{statusText}} This download link is separate from your completed invitation and is available for seven days.',action:'Download your document'},
+ invitationRevoked:{subject:'Your coaching invitation has been revoked',heading:'Invitation revoked',text:'Your invitation is no longer available. Contact Milan if you need a replacement. Saved draft data is cleared when you next open the page; a closed browser cannot be remotely erased.'},
+ mandateReady:{subject:'Your SEPA mandate will be signed separately',heading:'Your separate SEPA mandate',text:'The website has prepared an unsigned SEPA Core Direct Debit mandate. Milan will send the PDF through Skribble for an advanced electronic signature (AES). No valid mandate has been created by accepting the coaching contract.',action:'Download your documents'},
+ mandateSigned:{subject:'Your signed SEPA mandate is available',heading:'Signed mandate received',text:'Milan has uploaded the separately signed SEPA mandate. You can download the stored original using the link below.',action:'Download signed mandate'},
+ contractComplete:{subject:'Your coaching contract approvals are complete',heading:'Contract approvals complete',text:'All required online approvals have been received. Your completed contract is available below. Milan must still verify guardian authority and complete any payment and onboarding requirements before coaching begins.',action:'Download completed contract'},
+ paymentOwner:{subject:'Coaching payment status changed',heading:'Payment status updated',text:'A Stripe payment or subscription event has been recorded. Review the current payment state in your private admin page.',action:'Open private admin'}
+ ,paymentAction:{subject:'Action needed for your coaching payment',heading:'Complete your payment',text:'Your bank needs you to complete or retry a coaching payment. Use Stripe’s secure invoice page below. Contact Milan if you need help.',action:'Open secure Stripe invoice'}
+};
+const substitute=(text,variables)=>text.replace(/{{(\w+)}}/g,(_,name)=>String(variables[name]??''));
+export function emailHTML(kind,variables={},template=false){
+ const spec=INTAKE_EMAILS[kind];if(!spec)throw new Error('Unknown onboarding email');
+ const value=text=>template?text:escape(substitute(text,variables));
+ const url=template?'{{actionUrl}}':escape(variables.actionUrl||'');
+ return '<!doctype html><html lang="en"><body style="margin:0;background:#f7f8fa;color:#20242c;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:32px auto;padding:32px;background:#fff"><p style="font:22px Georgia,serif">Milan Grubor Coaching</p><h1 style="font-size:25px">'+value(spec.heading)+'</h1><p>'+value(spec.text)+'</p>'+(spec.action?'<p style="margin-top:28px"><a style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px" href="'+url+'">'+value(spec.action)+'</a></p>':'')+'<p style="font-size:13px;color:#626e7f;margin-top:30px">Questions? Reply to this email. Please keep private invitation and download links to yourself.</p></div></body></html>';
+}
+export function createIntakeMail({now=()=>Date.now(),fetch:send=globalThis.fetch}={}){
+ async function enqueue(env,id,kind,to,variables){
+  if(!INTAKE_EMAILS[kind])throw new Error('Unknown email kind');
+  await env.ONBOARDING_DB.prepare('INSERT INTO onboarding_mail (id,payload,created_at,expires_at) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING').bind(id,JSON.stringify({kind,to,variables}),now(),now()+DAY).run();
+ }
+ async function drain(env){
+  if(!env.ONBOARDING_DB||!env.PLUNK_API_KEY)return;
+  const timestamp=now(),lease=random();
+  const jobs=await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET lease_id=?1,lease_until=?2,attempts=attempts+1 WHERE id IN (SELECT id FROM onboarding_mail WHERE sent_at IS NULL AND expires_at>?3 AND next_attempt_at<=?3 AND lease_until<=?3 ORDER BY created_at LIMIT 8) RETURNING *').bind(lease,timestamp+90000,timestamp).all();
+  let templateIds=ONBOARDING_TEMPLATE_IDS;try{if(env.ONBOARDING_PLUNK_TEMPLATES)templateIds=JSON.parse(env.ONBOARDING_PLUNK_TEMPLATES);}catch{}
+  await Promise.all((jobs.results||[]).map(async job=>{
+   try{
+    const {kind,to,variables}=JSON.parse(job.payload),spec=INTAKE_EMAILS[kind];
+    if(job.id.startsWith('invite-')){
+     const invitation=await env.ONBOARDING_DB.prepare('SELECT status,expires_at FROM onboarding_invites WHERE id=?1').bind(job.id.slice(7)).first();
+     if(!invitation||invitation.status!=='active'||invitation.expires_at<=now()){await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET sent_at=?1,payload=NULL,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now(),job.id,lease).run();return;}
+    }
+
+    const payload={to,from:env.MAIL_FROM,fromName:env.MAIL_FROM_NAME||'Milan Grubor',reply:env.MAIL_FROM,
+     ...(templateIds[kind]?{template:templateIds[kind],data:Object.fromEntries(Object.entries(variables).map(([k,v])=>[k,{value:escape(v),persistent:false}]))}:{subject:spec.subject,body:emailHTML(kind,variables)})};
+    const response=await send('https://next-api.useplunk.com/v1/send',{method:'POST',headers:{Authorization:'Bearer '+env.PLUNK_API_KEY,'Content-Type':'application/json','Idempotency-Key':'intake-'+job.id},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
+    const result=await response.json();
+    if(!response.ok||result.success===false)throw new Error('Email deferred');
+    await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET sent_at=?1,payload=NULL,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now(),job.id,lease).run();
+   }catch{await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET next_attempt_at=?1,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now()+Math.min(3600000,60000*2**Math.min(job.attempts,6)),job.id,lease).run();}
+  }));
+  await env.ONBOARDING_DB.prepare('DELETE FROM onboarding_mail WHERE (sent_at IS NOT NULL AND sent_at<?1) OR expires_at<?1').bind(now()-7*DAY).run();
+ }
+ return {enqueue,drain};
+}

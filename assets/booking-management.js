@@ -131,8 +131,7 @@
     } catch(error) {
       if (error.code === "reschedule_limit") limited();
       else {element("booking-feedback").textContent=error.message;element("booking-feedback").hidden=false;}
-      // Reusing the request ID after a network failure lets the server return
-      // the original operation instead of creating a second appointment.
+
       if(error.code !== "network_error") requestId=null;
       busy=false;submit.disabled=!owner && !slot;card.removeAttribute("aria-busy");
       if(error.code === "slot_unavailable") await calendar?.load(true);

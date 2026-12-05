@@ -38,7 +38,7 @@ export function createZoomCleanup({ provider, fail }) {
     const result = await provider(`https://api.zoom.us/v2/meetings/${meetingId}`, { headers: { Authorization: `Bearer ${token}` } }, 8000);
     if (result.response.status === 404 && result.data?.code === 3001) return null;
     if (!result.response.ok || String(result.data?.id) !== meetingId) fail("zoom_cleanup_pending", 503);
-    // Never delete a personal or recurring room shared with other calls.
+
     if (result.data.type !== 2 || result.data.settings?.use_pmi === true) fail("zoom_room_not_unique", 503);
     return result.data;
   }

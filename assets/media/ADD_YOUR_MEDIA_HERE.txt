@@ -1,2 +1,0 @@
-Put your own video and images in this folder, then enter their relative paths
-in site.config.js. Leaving the paths empty keeps the visual placeholders.

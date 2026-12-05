@@ -8,7 +8,7 @@
   const retry = document.getElementById("subscription-retry");
   const token = new URLSearchParams(location.hash.slice(1)).get("token");
   const alreadyConfirmed = history.state?.newsletterConfirmed === true;
-  // Remove the token from the address bar before sending the confirmation.
+
   history.replaceState(alreadyConfirmed ? { newsletterConfirmed: true } : null, "", location.pathname);
   let busy = false;
 

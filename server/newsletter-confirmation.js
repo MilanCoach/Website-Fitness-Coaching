@@ -33,8 +33,6 @@ export function createNewsletterConfirmations({ provider, fail, now = () => Date
     const sent = await db.prepare("SELECT token_hash FROM newsletter_confirmations WHERE request_hash = ?1 AND sent_at IS NOT NULL AND expires_at > ?2 LIMIT 1").bind(requestHash, timestamp).first();
     if (sent) return null;
 
-    // Only the hash is stored. The email address and provider key stay out of
-    // the URL; the token fragment is never part of a normal page GET request.
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map(byte => byte.toString(16).padStart(2, "0")).join("");
     const tokenHash = await digest(token);
     await db.prepare("INSERT INTO newsletter_confirmations (token_hash, request_hash, email, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(tokenHash, requestHash, email, timestamp, timestamp + NEWSLETTER_CONFIRMATION_LIFETIME).run();
@@ -57,8 +55,6 @@ export function createNewsletterConfirmations({ provider, fail, now = () => Date
     const headers = { Authorization: `Bearer ${env.PLUNK_API_KEY}`, "Content-Type": "application/json" };
     const repeated = record.confirmed_at !== null;
 
-    // A repeated link only reads the current status. It must not undo a later
-    // unsubscribe by applying an old confirmation again.
     const target = repeated ? `${CONTACTS_URL}/${encodeURIComponent(record.contact_id)}` : CONTACTS_URL;
     const { response, data } = await provider(target, repeated ? { headers } : {
       method: "POST", headers,

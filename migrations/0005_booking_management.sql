@@ -1,4 +1,3 @@
--- Private booking links, email-level reschedule counts and durable change progress.
 
 CREATE TABLE IF NOT EXISTS booking_reschedule_counts (email_hash TEXT PRIMARY KEY, reschedules INTEGER NOT NULL DEFAULT 0);
 

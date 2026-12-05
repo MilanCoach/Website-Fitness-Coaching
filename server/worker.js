@@ -19,6 +19,7 @@ import { newsletterConfirmationPage } from "./newsletter-page.js";
 import { createBookingManagement } from "./booking-management.js";
 import { createZoomCleanup, zoomMeetingId } from "./zoom-cleanup.js";
 import { bookingManagementPage } from "./booking-page.js";
+import { createOnboarding } from "./onboarding.js";
 
 const V = globalThis.CoachValidation;
 
@@ -144,6 +145,7 @@ function enquiryVariables(body) {
 }
 
 export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now()} = {}) {
+  const onboarding = createOnboarding({fetch: providerFetch, now});
   async function rate(env, binding, key) {
     if (!env[binding]?.limit) fail("service_unavailable", 503);
     const result = await env[binding].limit({
@@ -218,8 +220,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     return result;
   }, fail);
   async function preparePlunk(_env, message, requestId, purpose) {
-    // Templates own the sender and content. Prepared requests already stored in
-    // the outbox bypass this function and retain their original body and key.
+
     const body = JSON.stringify(message);
     const stableBookingKey = purpose === "booking-confirmation" || purpose === "booking-owner";
     const key = `${purpose}-${requestId}${stableBookingKey ? "" : "-" + await digest(body)}`;
@@ -583,6 +584,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }
   const handle = async function handle(request, env = {}, context) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
       return newsletterConfirmationPage(request.method);
@@ -784,6 +786,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   });
   handle.expireNewsletterConfirmations = env => newsletter.cleanup(env);
   handle.retryBookingChanges = env => management.retry(env);
+  handle.cleanupOnboarding = env => onboarding.cleanup(env);
   return handle;
 }
 
@@ -792,6 +795,7 @@ const handler = createHandler();
 export default {
   fetch: handler,
   async scheduled(_controller, env) {
+    await handler.cleanupOnboarding(env);
     await handler.retryBookingChanges(env);
     await handler.retryEmails(env);
     await handler.expireNewsletterConfirmations(env);

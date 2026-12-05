@@ -1,0 +1,118 @@
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn } from '../assets/onboarding/schema.js';
+import { CONTRACT_SECTIONS } from '../assets/onboarding/contract-content.js';
+
+export const DAY=864e5;
+export class IntakeError extends Error{constructor(code,status=400,field){super(code);this.code=code;this.status=status;this.field=field;}}
+export const fail=(code,status,field)=>{throw new IntakeError(code,status,field);};
+export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+export const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+export const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
+export const hashBytes=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+export const validEmail=value=>typeof value==='string'&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export const clean=(value,max=500)=>{
+ if(typeof value!=='string'||value.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))fail('invalid_field',400);
+ return value.trim();
+};
+export const tokenOK=token=>typeof token==='string'&&/^[a-f0-9]{64}$/.test(token);
+export async function boundedBytes(request,limit){
+ if(Number(request.headers.get('Content-Length'))>limit)fail('file_too_large',413);
+ if(!request.body)fail('invalid_request');
+ const reader=request.body.getReader(),parts=[];let total=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>limit){await reader.cancel();fail('file_too_large',413);}parts.push(value);}
+ const result=new Uint8Array(total);let offset=0;for(const part of parts){result.set(part,offset);offset+=part.length;}return result;
+}
+export async function readJSON(request,limit=96*1024){
+ if(!request.headers.get('Content-Type')?.startsWith('application/json'))fail('invalid_request',415);
+ try{const data=JSON.parse(new TextDecoder().decode(await boundedBytes(request,limit)));if(!data||typeof data!=='object'||Array.isArray(data))fail('invalid_request');return data;}catch(e){if(e instanceof IntakeError)throw e;fail('invalid_request');}
+}
+export async function secretMatches(supplied,expected){
+ if(!expected||expected.length<24||typeof supplied!=='string'||supplied.length>512)return false;
+ const a=await hash(supplied),b=await hash(expected);let difference=0;
+ for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);return difference===0;
+}
+const keysets=new Map();
+export async function adminIdentity(request,env,{sync=false}={}){
+ const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
+ if(sync&&await secretMatches(bearer,env.ONBOARDING_SYNC_TOKEN))return 'Mac sync';
+ if(env.ONBOARDING_ACCESS_ISSUER&&env.ONBOARDING_ACCESS_AUD){
+  try{
+   const issuer=env.ONBOARDING_ACCESS_ISSUER;
+   if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))fail('admin_setup_required',503);
+   if(!keysets.has(issuer))keysets.set(issuer,createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs')));
+   const {payload}=await jwtVerify(request.headers.get('Cf-Access-Jwt-Assertion')||'',keysets.get(issuer),{issuer,audience:env.ONBOARDING_ACCESS_AUD,algorithms:['RS256']});
+   const allowed=(env.ONBOARDING_ADMIN_EMAILS||env.MAIL_TO||'').toLowerCase().split(',').map(s=>s.trim());
+   if(!payload.email||!allowed.includes(payload.email.toLowerCase()))fail('unauthorised',401);
+   return payload.email;
+  }catch{fail('unauthorised',401);}
+ }
+ if(await secretMatches(bearer,env.ONBOARDING_ADMIN_PASSWORD))return env.MAIL_TO||'Service provider';
+ fail('unauthorised',401);
+}
+export function services(env){if(!env.ONBOARDING_DB?.prepare||!env.ONBOARDING_FILES?.put)fail('onboarding_setup_required',503);return env.ONBOARDING_DB;}
+export function provider(env){return {street:env.COACH_STREET||'',postcodeCity:env.COACH_POSTCODE_CITY||'',email:env.MAIL_FROM||'milan@milangrubor.com',phone:env.COACH_PHONE||'+49 1520 4380224',backups:env.COACH_BACKUP_POLICY||'',insurer:env.COACH_INSURER||'',insurerAddress:env.COACH_INSURER_ADDRESS||'',insuranceScope:env.COACH_INSURANCE_SCOPE||'',creditorId:env.SEPA_CREDITOR_ID||''};}
+export function readiness(env){
+ const p=provider(env),missing=[];
+ for(const [key,value] of Object.entries(p))if(!value)missing.push(key);
+ if(env.ONBOARDING_CONTENT_APPROVED!=='true')missing.push('contract_and_questionnaire_approval');
+ if(!env.PLUNK_API_KEY)missing.push('Plunk');if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET||!env.STRIPE_MONTHLY_PRICE_ID||!env.STRIPE_FIRST_MONTH_PRICE_ID||!env.STRIPE_ASSESSMENT_PRICE_ID)missing.push('Stripe');
+ if(!env.ONBOARDING_DB)missing.push('private_database');if(!env.ONBOARDING_FILES)missing.push('private_file_storage');
+ if(!/^https:\/\/[^/]+$/.test(env.ONBOARDING_ORIGIN||''))missing.push('website_origin');
+ return missing;
+}
+export async function snapshot(env,startDate,approvedBy,now,sepaExceptionReason=''){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate||'')||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate)fail('invalid_start_date');
+ const result={version:CONTENT_VERSION,provider:provider(env),startDate,monthlyFee:20000,currency:'eur',sections:CONTRACT_SECTIONS,consents:CONSENTS,questionnaireSections:QUESTIONNAIRE_SECTIONS,sepaExceptionReason:clean(sepaExceptionReason,500),approvedBy,approvedAt:now};
+ return {...result,hash:await hash(JSON.stringify(result))};
+}
+export function validateIdentity(input,email,now){
+ const result={};for(const field of CLIENT_FIELDS){result[field.id]=clean(input?.[field.id]||'',field.id==='street'?300:254);if(field.required&&!result[field.id])fail('required_field',400,field.id);}
+ result.email=result.email.toLowerCase();if(!validEmail(result.email)||result.email!==email.toLowerCase())fail('invited_email_required',400,'email');
+ if(!/^[A-Z]{2}$/.test(result.country))fail('invalid_field',400,'country');
+ if(!/^\+[\d ()-]{6,24}$/.test(result.phone))fail('invalid_phone',400,'phone');
+ const age=ageOn(result.birthDate,now);if(!Number.isFinite(age)||age<16||age>120)fail('minimum_age_16',400,'birthDate');
+ if(age<18&&(!result.guardianName||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
+ return result;
+}
+export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason=''){
+ const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
+ const bankCountry=clean(input.bankCountry||'',2);if(!/^[A-Z]{2}$/.test(bankCountry))fail('bank_country_required',400,'bankCountry');
+
+ const paymentRoute=SEPA_COUNTRIES.has(bankCountry)&&!sepaExceptionReason?'sepa':'stripe';
+ if(paymentRoute==='stripe'&&input.noSepaAccount!==true)fail('sepa_account_check_required',400,'noSepaAccount');
+ if(paymentRoute==='stripe'&&input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
+ let mandate=null;
+ if(paymentRoute==='sepa'){
+  mandate={};for(const key of ['holder','street','address','bank','iban','bic','email'])mandate[key]=clean(input.mandate?.[key]||'',key==='iban'?50:300);
+  mandate.iban=mandate.iban.replace(/\s/g,'').toUpperCase();
+  if(!validIBAN(mandate.iban)||!SEPA_COUNTRIES.has(mandate.iban.slice(0,2)))fail('invalid_iban',400,'iban');
+  if(!mandate.holder||!mandate.street||!mandate.address||!mandate.bank)fail('mandate_details_required');
+  if(mandate.email&&!validEmail(mandate.email))fail('invalid_email',400,'payerEmail');
+  if(input.sepaCoreConfirmed!==true)fail('confirm_sepa_core',400,'sepaCoreConfirmed');
+ }
+ const berlinToday=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+ if(startDate<berlinToday)fail('start_date_passed',409);
+ if(startDate<new Date(now+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})&&!consents.earlyStart)fail('early_start_or_later_date_required',400,'earlyStart');
+ return {identity,consents,bankCountry,paymentRoute,mandate,stripeRecurringConsent:paymentRoute==='stripe',minor:ageOn(identity.birthDate,now)<18};
+}
+export function validIBAN(value){
+ if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value))return false;
+ let remainder=0;const rearranged=value.slice(4)+value.slice(0,4);
+ for(const char of rearranged){const digits=/[A-Z]/.test(char)?String(char.charCodeAt(0)-55):char;for(const digit of digits)remainder=(remainder*10+Number(digit))%97;}
+ return remainder===1;
+}
+export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECTIONS){
+ const result={};if(!input||typeof input!=='object')fail('invalid_answers');
+ for(const section of definitions){
+  if(section.id==='health'&&!permissions.health)continue;
+  for(const field of section.fields){
+   const value=input[field.id];if(value===undefined||value===null||value===''){result[field.id]='';continue;}
+   if(field.type==='checkbox'){if(typeof value!=='boolean')fail('invalid_field',400,field.id);result[field.id]=value;}
+   else if(field.type==='checks'){if(!Array.isArray(value)||value.length>field.options.length||value.some(v=>!field.options.includes(v)))fail('invalid_field',400,field.id);result[field.id]=[...new Set(value)];}
+   else if(field.type==='radio'){if(!field.options.includes(value))fail('invalid_field',400,field.id);result[field.id]=value;}
+   else if(field.type==='number'){const number=Number(value);if(!Number.isFinite(number)||number<field.min||number>field.max)fail('invalid_field',400,field.id);result[field.id]=number;}
+   else result[field.id]=clean(value,8000);
+  }
+ }
+ return result;
+}

@@ -9,3 +9,5 @@ dist/
 .openai/
 qa-responsive.html
 *.log
+*.md
+*.MD

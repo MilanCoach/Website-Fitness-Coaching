@@ -206,7 +206,7 @@ test("retired management versions discard queued messages immediately, including
   f.options.failMail=false;assert.equal((await f.api(guestPath,{token:seed.guestToken,...f.future()})).status,200);
   await f.handle.retryEmails(f.env);
   const rows=f.env.ANALYTICS_DB.sqlite.prepare("SELECT id,status FROM email_outbox WHERE id LIKE 'booking-confirmation:%'").all();
-  // Pending old confirmation is no longer relevant; it must never be accepted.
+
   f.setNow(f.now+61000);await f.handle.retryEmails(f.env);
   assert.equal(f.env.ANALYTICS_DB.sqlite.prepare("SELECT status FROM email_outbox WHERE id=?").get(rows[0].id).status,"discarded");
 });
