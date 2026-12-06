@@ -86,7 +86,7 @@ export function createIntakePayments({now=()=>Date.now(),fetch=globalThis.fetch}
    if(subscriptionId)updates.push(db.prepare('UPDATE onboarding_submissions SET stripe_subscription=?1 WHERE id=?2').bind(subscriptionId,sub.id));
    if(status)updates.push(db.prepare('UPDATE onboarding_submissions SET payment_status=?1,payment_event_at=?2 WHERE id=?3 AND payment_event_at<=?2').bind(status,event.created,sub.id));
    await db.batch(updates);
-   await mail.enqueue(env,'payment-'+event.id,'paymentOwner',env.MAIL_TO,{actionUrl:origin+'/onboarding/admin'});
+   await mail.enqueue(env,'payment-'+event.id,'paymentOwner',env.MAIL_TO,{actionUrl:origin+'/admin'});
    if(['payment_failed','authentication_required'].includes(status)&&obj.hosted_invoice_url?.startsWith('https://invoice.stripe.com/'))await mail.enqueue(env,'payment-client-'+event.id,'paymentAction',sub.email,{actionUrl:obj.hosted_invoice_url});
   }else await db.prepare('INSERT INTO onboarding_stripe_events (id,created_at) VALUES (?1,?2) ON CONFLICT DO NOTHING').bind(event.id,now()).run();
   return json({ok:true});

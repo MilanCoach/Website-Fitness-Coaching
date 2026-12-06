@@ -54,7 +54,6 @@ export function provider(env){return {street:env.COACH_STREET||'',postcodeCity:e
 export function readiness(env){
  const p=provider(env),missing=[];
  for(const [key,value] of Object.entries(p))if(!value)missing.push(key);
- if(env.ONBOARDING_CONTENT_APPROVED!=='true')missing.push('contract_and_questionnaire_approval');
  if(!env.PLUNK_API_KEY)missing.push('Plunk');if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET||!env.STRIPE_MONTHLY_PRICE_ID||!env.STRIPE_FIRST_MONTH_PRICE_ID||!env.STRIPE_ASSESSMENT_PRICE_ID)missing.push('Stripe');
  if(!env.ONBOARDING_DB)missing.push('private_database');if(!env.ONBOARDING_FILES)missing.push('private_file_storage');
  if(!/^https:\/\/[^/]+$/.test(env.ONBOARDING_ORIGIN||''))missing.push('website_origin');
@@ -70,6 +69,12 @@ export function validateIdentity(input,email,now){
  result.email=result.email.toLowerCase();if(!validEmail(result.email)||result.email!==email.toLowerCase())fail('invited_email_required',400,'email');
  if(!/^[A-Z]{2}$/.test(result.country))fail('invalid_field',400,'country');
  if(!/^\+[\d ()-]{6,24}$/.test(result.phone))fail('invalid_phone',400,'phone');
+ if(input.whatsappSame!==undefined&&typeof input.whatsappSame!=='boolean')fail('invalid_field',400,'whatsappSame');
+ result.whatsappSame=input.whatsappSame!==false;
+ result.whatsappPhone=result.whatsappSame?result.phone:result.whatsappPhone;
+ if(!/^\+[\d ()-]{6,24}$/.test(result.whatsappPhone))fail('invalid_phone',400,'whatsappPhone');
+ result.coachingLanguage=result.coachingLanguage||'en';
+ if(!['en','fr','de','sr'].includes(result.coachingLanguage))fail('invalid_field',400,'coachingLanguage');
  const age=ageOn(result.birthDate,now);if(!Number.isFinite(age)||age<16||age>120)fail('minimum_age_16',400,'birthDate');
  if(age<18&&(!result.guardianName||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
  return result;
@@ -103,14 +108,36 @@ export function validIBAN(value){
 }
 export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECTIONS){
  const result={};if(!input||typeof input!=='object')fail('invalid_answers');
+ input={...input};
+ if(permissions.health){
+  if(input.heightUnit!==undefined&&!['cm','ft-in'].includes(input.heightUnit))fail('invalid_field',400,'heightUnit');
+  if(input.weightUnit!==undefined&&!['kg','lb'].includes(input.weightUnit))fail('invalid_field',400,'weightUnit');
+  if(input.heightUnit==='ft-in'){
+   const feet=input.heightFeet,inches=input.heightInches;
+   if(feet!==''&&feet!==undefined||inches!==''&&inches!==undefined){
+    const f=Number(feet||0),i=Number(inches||0);
+    if(!Number.isInteger(f)||f<0||f>8||!Number.isFinite(i)||i<0||i>=12)fail('invalid_field',400,'heightFeet');
+    input.heightCm=Math.round((f*12+i)*2.54*10)/10;result.heightFeet=f;result.heightInches=i;
+   }else input.heightCm='';
+  }
+  if(input.weightUnit==='lb'){
+   if(input.weightLb!==''&&input.weightLb!==undefined){
+    const pounds=Number(input.weightLb);if(!Number.isFinite(pounds))fail('invalid_field',400,'weightLb');
+    input.weightKg=Math.round(pounds*0.45359237*10)/10;result.weightLb=pounds;
+   }else input.weightKg='';
+  }
+  result.heightUnit=input.heightUnit||'cm';result.weightUnit=input.weightUnit||'kg';
+ }
  for(const section of definitions){
   if(section.id==='health'&&!permissions.health)continue;
   for(const field of section.fields){
-   const value=input[field.id];if(value===undefined||value===null||value===''){result[field.id]='';continue;}
+   if(field.showIf&&input[field.showIf]!==(field.showValue||'Yes')){result[field.id]='';continue;}
+   if(field.id==='sessions'&&input.noSessionPreference===true||field.id==='sessionMinutes'&&input.unlimitedTime===true){result[field.id]='';continue;}
+   const value=field.id==='availableDays'&&input.unlimitedDays===true&&field.type==='checks'?field.options:input[field.id];if(value===undefined||value===null||value===''){result[field.id]='';continue;}
    if(field.type==='checkbox'){if(typeof value!=='boolean')fail('invalid_field',400,field.id);result[field.id]=value;}
    else if(field.type==='checks'){if(!Array.isArray(value)||value.length>field.options.length||value.some(v=>!field.options.includes(v)))fail('invalid_field',400,field.id);result[field.id]=[...new Set(value)];}
    else if(field.type==='radio'){if(!field.options.includes(value))fail('invalid_field',400,field.id);result[field.id]=value;}
-   else if(field.type==='number'){const number=Number(value);if(!Number.isFinite(number)||number<field.min||number>field.max)fail('invalid_field',400,field.id);result[field.id]=number;}
+   else if(['number','stepper','measurement'].includes(field.type)){const number=Number(value);if(!Number.isFinite(number)||number<field.min||number>field.max||field.type==='stepper'&&!Number.isInteger(number))fail('invalid_field',400,field.id);result[field.id]=number;}
    else result[field.id]=clean(value,8000);
   }
  }

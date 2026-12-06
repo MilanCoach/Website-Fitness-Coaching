@@ -152,7 +152,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  }
  async function notifySubmission(env,record,result,origin){
   const actionUrl=origin+'/onboarding/download#receipt='+result.receipt;
-  await mail.enqueue(env,'owner-'+record.id,'submissionOwner',env.MAIL_TO,{clientName:record.data.identity.name,documentName:record.kind==='contract'?'a coaching contract':'an onboarding questionnaire',actionUrl:origin+'/onboarding/admin'});
+  await mail.enqueue(env,'owner-'+record.id,'submissionOwner',env.MAIL_TO,{clientName:record.data.identity.name,documentName:record.kind==='contract'?'a coaching contract':'an onboarding questionnaire',actionUrl:origin+'/admin'});
   await mail.enqueue(env,'client-'+record.id,'submissionClient',record.data.identity.email,{documentName:record.kind==='contract'?'coaching contract':'onboarding questionnaire',statusText:result.guardianPending?'Required guardian approval is still pending.':'',actionUrl});
   if(result.paymentRoute==='sepa')await mail.enqueue(env,'mandate-'+record.id,'mandateReady',record.data.identity.email,{actionUrl});
  }
@@ -187,7 +187,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   ]);
   if(!committed[0].results?.length)fail('invitation_unavailable',410);
   await reconcileGuardians(env,record.clientId,origin);
-  await mail.enqueue(env,'owner-'+id,'submissionOwner',env.MAIL_TO,{clientName:name,documentName:'guardian approval',actionUrl:origin+'/onboarding/admin'});
+  await mail.enqueue(env,'owner-'+id,'submissionOwner',env.MAIL_TO,{clientName:name,documentName:'guardian approval',actionUrl:origin+'/admin'});
   await mail.enqueue(env,'guardian-copy-'+id,'submissionClient',invite.email,{documentName:'guardian approval',statusText:'',actionUrl:origin+'/onboarding/download#receipt='+receipt});
   return json(result,201);
   }finally{await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET lease_until=0 WHERE id=?1 AND request_id=?2").bind(invite.id,await hash(body.attempt)).run();}
@@ -218,11 +218,12 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  }
  async function route(request,env,context){
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
-  if(!path.startsWith('/api/onboarding')&&!path.startsWith('/onboarding'))return null;
+  if(path!=='/admin'&&!path.startsWith('/api/onboarding')&&!path.startsWith('/onboarding'))return null;
   try{
-   if(path.startsWith('/onboarding')){
+   if(path==='/admin'||path.startsWith('/onboarding')){
     if(!['GET','HEAD'].includes(request.method))fail('invalid_request',405);
-    const allowed=['/onboarding/contract','/onboarding/questionnaire','/onboarding/guardian','/onboarding/admin','/onboarding/download','/onboarding/preview'];
+    if(path==='/onboarding/admin'||path==='/onboarding/preview')return Response.redirect(new URL('/admin',url.origin),302);
+    const allowed=['/onboarding/contract','/onboarding/questionnaire','/onboarding/guardian','/admin','/onboarding/download'];
     if(!allowed.includes(path))fail('not_found',404);
     const source=await env.ASSETS.fetch(new Request(new URL('/onboarding.html',url.origin)));
     return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers:pageHeaders});
@@ -327,7 +328,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   const recent=await env.ONBOARDING_DB.prepare("SELECT * FROM onboarding_submissions WHERE created_at>?1").bind(now()-DAY).all();
   for(const row of recent.results||[]){
    const record=await getJSON(env,`submissions/${row.id}/record.json`),result=await getJSON(env,row.result_key);
-   const origin=env.ONBOARDING_ORIGIN;if(origin){if(row.kind==='guardian'){await reconcileGuardians(env,row.client_id,origin);await mail.enqueue(env,'owner-'+row.id,'submissionOwner',env.MAIL_TO,{clientName:row.name,documentName:'guardian approval',actionUrl:origin+'/onboarding/admin'});await mail.enqueue(env,'guardian-copy-'+row.id,'submissionClient',row.email,{documentName:'guardian approval',statusText:'',actionUrl:origin+'/onboarding/download#receipt='+result.receipt});}else{if(record.data.minor)await ensureGuardianInvitation(env,record,origin);await notifySubmission(env,record,result,origin);}}
+   const origin=env.ONBOARDING_ORIGIN;if(origin){if(row.kind==='guardian'){await reconcileGuardians(env,row.client_id,origin);await mail.enqueue(env,'owner-'+row.id,'submissionOwner',env.MAIL_TO,{clientName:row.name,documentName:'guardian approval',actionUrl:origin+'/admin'});await mail.enqueue(env,'guardian-copy-'+row.id,'submissionClient',row.email,{documentName:'guardian approval',statusText:'',actionUrl:origin+'/onboarding/download#receipt='+result.receipt});}else{if(record.data.minor)await ensureGuardianInvitation(env,record,origin);await notifySubmission(env,record,result,origin);}}
   }
   await mail.drain(env);
  }

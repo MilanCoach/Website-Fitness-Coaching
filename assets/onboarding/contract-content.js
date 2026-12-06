@@ -190,7 +190,7 @@ export const CONTRACT_SECTIONS = [
       "Complete and return this declaration only if you wish to withdraw.",
       "To: Milan Grubor Coaching, Igor Grubor\n«Provider street and house number», «Provider postcode and city», Germany\nmilan@milangrubor.com\n\nI/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*) / for the provision of the following service (*): fitness coaching.\nOrdered on (*) / received on (*): «Contract conclusion date»",
       "Name of consumer(s): «Client full name»\nAddress of consumer(s): «Client full postal address»",
-      "Consumer signature  \t  Date",
+      "Consumer signature [Only possible on paper]  \t  Date",
       "(*) Delete as appropriate. A signature is required only when submitted on paper."
     ]
   }

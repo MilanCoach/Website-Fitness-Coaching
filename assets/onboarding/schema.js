@@ -1,18 +1,20 @@
-export const CONTENT_VERSION = '2026-12-05-draft-1';
+export const CONTENT_VERSION = '2026-12-06-1';
 export const LANGUAGES = [{code:'en',name:'English',ready:true},{code:'fr',name:'Français',ready:false},{code:'de',name:'Deutsch',ready:false},{code:'sr',name:'Srpski',ready:false}];
 
 export const SEPA_COUNTRIES = new Set('AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA AX BL GF GP MF MQ PM RE YT GG JE IM'.split(' '));
 export const MAX_FILES=10, MAX_FILE_BYTES=10*1024*1024;
 export const FILE_TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
 export const CLIENT_FIELDS=[
- {id:'name',label:'Full legal name',auto:'name',required:true,hint:'Use the name that should appear on your contract.'},
+ {id:'name',label:'Full Name',auto:'name',required:true,hint:'Use the name that should appear on your contract.'},
  {id:'birthDate',label:'Date of birth',type:'date',auto:'bday',required:true,hint:'Coaching is available from age 16. Clients under 18 need separate guardian approval.'},
  {id:'street',label:'Street and house number',auto:'address-line1',required:true,hint:'Your full residential street address.'},
  {id:'postcode',label:'Postcode',auto:'postal-code',required:true,hint:'Use the postcode for your address.'},
  {id:'city',label:'City',auto:'address-level2',required:true,hint:'Your town or city of residence.'},
  {id:'country',label:'Country of residence',type:'country',auto:'country',required:true,hint:'Payment eligibility depends on your bank account, which may be in a different country.'},
  {id:'email',label:'Email',type:'email',auto:'email',required:true,hint:'Use the email address that received this invitation.'},
- {id:'phone',label:'Telephone / WhatsApp',type:'tel',auto:'tel',required:true,hint:'Include your country code, for example +49.'},
+ {id:'phone',label:'Telephone',type:'tel',auto:'tel',required:true,hint:'Include your country code, for example +49.'},
+ {id:'whatsappPhone',label:'WhatsApp number',type:'tel',auto:'tel',separateWhatsApp:true},
+ {id:'coachingLanguage',label:'Coaching language',type:'radio',options:LANGUAGES.map(language=>({value:language.code,label:language.name}))},
  {id:'guardianName',label:'Guardian full name',guardian:true,hint:'The person with legal authority to approve your participation.'},
  {id:'guardianEmail',label:'Guardian email',type:'email',guardian:true,hint:'A separate approval link will be sent here after your submission.'}
 ];
@@ -40,30 +42,34 @@ export const CLAUSE_HINTS={
 };
 const field=(id,label,type='textarea',extra={})=>({id,label,type,...extra});
 export const QUESTIONNAIRE_SECTIONS=[
- {id:'training',title:'Training',hint:'Tell me what you want to achieve and what you currently do. You may attach your existing training plan at the end.',fields:[
+ {id:'training',title:'Training',hint:'Tell me what you want to achieve and what you currently do.',fields:[
  field('goals','What are your fitness goals? What has been a problem so far?'),
  field('experience','Training experience','radio',{options:['Under 1 year','1–2 years','3–4 years','5+ years']}),
- field('consistency','Training consistency','radio',{options:['1','2','3','4','5'],hint:'1 = very inconsistent; 5 = very consistent.'}),
- field('routine','What is your current training routine and exercise selection?','textarea',{hint:'Include your split, exercises and sets/reps—or attach your current plan at the end.'}),
+ field('consistency','Training consistency','radio',{options:['1','2','3','4','5'],scale:{low:'Inconsistent',high:'Consistent'},hint:'5 means doing every planned workout, following your planned meals and completing activity as planned. Choose a lower number if you follow these less consistently.'}),
+ field('routine','What is your current training routine and exercise selection?','textarea',{subtext:'You can alternatively upload your training plan at the end.'}),
  field('likesCurrentPlan','I like the exercises from my current plan','checkbox'),
  field('exercisePreferences','Any exercises you particularly like or dislike?')
  ]},
- {id:'availability',title:'Training availability',hint:'Your gym details help me choose exercises using equipment available to you.',fields:[
- field('gym','Your gym (name and location or website)','text'),field('availableDays','Available days','text'),
- field('unlimitedDays','No limitation on available days','checkbox'),field('sessions','Preferred sessions per week (if any)','number',{min:0,max:14}),
- field('sessionMinutes','Time available per session (minutes)','number',{min:1,max:600}),field('unlimitedTime','No time limitation','checkbox'),
+ {id:'availability',title:'Training availability',fields:[
+ field('gym','Your gym','text',{hint:'Give the name and location of your gym, or its website. This helps me choose exercises using equipment available to you.'}),
+ field('availableDays','Available days','checks',{options:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],weekdays:true,hint:'Select when you can train, not how many workouts you want to do.'}),
+ field('unlimitedDays','No limitation','checkbox'),
+ field('sessions','Preferred sessions per week','stepper',{min:1,max:6,step:1,options:[1,2,3,4,5,6],unlimited:'noSessionPreference',unlimitedLabel:'No preference'}),
+ field('noSessionPreference','No preference for sessions per week','checkbox'),
+ field('sessionMinutes','Time available per session','stepper',{min:15,max:999,step:15,options:[30,45,60,75,90,105,120],unit:'minutes',unlimited:'unlimitedTime',unlimitedLabel:'No time limitation'}),
+ field('unlimitedTime','No time limitation','checkbox'),
  field('activity','What does a typical day look like activity-wise? Any extra exercise?')
  ]},
- {id:'nutrition',title:'Nutrition',hint:'Select all meal-plan styles that appeal to you. Include meals, snacks and drinks when describing your current eating pattern.',fields:[
- field('diet','Dietary pattern','radio',{options:['Unrestricted','Vegetarian','Vegan','Other']}),field('otherDiet','Other dietary pattern','text'),
- field('mealPlan','Type of meal plan you’d like','checks',{options:['Macro and calorie targets','Defined meals','Meals with swappable ingredients','Meal prep','Not sure yet']}),
- field('eating','What does a typical day of eating look like for you?','textarea',{hint:'Include meals, snacks and drinks.'}),
- field('includeFoods','Any foods you’d like included?'),field('avoidFoods','Any foods you’d rather avoid or dislike?'),
+ {id:'nutrition',title:'Nutrition',fields:[
+ field('diet','Dietary pattern','radio',{options:['Unrestricted','Vegetarian','Vegan','Other']}),field('otherDiet','Other dietary pattern','text',{showIf:'diet',showValue:'Other'}),
+ field('mealPlan','Type of meal plan you’d like','checks',{options:['Macro and calorie targets','Defined meals','Meals with swappable ingredients','Meal prep','Not sure yet'],vertical:true,hint:'Select all meal-plan styles that appeal to you.'}),
+ field('eating','What is your current diet like?','textarea',{hint:'Tell me what a usual day of eating looks like, including snacks, drinks, meals, etc.'}),
+ field('includeFoods','Any foods you’d like included?'),field('avoidFoods','Any foods you’d rather avoid?'),
  field('foodBudget','Monthly food budget (amount and currency)','text'),
- field('equipment','Kitchen equipment available (optional)','checks',{options:['Blender','Air fryer','Oven','Stove']})
+ field('equipment','Kitchen equipment available','checks',{options:['Blender','Air fryer','Oven','Stove']})
  ]},
- {id:'health',title:'Health information',hint:'Only share relevant information. Health-data consent is separate from contract acceptance. You may withdraw it at any time at info@milangrubor.com. Converted measurements are marked with *.',fields:[
- field('heightCm','Height (cm)','number',{min:50,max:260,step:0.1,conversion:'height'}),field('weightKg','Current weight (kg)','number',{min:15,max:500,step:0.1,conversion:'weight'}),
+ {id:'health',title:'Health information',fields:[
+ field('heightCm','Height','measurement',{min:50,max:260,step:0.1,measurement:'height'}),field('weightKg','Current weight','measurement',{min:15,max:500,step:0.1,measurement:'weight'}),
  field('sex','Sex','radio',{options:['M','F']}),field('calories','Current calories (kcal/day, if known)','number',{min:0,max:20000}),
  field('weightTrend','Current weight trend','radio',{options:['Gaining weight','Losing weight','Stable']}),
  field('conditionsYes','Any medical conditions, current symptoms, injuries, pain or other limitations that could affect your training or nutrition?','radio',{options:['Yes','No']}),

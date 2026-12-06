@@ -1,6 +1,6 @@
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import { CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, monthlyPeriod } from '../assets/onboarding/schema.js';
+import { CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, LANGUAGES, monthlyPeriod } from '../assets/onboarding/schema.js';
 
 const ink=rgb(.13,.15,.17), muted=rgb(.38,.41,.44), line=rgb(.78,.79,.80);
 import { contractText } from '../assets/onboarding/text.js';
@@ -43,12 +43,12 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   for(let i=0;i<lines.length;i++){ensure(size*1.38*Math.min(2,lines.length-i));page.drawText(lines[i],{x:margin,y,font,size,color});y-=size*1.38;}y-=gap;
  };
  const heading=(value,large=false)=>{ensure(large?116:110);y-=large?3:12;text(value,{font:serif,size:large?27:18,gap:12});};
- const answer=(label,value)=>{ensure(44);text(label,{font:bold,size:10.1,gap:3});text(Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided',{gap:12});};
+ const answer=(label,value)=>{ensure(44);text(label,{font:bold,size:10.1,gap:3});text(Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided',{gap:kind==='questionnaire'?9:12});};
  newPage();
  const identity=data.identity||data;
  if(kind==='mandate'){
   heading('SEPA Direct Debit Mandate',true);text('SEPA Core — recurring payments',{font:bold});
-  text('UNSIGNED — to be signed separately with an advanced electronic signature (AES).',{font:bold,color:rgb(.62,.10,.08)});
+  text('To be signed separately with an advanced electronic signature (AES).',{font:bold});
   const p=snapshot.provider,account=data.mandate||{};
   answer('Creditor','Igor Grubor, trading as Milan Grubor Coaching');
   text([p.street,p.postcodeCity,'Germany',p.email].join('\n'));
@@ -65,15 +65,28 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   heading('Onboarding questionnaire',true);
   heading('Client details');
   answer('Agreed coaching start date',snapshot.startDate);
-  for(const field of CLIENT_FIELDS){if(field.guardian&&!identity[field.id])continue;answer(field.label,identity[field.id]);}
-  answer('Coaching language','English');
+  for(const field of CLIENT_FIELDS){
+   if(field.guardian&&!identity[field.id]||field.id==='whatsappPhone'&&identity.whatsappSame!==false)continue;
+   const value=field.id==='coachingLanguage'?LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name:identity[field.id];answer(field.label,value);
+  }
+  if(identity.whatsappSame!==false)text('Telephone is also the client’s WhatsApp number.',{size:9,color:muted});
   for(const section of snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS){
    heading(section.title);
    for(const field of section.fields){
-    if(field.showIf&&data.answers[field.showIf]!=='Yes')continue;
-    answer(field.label,data.answers[field.id]);
-    if(field.id==='heightCm'&&data.answers.heightCm){const inches=Number(data.answers.heightCm)/2.54;text(`Height*: ${Math.floor(inches/12)} ft ${(inches%12).toFixed(1)} in`,{size:9,color:muted});}
-    if(field.id==='weightKg'&&data.answers.weightKg)text(`Weight*: ${(Number(data.answers.weightKg)*2.2046226218).toFixed(1)} lb`,{size:9,color:muted});
+    if(field.showIf&&data.answers[field.showIf]!==(field.showValue||'Yes'))continue;
+    if(['unlimitedDays','unlimitedTime','noSessionPreference'].includes(field.id))continue;
+    if(field.id==='heightCm'){
+     const value=data.answers.heightCm;
+     answer('Height',!value?'Not provided':data.answers.heightUnit==='ft-in'?`${data.answers.heightFeet} ft ${data.answers.heightInches} in`:`${value} cm`);
+     if(value&&data.answers.heightUnit==='ft-in')text(`Metric equivalent: ${value} cm`,{size:9,color:muted});
+    }else if(field.id==='weightKg'){
+     const value=data.answers.weightKg;
+     answer('Current weight',!value?'Not provided':data.answers.weightUnit==='lb'?`${data.answers.weightLb} lb`:`${value} kg`);
+     if(value&&data.answers.weightUnit==='lb')text(`Metric equivalent: ${value} kg`,{size:9,color:muted});
+    }else if(field.id==='sessions')answer('Preferred sessions per week',data.answers.noSessionPreference?'No preference':data.answers.sessions);
+    else if(field.id==='sessionMinutes')answer('Time available per session',data.answers.unlimitedTime?'No time limitation':data.answers.sessionMinutes?`${data.answers.sessionMinutes} minutes`:'Not provided');
+    else if(field.id==='availableDays')answer(field.label,data.answers.unlimitedDays?'No limitation — Monday to Sunday':data.answers.availableDays);
+    else answer(field.label,data.answers[field.id]);
    }
   }
   heading('Confirmation');text('The client confirmed that this information is accurate to the best of their knowledge.');
@@ -84,7 +97,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   else attachments.forEach((a,i)=>{answer(`${i+1}. Filename`,a.name);text(`File size: ${(a.size/1024/1024).toFixed(2)} MB`,{size:9,color:muted});answer('Description (optional)',a.description||'No description provided.');});
  }else{
   heading('Fitness coaching contract',true);
-  text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,identity.phone].join('\n'));
+  text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
   text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone].join('\n'));
   text(`Coaching start: ${snapshot.startDate}\nInitial term ends: ${monthlyPeriod(snapshot.startDate).end}\nPrice: €200 per month. Initial total: €200. VAT exempt under § 19 UStG.`,{font:bold});
   text('Payment: '+(data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));

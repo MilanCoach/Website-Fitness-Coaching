@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { memoryD1 } from './d1-helper.mjs';
 import { createOnboarding } from '../server/onboarding.js';
-import { hash, random, validIBAN } from '../server/onboarding-core.js';
+import { hash, random, validIBAN, validateIdentity, validateAnswers } from '../server/onboarding-core.js';
 import { monthlyPeriod } from '../assets/onboarding/schema.js';
 import { createIntakePayments } from '../server/onboarding-payment.js';
 import Stripe from 'stripe';
@@ -167,4 +167,38 @@ test('Stripe saves the card before a future start and schedules €150 + €50, 
  await payments.webhook(webhook(failed),f.env,mail,'https://coaching.example');await payments.webhook(webhook(olderPaid),f.env,mail,'https://coaching.example');
  assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT payment_status FROM onboarding_submissions WHERE id=?1').bind(row.id).first()).payment_status,'payment_failed');
  await assert.rejects(payments.webhook(new Request('https://coaching.example/api/onboarding/stripe-webhook',{method:'POST',headers:{'Stripe-Signature':'invalid'},body:'{}'}),f.env,mail,'https://coaching.example'),{code:'invalid_stripe_signature'});
+});
+
+test('invitations no longer depend on a draft approval switch',async()=>{
+ const f=intakeFixture();f.env.ONBOARDING_CONTENT_APPROVED='false';
+ const status=await f.api('admin/status',{},true);assert.ok(!status.body.missing.includes('contract_and_questionnaire_approval'));
+ assert.ok((await f.invite()).token);
+});
+test('the short admin route serves the protected interface and old entry points redirect',async()=>{
+ const f=intakeFixture();f.env.ASSETS={async fetch(){return new Response('<!doctype html><title>Client documents</title>');}};
+ const page=await f.service.route(new Request('https://coaching.example/admin'),f.env);assert.equal(page.status,200);assert.equal(page.headers.get('Cache-Control'),'no-store');
+ for(const path of ['/onboarding/admin','/onboarding/preview']){const response=await f.service.route(new Request('https://coaching.example'+path),f.env);assert.equal(response.status,302);assert.equal(response.headers.get('Location'),'https://coaching.example/admin');}
+ assert.equal((await f.api('admin/list')).status,401);
+});
+test('telephone, separate WhatsApp and coaching language survive contract to questionnaire prefill',async()=>{
+ const f=intakeFixture(),inv=await f.invite(),body=f.contract(inv.token);
+ body.identity.whatsappSame=false;body.identity.whatsappPhone='+4915201234567';body.identity.coachingLanguage='fr';
+ assert.equal((await f.api('submit',body)).status,201);await f.api('admin/questionnaire',{clientId:inv.invite.clientId},true);
+ const view=await f.api('view',{token:f.newestToken()});assert.equal(view.body.identity.phone,'+33612345678');assert.equal(view.body.identity.whatsappPhone,'+4915201234567');assert.equal(view.body.identity.coachingLanguage,'fr');
+ const legacy=f.contract('').identity;const result=validateIdentity(legacy,legacy.email,f.now);assert.equal(result.whatsappSame,true);assert.equal(result.whatsappPhone,legacy.phone);assert.equal(result.coachingLanguage,'en');
+ assert.throws(()=>validateIdentity({...legacy,whatsappSame:false},legacy.email,f.now),{code:'invalid_phone',field:'whatsappPhone'});
+ assert.throws(()=>validateIdentity({...legacy,coachingLanguage:'xx'},legacy.email,f.now),{code:'invalid_field'});
+});
+test('imperial inputs are retained and metric values are computed on the server',()=>{
+ const result=validateAnswers({heightUnit:'ft-in',heightFeet:'6',heightInches:'3',heightCm:100,weightUnit:'lb',weightLb:'180',weightKg:1},{health:true});
+ assert.equal(result.heightCm,190.5);assert.equal(result.heightFeet,6);assert.equal(result.heightInches,3);assert.equal(result.weightKg,81.6);assert.equal(result.weightLb,180);
+ const metric=validateAnswers({heightUnit:'cm',heightCm:'191',weightUnit:'kg',weightKg:'83'},{health:true});assert.equal(metric.heightCm,191);assert.equal(metric.heightFeet,undefined);assert.equal(metric.weightKg,83);assert.equal(metric.weightLb,undefined);
+ for(const answers of [{heightUnit:'ft-in',heightFeet:6,heightInches:12},{weightUnit:'lb',weightLb:-20},{heightUnit:'invalid'},{weightUnit:'invalid'}])assert.throws(()=>validateAnswers(answers,{health:true}),{code:'invalid_field'});
+ const noConsent=validateAnswers({heightUnit:'ft-in',heightFeet:6,heightInches:3,weightUnit:'lb',weightLb:180},{health:false});assert.equal(noConsent.heightCm,undefined);assert.equal(noConsent.weightLb,undefined);
+});
+test('weekday selections, preference switches and conditional answers are validated',()=>{
+ const result=validateAnswers({availableDays:['Mon','Wed'],diet:'Other',otherDiet:'Pescatarian',sessions:3,sessionMinutes:75},{health:true});assert.deepEqual(result.availableDays,['Mon','Wed']);assert.equal(result.sessions,3);assert.equal(result.sessionMinutes,75);assert.equal(result.otherDiet,'Pescatarian');
+ const unlimited=validateAnswers({unlimitedDays:true,availableDays:[],noSessionPreference:true,sessions:99,unlimitedTime:true,sessionMinutes:9999,diet:'Vegan',otherDiet:'Stale answer',conditionsYes:'No',conditions:'Stale health detail'},{health:true});
+ assert.equal(unlimited.availableDays.length,7);assert.equal(unlimited.sessions,'');assert.equal(unlimited.sessionMinutes,'');assert.equal(unlimited.otherDiet,'');assert.equal(unlimited.conditions,'');
+ for(const answers of [{availableDays:['Fake']},{sessions:7},{sessions:1.5},{sessionMinutes:1000}])assert.throws(()=>validateAnswers(answers,{health:true}),{code:'invalid_field'});
 });
