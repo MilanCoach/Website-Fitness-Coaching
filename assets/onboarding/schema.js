@@ -1,9 +1,9 @@
-export const CONTENT_VERSION = '2026-12-06-1';
+export const CONTENT_VERSION = '2026-12-06-2';
 export const LANGUAGES = [{code:'en',name:'English',ready:true},{code:'fr',name:'Français',ready:false},{code:'de',name:'Deutsch',ready:false},{code:'sr',name:'Srpski',ready:false}];
 
 export const SEPA_COUNTRIES = new Set('AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA AX BL GF GP MF MQ PM RE YT GG JE IM'.split(' '));
 export const MAX_FILES=10, MAX_FILE_BYTES=10*1024*1024;
-export const FILE_TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain'};
+export const FILE_TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif'};
 export const CLIENT_FIELDS=[
  {id:'name',label:'Full Name',auto:'name',required:true,hint:'Use the name that should appear on your contract.'},
  {id:'birthDate',label:'Date of birth',type:'date',auto:'bday',required:true,hint:'Coaching is available from age 16. Clients under 18 need separate guardian approval.'},
@@ -31,7 +31,7 @@ export const CLAUSE_HINTS={
  '2.2':'The 72 hours start only when all three conditions are met: your agreed start date has arrived, your first payment has been received, and all necessary onboarding information is complete. For example, if the last item arrives on Tuesday at 12:00, the deadline is Friday at 12:00.',
  '4.1':'If coaching starts on 10 April, your paid month runs from 10 April to 9 May. It renews automatically until cancelled. For a start on the 31st, month-end is used in shorter months.',
  '4.2':'The €50 assessment and starting plan are included in your first €200 payment. They are not an additional onboarding charge.',
- '5.1':'Coaching continues automatically after your first month. There is no new fixed annual commitment.',
+ '5.1':'Coaching is paid monthly and continues automatically until cancelled. There is no fixed annual commitment.',
  '5.2':'If coaching starts on 10 April and ordinary cancellation is received on 20 April, coaching ends on 9 May. This differs from the initial 14-day withdrawal right.',
  '6.1':'Calendar half-months mean the 1st–15th or the 16th–month-end. For example, an agreed pause from 1–15 June gives a €100 reduction at the current monthly price.',
  '6.6':'At €200 per month, one agreed calendar half-month pause reduces fees by €100; both halves reduce them by €200. Credits already applied are taken into account in any refund.',

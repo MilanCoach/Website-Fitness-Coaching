@@ -1,19 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { memoryD1 } from './d1-helper.mjs';
 import { createOnboarding } from '../server/onboarding.js';
 import { hash, random, validIBAN, validateIdentity, validateAnswers } from '../server/onboarding-core.js';
 import { monthlyPeriod } from '../assets/onboarding/schema.js';
 import { createIntakePayments } from '../server/onboarding-payment.js';
 import Stripe from 'stripe';
+import {PDFDocument,PDFName,PDFString} from 'pdf-lib';
+const uploadPDF=await(async()=>{const pdf=await PDFDocument.create();pdf.addPage();return pdf.save();})();
 
 export function intakeFixture(){
- let time=Date.parse('2026-12-05T12:00:00Z');const db=memoryD1();db.sqlite.exec(readFileSync(new URL('../migrations/onboarding/0001_client_onboarding.sql',import.meta.url),'utf8'));
+ let time=Date.parse('2026-12-05T12:00:00Z');const db=memoryD1();for(const file of readdirSync(new URL('../migrations/onboarding/',import.meta.url)).filter(file=>file.endsWith('.sql')).sort())db.sqlite.exec(readFileSync(new URL('../migrations/onboarding/'+file,import.meta.url),'utf8'));
  const objects=new Map(),emails=[],options={};
- const env={ONBOARDING_DB:db,ONBOARDING_FILES:{async put(key,body){if(options.failStorage)throw new Error('test failure');objects.set(key,new Uint8Array(await new Response(body).arrayBuffer()));},async get(key){const bytes=objects.get(key);if(!bytes)return null;return {body:new Response(bytes).body,async json(){return JSON.parse(new TextDecoder().decode(bytes));}};},async delete(keys){for(const key of Array.isArray(keys)?keys:[keys])objects.delete(key);}},ONBOARDING_CONTENT_APPROVED:'true',ONBOARDING_ADMIN_PASSWORD:'only-for-tests-long-admin-password',ONBOARDING_SYNC_TOKEN:'only-for-tests-readonly-sync-token',PLUNK_API_KEY:'fake-plunk-key',ONBOARDING_PLUNK_TEMPLATES:'{}',MAIL_FROM:'owner@example.com',MAIL_TO:'owner@example.com',COACH_STREET:'Example 1',COACH_POSTCODE_CITY:'24103 Kiel',COACH_BACKUP_POLICY:'Test backup policy',COACH_INSURER:'Test insurer',COACH_INSURER_ADDRESS:'Test address',COACH_INSURANCE_SCOPE:'Test scope',SEPA_CREDITOR_ID:'DE00ZZZ00000000000',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',STRIPE_MONTHLY_PRICE_ID:'price_test',STRIPE_FIRST_MONTH_PRICE_ID:'price_first',STRIPE_ASSESSMENT_PRICE_ID:'price_assessment',ONBOARDING_ORIGIN:'https://coaching.example',REQUEST_LIMITER:{async limit(){return {success:true};}}};
- const pdf=async input=>{if(options.pdfGate)await options.pdfGate;return new TextEncoder().encode('%PDF-1.7\nTest '+input.kind+' '+input.submissionId);};
- const fetch=async(url,input)=>{assert.equal(url,'https://next-api.useplunk.com/v1/send');emails.push(JSON.parse(input.body));return Response.json({success:!options.failMail},{status:options.failMail?503:200});};
+ const env={ONBOARDING_DB:db,ONBOARDING_FILES:{async put(key,body){if(options.failStorage)throw new Error('test failure');objects.set(key,new Uint8Array(await new Response(body).arrayBuffer()));},async get(key){const bytes=objects.get(key);if(!bytes)return null;return {body:new Response(bytes).body,async json(){return JSON.parse(new TextDecoder().decode(bytes));}};},async delete(keys){for(const key of Array.isArray(keys)?keys:[keys])objects.delete(key);}},ONBOARDING_CONTENT_APPROVED:'true',ONBOARDING_ADMIN_PASSWORD:'only-for-tests-long-admin-password',ONBOARDING_SYNC_TOKEN:'only-for-tests-readonly-sync-token',PLUNK_API_KEY:'fake-plunk-key',ONBOARDING_PLUNK_TEMPLATES:'{}',MAIL_FROM:'owner@example.com',MAIL_TO:'owner@example.com',COACH_STREET:'Example 1',COACH_POSTCODE_CITY:'24103 Kiel',COACH_BACKUP_POLICY:'Test backup policy',COACH_INSURER:'Test insurer',COACH_INSURER_ADDRESS:'Test address',COACH_INSURANCE_SCOPE:'Test scope',SEVEN_API_KEY:'fake-seven-key',SEVEN_WHATSAPP_FROM:'4915204380224',SEVEN_WHATSAPP_TEMPLATE:'coaching_document_code',SEPA_CREDITOR_ID:'DE00ZZZ00000000000',STRIPE_SECRET_KEY:'sk_test_fake',STRIPE_WEBHOOK_SECRET:'whsec_fake',STRIPE_MONTHLY_PRICE_ID:'price_test',STRIPE_FIRST_MONTH_PRICE_ID:'price_first',STRIPE_ASSESSMENT_PRICE_ID:'price_assessment',ONBOARDING_ORIGIN:'https://coaching.example',REQUEST_LIMITER:{async limit(){return {success:true};}}};
+ const pdf=async input=>{if(options.pdfGate)await options.pdfGate;if(options.realPDF)return(await import('../server/onboarding-pdf.js')).makePDF(input);return new TextEncoder().encode('%PDF-1.7\nTest '+input.kind+' '+input.submissionId);};
+ const fetch=async(url,input)=>{if(url==='https://gateway.seven.io/api/waba/messages'){options.code=JSON.parse(input.body).components.body[0].text;options.whatsapp=JSON.parse(input.body);return Response.json({success:'100',sms_type:'WA',messages:[{success:!options.failWhatsApp}]});}assert.equal(url,'https://next-api.useplunk.com/v1/send');emails.push(JSON.parse(input.body));return Response.json({success:!options.failMail},{status:options.failMail?503:200});};
  const service=createOnboarding({now:()=>time,fetch,pdf});
  const request=(action,body,admin=false,headers={})=>new Request('https://coaching.example/api/onboarding/'+action,{method:'POST',headers:{Origin:'https://coaching.example','Content-Type':'application/json',...(admin?{Authorization:'Bearer '+env.ONBOARDING_ADMIN_PASSWORD}:{}),...headers},body:JSON.stringify(body)});
  const api=async(action,body={},admin=false,headers={})=>{const response=await service.route(request(action,body,admin,headers),env);return {status:response.status,body:await response.json()};};
@@ -40,7 +42,7 @@ test('the saved Plunk templates receive operational link variables without persi
  const f=intakeFixture();delete f.env.ONBOARDING_PLUNK_TEMPLATES;
  const invite=await f.invite();assert.ok(invite.token);
  const message=f.emails[0];assert.equal(message.template,'1f26e6cf-d024-4be1-916c-1345ab9eef3d');
- assert.ok(message.data.actionUrl.value.includes('#token='));assert.equal(message.data.actionUrl.persistent,false);assert.equal(message.body,undefined);
+ assert.ok(message.data.actionUrl.value.includes('#token='));assert.equal(message.data.actionUrl.persistent,false);assert.ok(message.body.includes('Read and complete your contract'));
 });
 test('expiry and owner revocation remove the ability to unlock drafts and cannot be bypassed by browser dates',async()=>{
  const f=intakeFixture(),a=await f.invite();f.setNow(f.now+7*864e5+1);
@@ -78,10 +80,10 @@ test('file uploads validate size, extension and content, preserve filenames, and
  async function upload(bytes,name,slot=0){const req=new Request('https://coaching.example/api/onboarding/upload',{method:'POST',headers:{Origin:'https://coaching.example','X-Invitation-Token':token,'X-Submission-Key':attempt,'X-File-Slot':String(slot),'X-File-Name':encodeURIComponent(name)},body:bytes});return f.service.route(req,f.env);}
  assert.equal((await upload(new Uint8Array(10*1024*1024+1),'large.pdf')).status,413);
  assert.equal((await upload('%PDF-test','bad.exe')).status,415);assert.equal((await upload('not a PDF','plan.pdf')).status,415);assert.equal((await upload('%PDF-test','plan.pdf',10)).status,400);
- assert.equal((await upload('%PDF-test','my plan.pdf')).status,200);
+ assert.equal((await upload(uploadPDF,'my plan.pdf')).status,200);
  const submitted=await f.api('submit',{token,attempt,answers:{},attachments:[{slot:0,description:'My current training plan'}],accurate:true});assert.equal(submitted.status,201,JSON.stringify(submitted));
  const manifest=await f.api('receipt',{receipt:submitted.body.receipt});assert.equal(manifest.body.files[1].name,'my plan.pdf');assert.equal(manifest.body.files[1].description,'My current training plan');
- const response=await f.service.route(f.request('file',{receipt:submitted.body.receipt,file:'attachment-0'}),f.env);assert.equal(await response.text(),'%PDF-test');
+ const response=await f.service.route(f.request('file',{receipt:submitted.body.receipt,file:'attachment-0'}),f.env);assert.deepEqual(new Uint8Array(await response.arrayBuffer()),uploadPDF);
  assert.equal((await f.api('file',{receipt:random(),file:'attachment-0'})).status,410);
 });
 test('joint guardians must approve separately and their approvals complete the pinned contract',async()=>{
@@ -89,10 +91,10 @@ test('joint guardians must approve separately and their approvals complete the p
  const accepted=await f.api('submit',body);assert.equal(accepted.status,201);assert.equal(accepted.body.guardianPending,true);
  assert.equal((await f.api('admin/questionnaire',{clientId:a.invite.clientId},true)).status,409);
  const first=f.newestToken('first@example.com');assert.ok(first);
- const approval=await f.api('submit',{token:first,attempt:random(),name:'First Guardian',approve:true,authorityConfirmed:true,authority:'joint',secondName:'Other Guardian',secondEmail:'second@example.com'});assert.equal(approval.status,201,JSON.stringify(approval));
+ const approval=await f.api('submit',{token:first,attempt:random(),name:'First Guardian',phone:'+4915201234567',approve:true,authorityConfirmed:true,authority:'joint',secondName:'Other Guardian',secondEmail:'second@example.com'});assert.equal(approval.status,201,JSON.stringify(approval));
  assert.equal((await f.api('admin/questionnaire',{clientId:a.invite.clientId},true)).status,409);
  const second=f.newestToken('second@example.com');assert.ok(second);
- assert.equal((await f.api('submit',{token:second,attempt:random(),name:'Other Guardian',approve:true,authorityConfirmed:true})).status,201);
+ assert.equal((await f.api('submit',{token:second,attempt:random(),name:'Other Guardian',phone:'+4915201234567',approve:true,authorityConfirmed:true})).status,201);
  const contract=await f.env.ONBOARDING_DB.prepare("SELECT * FROM onboarding_submissions WHERE kind='contract'").first();assert.equal(contract.contract_state,'complete');
  assert.equal((await f.api('admin/questionnaire',{clientId:a.invite.clientId},true)).status,201);
  const manifest=JSON.parse(new TextDecoder().decode(f.objects.get(contract.manifest_key)));assert.ok(manifest.files.some(f=>f.id==='contract-final'));
@@ -201,4 +203,70 @@ test('weekday selections, preference switches and conditional answers are valida
  const unlimited=validateAnswers({unlimitedDays:true,availableDays:[],noSessionPreference:true,sessions:99,unlimitedTime:true,sessionMinutes:9999,diet:'Vegan',otherDiet:'Stale answer',conditionsYes:'No',conditions:'Stale health detail'},{health:true});
  assert.equal(unlimited.availableDays.length,7);assert.equal(unlimited.sessions,'');assert.equal(unlimited.sessionMinutes,'');assert.equal(unlimited.otherDiet,'');assert.equal(unlimited.conditions,'');
  for(const answers of [{availableDays:['Fake']},{sessions:7},{sessions:1.5},{sessionMinutes:1000}])assert.throws(()=>validateAnswers(answers,{health:true}),{code:'invalid_field'});
+});
+test('admin sessions expire after five inactive minutes and polling does not extend them',async()=>{
+ const f=intakeFixture(),login=await f.service.route(f.request('admin/login',{password:f.env.ONBOARDING_ADMIN_PASSWORD}),f.env);assert.equal(login.status,200);
+ const cookie=login.headers.get('Set-Cookie').split(';')[0];assert.match(login.headers.get('Set-Cookie'),/HttpOnly/);
+ const call=action=>f.api('admin/'+action,{},false,{Cookie:cookie});assert.equal((await call('list')).status,200);
+ f.setNow(f.now+4*60000);assert.equal((await call('list')).status,200);f.setNow(f.now+60001);assert.equal((await call('list')).status,401);
+ const renewed=await f.service.route(f.request('admin/login',{password:f.env.ONBOARDING_ADMIN_PASSWORD}),f.env),newCookie=renewed.headers.get('Set-Cookie').split(';')[0];
+ f.setNow(f.now+4*60000);assert.equal((await f.api('admin/activity',{},false,{Cookie:newCookie})).status,200);f.setNow(f.now+4*60000);assert.equal((await f.api('admin/list',{},false,{Cookie:newCookie})).status,200);
+ assert.equal((await f.api('admin/logout',{},false,{Cookie:newCookie})).status,200);assert.equal((await f.api('admin/list',{},false,{Cookie:newCookie})).status,401);
+});
+test('emailed copies require a one-use WhatsApp code and permit exactly one ZIP download',async()=>{
+ const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;
+ const message=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com');const token=message.body.match(/#receipt=([a-f0-9]{64})/)[1];assert.notEqual(token,result.body.receipt);
+ const info=await f.api('receipt',{receipt:token});assert.equal(info.body.verificationRequired,true);assert.equal(info.body.files,undefined);
+ assert.equal((await f.api('file',{receipt:token,file:'document'})).status,403);assert.equal((await f.api('bundle',{receipt:token})).status,403);
+ assert.equal((await f.api('download-code',{receipt:token})).status,200);assert.match(f.options.code,/^\d{6}$/);assert.equal(f.options.whatsapp.to,'33612345678');assert.equal((await f.api('download-code',{receipt:token})).status,429);
+ const code=f.options.code;assert.equal((await f.api('verify-download-code',{receipt:token,code:'abcdef'})).status,400);assert.equal((await f.api('verify-download-code',{receipt:token,code})).status,200);assert.equal((await f.api('verify-download-code',{receipt:token,code})).status,400);
+ assert.equal((await f.api('receipt',{receipt:token})).body.singleUse,true);const response=await f.service.route(f.request('bundle',{receipt:token}),f.env);assert.equal(response.status,200);const zip=new Uint8Array(await response.arrayBuffer());assert.deepEqual([...zip.slice(0,4)],[80,75,3,4]);assert.ok(new TextDecoder().decode(zip).includes('-Contract.pdf'));
+ assert.equal((await f.api('receipt',{receipt:token})).status,410);assert.equal((await f.api('bundle',{receipt:token})).status,410);assert.equal((await f.api('admin/manifest',{id:result.body.id},true)).status,200);
+});
+test('revoked copies and failed WhatsApp delivery never unlock documents',async()=>{
+ const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;await f.api('admin/renew-download',{id:result.body.id},true);
+ const token=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com').body.match(/#receipt=([a-f0-9]{64})/)[1];f.options.failWhatsApp=true;
+ assert.equal((await f.api('download-code',{receipt:token})).status,503);assert.equal((await f.api('bundle',{receipt:token})).status,403);
+ const row=await f.env.ONBOARDING_DB.prepare('SELECT id FROM onboarding_downloads WHERE token_hash=?1').bind(await hash(token)).first();assert.equal((await f.api('admin/revoke-download',{id:row.id},true)).status,200);assert.equal((await f.api('receipt',{receipt:token})).status,410);
+});
+test('replacement questionnaires keep the cloud copy until the Mac acknowledges a verified archive',async()=>{
+ const f=intakeFixture(),a=await f.invite();await f.api('submit',f.contract(a.token));await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);const token=f.newestToken();const q=await f.api('submit',{token,attempt:random(),answers:{goals:'Improve strength'},accurate:true,attachments:[]});assert.equal(q.status,201);q.body.id=(await f.api('receipt',{receipt:q.body.receipt})).body.id;
+ const before=(await f.env.ONBOARDING_DB.prepare("SELECT count(*) n FROM onboarding_invites WHERE kind='questionnaire'").first()).n;
+ const requested=await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);assert.equal(requested.body.archivePending,true);assert.ok(f.objects.has(`submissions/${q.body.id}/record.json`));assert.equal((await f.env.ONBOARDING_DB.prepare("SELECT count(*) n FROM onboarding_invites WHERE kind='questionnaire'").first()).n,before);
+ const auth={Authorization:'Bearer '+f.env.ONBOARDING_SYNC_TOKEN};const response=await f.service.route(new Request('https://coaching.example/api/onboarding/sync/manifest?submission='+q.body.id,{headers:auth}),f.env),manifest=await response.json();assert.ok(manifest.archiveRequestedAt);assert.ok(manifest.archiveDigest);
+ assert.equal((await f.api('sync/archive-confirm',{submission:q.body.id,digest:'wrong'},false,auth)).status,409);assert.ok(f.objects.has(`submissions/${q.body.id}/record.json`));
+ assert.equal((await f.api('sync/archive-confirm',{submission:q.body.id,digest:manifest.archiveDigest},false,auth)).status,200);assert.ok(!f.objects.has(`submissions/${q.body.id}/record.json`));assert.equal((await f.api('admin/manifest',{id:q.body.id},true)).status,404);assert.equal((await f.api('receipt',{receipt:q.body.receipt})).status,410);assert.equal((await f.api('view',{token:f.newestToken()})).status,200);
+ const tombstone=await f.env.ONBOARDING_DB.prepare('SELECT current,superseded_at FROM onboarding_submissions WHERE id=?1').bind(q.body.id).first();assert.equal(tombstone.current,0);assert.ok(tombstone.superseded_at);
+});
+test('local identity checks reject obvious names, postcodes, phones and malformed email addresses',async()=>{
+ const f=intakeFixture(),a=await f.invite();for(const update of [{name:'1234'},{postcode:'banana'},{city:'1234'},{street:'12'},{phone:'+49123'}]){const body=f.contract(a.token);Object.assign(body.identity,update);assert.equal((await f.api('submit',body)).status,400,JSON.stringify(update));}
+ assert.equal((await f.api('admin/invite',{email:'bad..email@example.com',name:'Client',approve:true,startDate:'2026-12-25'},true)).status,400);
+ const valid=f.contract(a.token);valid.identity.country='HK';valid.identity.postcode='';assert.equal((await f.api('submit',valid)).status,201);
+});
+test('Checkout retries reuse their exact Stripe payload and rotate the key when the request expires',async()=>{
+ const f=intakeFixture(),a=await f.invite(),body=f.contract(a.token);body.identity.country='US';body.identity.postcode='10001';Object.assign(body,{bankCountry:'US',noSepaAccount:true,stripeRecurringConsent:true});await f.api('submit',body);
+ const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions').first(),record=JSON.parse(new TextDecoder().decode(f.objects.get(`submissions/${row.id}/record.json`))),calls=[];let failCheckout=true;
+ const mock=async(url,input)=>{const pathname=new URL(url).pathname;
+  if(pathname.startsWith('/v1/prices/')){const id=pathname.split('/').at(-1);return Response.json({id,unit_amount:id==='price_test'?20000:id==='price_first'?15000:5000,currency:'eur',recurring:id==='price_assessment'?null:{interval:'month',interval_count:1}});}
+  if(pathname==='/v1/customers')return Response.json({id:'cus_retry'});
+  if(pathname==='/v1/checkout/sessions'){calls.push({body:input.body,key:new Headers(input.headers).get('idempotency-key')});if(failCheckout)return Response.json({error:{type:'idempotency_error',message:'Parameters differ from the original request.'}},{status:400,headers:{'request-id':'req_retry'}});return Response.json({id:'cs_retry',url:'https://checkout.stripe.com/retry',expires_at:Math.floor(f.now/1000)+1800});}
+  throw new Error('Unexpected Stripe call');
+ };
+ const payments=createIntakePayments({now:()=>f.now,fetch:mock});await assert.rejects(payments.checkout(f.env,row,record.snapshot,'https://coaching.example',random()),{code:'stripe_request_conflict',requestId:'req_retry'});
+ f.setNow(f.now+60000);failCheckout=false;await payments.checkout(f.env,row,record.snapshot,'https://coaching.example',random());assert.deepEqual(calls[0],calls[1]);
+ f.setNow(f.now+40*60000);await payments.checkout(f.env,row,record.snapshot,'https://coaching.example',random());assert.notEqual(calls[2].key,calls[1].key);assert.notEqual(calls[2].body,calls[1].body);
+});
+test('PDF attachments reject hidden active content and configured scanners fail closed',async()=>{
+ const {inspectUpload}=await import('../server/onboarding-uploads.js');
+ const pdf=await PDFDocument.create();pdf.addPage();pdf.catalog.set(PDFName.of('OpenAction'),pdf.context.obj({S:'JavaScript',JS:PDFString.of('app.alert(1)')}));await assert.rejects(inspectUpload({},'plan.pdf',await pdf.save()),{code:'unsafe_pdf'});
+ await assert.rejects(inspectUpload({UPLOAD_SCAN_REQUIRED:'true'},'plan.pdf',uploadPDF),{code:'scanner_setup_required'});
+ const env={UPLOAD_SCAN_URL:'https://scanner.example/scan',UPLOAD_SCAN_TOKEN:'test-token'};
+ await assert.rejects(inspectUpload(env,'plan.pdf',uploadPDF,async()=>Response.json({clean:true,sha256:'wrong'})),{code:'scanner_unavailable'});
+ const passed=await inspectUpload(env,'plan.pdf',uploadPDF,async(url,input)=>Response.json({clean:true,sha256:input.headers['X-Content-SHA256'],engine:'Test scanner'}));assert.equal(passed.scanState,'clean');
+});
+test('notification retries preserve email links and housekeeping skips removed questionnaire files',async()=>{
+ const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token)),initialCount=f.emails.length;
+ const link=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com').body.match(/#receipt=([a-f0-9]{64})/)[1];await f.service.cleanup(f.env);await f.service.cleanup(f.env);assert.equal(f.emails.length,initialCount);assert.equal((await f.api('receipt',{receipt:link})).status,200);assert.equal((await f.api('receipt',{receipt:result.body.receipt})).status,200);
+ await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);const token=f.newestToken(),submitted=await f.api('submit',{token,attempt:random(),answers:{},attachments:[],accurate:true}),id=(await f.api('receipt',{receipt:submitted.body.receipt})).body.id;await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);
+ const response=await f.service.route(new Request('https://coaching.example/api/onboarding/sync/manifest?submission='+id,{headers:{Authorization:'Bearer '+f.env.ONBOARDING_SYNC_TOKEN}}),f.env),manifest=await response.json();assert.equal((await f.api('sync/archive-confirm',{submission:id,digest:manifest.archiveDigest},false,{Authorization:'Bearer '+f.env.ONBOARDING_SYNC_TOKEN})).status,200);await f.service.cleanup(f.env);assert.ok(!f.objects.has(`submissions/${id}/record.json`));
 });

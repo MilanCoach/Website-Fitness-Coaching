@@ -22,6 +22,8 @@ export function bookingManagementPage(role = "guest", method = "GET") {
   <script src="/assets/calendar.js" defer></script>
   <script src="/assets/calendar-export.js" defer></script>
   <script src="/assets/booking-management.js" defer></script>
+  <script src="/assets/theme.js"></script>
+  <link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body class="booking-management-page" data-booking-role="${role}">
   <main class="booking-management-card" id="booking-management-card" aria-busy="true">

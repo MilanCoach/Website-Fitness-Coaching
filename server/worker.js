@@ -584,6 +584,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }
   const handle = async function handle(request, env = {}, context) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/assets/onboarding/templates/")) return new Response("Not found", {status:404});
     if (url.pathname === '/admin' || url.pathname === '/admin/' || url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);

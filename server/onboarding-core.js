@@ -1,6 +1,9 @@
+import {COUNTRY_CODES} from '../assets/onboarding/countries.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn } from '../assets/onboarding/schema.js';
 import { CONTRACT_SECTIONS } from '../assets/onboarding/contract-content.js';
+import { identityProblem, NO_POSTCODE, validPersonName, validEmailAddress } from '../assets/onboarding/validation.js';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 export const DAY=864e5;
 export class IntakeError extends Error{constructor(code,status=400,field){super(code);this.code=code;this.status=status;this.field=field;}}
@@ -9,7 +12,7 @@ export const json=(data,status=200)=>new Response(JSON.stringify(data),{status,h
 export const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 export const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
 export const hashBytes=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-export const validEmail=value=>typeof value==='string'&&value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export const validEmail=validEmailAddress;
 export const clean=(value,max=500)=>{
  if(typeof value!=='string'||value.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))fail('invalid_field',400);
  return value.trim();
@@ -22,7 +25,7 @@ export async function boundedBytes(request,limit){
  for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>limit){await reader.cancel();fail('file_too_large',413);}parts.push(value);}
  const result=new Uint8Array(total);let offset=0;for(const part of parts){result.set(part,offset);offset+=part.length;}return result;
 }
-export async function readJSON(request,limit=96*1024){
+export async function readJSON(request,limit=512*1024){
  if(!request.headers.get('Content-Type')?.startsWith('application/json'))fail('invalid_request',415);
  try{const data=JSON.parse(new TextDecoder().decode(await boundedBytes(request,limit)));if(!data||typeof data!=='object'||Array.isArray(data))fail('invalid_request');return data;}catch(e){if(e instanceof IntakeError)throw e;fail('invalid_request');}
 }
@@ -32,10 +35,15 @@ export async function secretMatches(supplied,expected){
  for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);return difference===0;
 }
 const keysets=new Map();
-export async function adminIdentity(request,env,{sync=false}={}){
+export async function adminIdentity(request,env,{sync=false,login=false,now=Date.now()}={}){
  const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
  if(sync&&await secretMatches(bearer,env.ONBOARDING_SYNC_TOKEN))return 'Mac sync';
+ if(!sync&&!login){
+  const token=request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith('mg_admin='))?.slice(9);
+  if(token){const session=await env.ONBOARDING_DB.prepare('SELECT owner FROM onboarding_admin_sessions WHERE token_hash=?1 AND expires_at>?2').bind(await hash(token),now).first();if(session)return session.owner;fail('unauthorised',401);}
+ }
  if(env.ONBOARDING_ACCESS_ISSUER&&env.ONBOARDING_ACCESS_AUD){
+  if(!login)fail('unauthorised',401);
   try{
    const issuer=env.ONBOARDING_ACCESS_ISSUER;
    if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))fail('admin_setup_required',503);
@@ -65,23 +73,24 @@ export async function snapshot(env,startDate,approvedBy,now,sepaExceptionReason=
  return {...result,hash:await hash(JSON.stringify(result))};
 }
 export function validateIdentity(input,email,now){
- const result={};for(const field of CLIENT_FIELDS){result[field.id]=clean(input?.[field.id]||'',field.id==='street'?300:254);if(field.required&&!result[field.id])fail('required_field',400,field.id);}
+ const result={};for(const field of CLIENT_FIELDS){result[field.id]=clean(input?.[field.id]||'',field.id==='street'?300:254);if(field.required&&!(field.id==='postcode'&&NO_POSTCODE.has(input.country))&&!result[field.id])fail('required_field',400,field.id);}
  result.email=result.email.toLowerCase();if(!validEmail(result.email)||result.email!==email.toLowerCase())fail('invited_email_required',400,'email');
- if(!/^[A-Z]{2}$/.test(result.country))fail('invalid_field',400,'country');
- if(!/^\+[\d ()-]{6,24}$/.test(result.phone))fail('invalid_phone',400,'phone');
+ if(!COUNTRY_CODES.includes(result.country))fail('invalid_field',400,'country');
+ const problem=identityProblem(result);if(problem)fail('invalid_address_or_name',400,problem.field);
+ const telephone=parsePhoneNumberFromString(result.phone,{extract:false});if(!telephone?.isValid())fail('invalid_phone',400,'phone');result.phone=telephone.number;
  if(input.whatsappSame!==undefined&&typeof input.whatsappSame!=='boolean')fail('invalid_field',400,'whatsappSame');
  result.whatsappSame=input.whatsappSame!==false;
  result.whatsappPhone=result.whatsappSame?result.phone:result.whatsappPhone;
- if(!/^\+[\d ()-]{6,24}$/.test(result.whatsappPhone))fail('invalid_phone',400,'whatsappPhone');
+ const whatsapp=parsePhoneNumberFromString(result.whatsappPhone,{extract:false});if(!whatsapp?.isValid())fail('invalid_phone',400,'whatsappPhone');result.whatsappPhone=whatsapp.number;
  result.coachingLanguage=result.coachingLanguage||'en';
  if(!['en','fr','de','sr'].includes(result.coachingLanguage))fail('invalid_field',400,'coachingLanguage');
  const age=ageOn(result.birthDate,now);if(!Number.isFinite(age)||age<16||age>120)fail('minimum_age_16',400,'birthDate');
- if(age<18&&(!result.guardianName||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
+ if(age<18&&(!validPersonName(result.guardianName)||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
  return result;
 }
 export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason=''){
  const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
- const bankCountry=clean(input.bankCountry||'',2);if(!/^[A-Z]{2}$/.test(bankCountry))fail('bank_country_required',400,'bankCountry');
+ const bankCountry=clean(input.bankCountry||identity.country,2);if(!COUNTRY_CODES.includes(bankCountry))fail('bank_country_required',400,'bankCountry');
 
  const paymentRoute=SEPA_COUNTRIES.has(bankCountry)&&!sepaExceptionReason?'sepa':'stripe';
  if(paymentRoute==='stripe'&&input.noSepaAccount!==true)fail('sepa_account_check_required',400,'noSepaAccount');

@@ -15,9 +15,9 @@ do{const result=await call('/templates?page='+page+'&pageSize=100');templates.pu
 const ids={};
 for(const [kind,spec]of Object.entries(INTAKE_EMAILS)){
  const name='Milan Coaching: '+kind,matches=templates.filter(t=>t.name===name);if(matches.length>1)throw new Error('Duplicate template name in Plunk: '+name);
- if(matches.length){ids[kind]=matches[0].id;continue;}
- const result=await call('/templates',{method:'POST',body:JSON.stringify({name,subject:spec.subject,body:emailHTML(kind,{},true),from,fromName:'Milan Grubor',replyTo:from,type:'TRANSACTIONAL',description:'Client onboarding — operational variables must be send-only; no health answers.'})});
+ if(matches.length){await call('/templates/'+matches[0].id,{method:'PATCH',body:JSON.stringify({subject:spec.subject,body:emailHTML(kind,{},true),from,fromName:'Milan Grubor Coaching',replyTo:from,type:'TRANSACTIONAL'})});ids[kind]=matches[0].id;continue;}
+ const result=await call('/templates',{method:'POST',body:JSON.stringify({name,subject:spec.subject,body:emailHTML(kind,{},true),from,fromName:'Milan Grubor Coaching',replyTo:from,type:'TRANSACTIONAL',description:'Client onboarding — operational variables must be send-only; no health answers.'})});
  const id=result.id||result.data?.id;if(!id)throw new Error('Plunk did not return a template ID; check the project before retrying.');ids[kind]=id;
 }
 await writeFile(new URL('../onboarding-plunk-templates.json',import.meta.url),JSON.stringify(ids,null,2)+'\n');
-console.log('Created or reused '+Object.keys(ids).length+' templates. Set ONBOARDING_PLUNK_TEMPLATES to the contents of onboarding-plunk-templates.json.');
+console.log('Created or updated '+Object.keys(ids).length+' templates. Set ONBOARDING_PLUNK_TEMPLATES to the contents of onboarding-plunk-templates.json.');

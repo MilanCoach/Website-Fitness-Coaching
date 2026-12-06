@@ -1,124 +1,120 @@
-import { PDFDocument, rgb } from 'pdf-lib';
+import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import { CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, LANGUAGES, monthlyPeriod } from '../assets/onboarding/schema.js';
-
-const ink=rgb(.13,.15,.17), muted=rgb(.38,.41,.44), line=rgb(.78,.79,.80);
-import { contractText } from '../assets/onboarding/text.js';
-export { contractText };
-export async function makePDF({env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}) {
- const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
- pdf.setTitle(kind==='questionnaire'?'Onboarding questionnaire':kind==='mandate'?'SEPA Direct Debit Mandate':'Fitness coaching contract');
- pdf.setAuthor('Milan Grubor Coaching');pdf.setCreationDate(new Date(createdAt));pdf.setModificationDate(new Date(createdAt));
- const load=async file=>{
-  const response=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/fonts/'+file,origin)));
-  if(!response.ok)throw new Error('Document font unavailable');
-
-  return pdf.embedFont(await response.arrayBuffer(),{subset:false,features:{liga:false,clig:false,rlig:false}});
+import {LANGUAGES,CONSENTS,QUESTIONNAIRE_SECTIONS} from '../assets/onboarding/schema.js';
+import {contractText} from '../assets/onboarding/text.js';
+import {makePDF as makeFlowPDF} from './onboarding-pdf-flow.js';
+export {contractText};
+const ink=rgb(0,0,0),gray=rgb(.35,.35,.35),rule=rgb(.7,.7,.7);
+const clean=value=>String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').trim();
+const date=value=>value?new Date(value).toISOString().replace('T',' ').replace('.000Z',' UTC'):'Pending';
+const country=code=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code);}catch{return code;}};
+export async function makePDF(input){
+ const {env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}=input;
+ const asset=async file=>{const response=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/'+file,origin)));if(!response.ok)throw new Error('Document asset unavailable');return response;};
+ const map=await(await asset('templates/'+(kind==='questionnaire'?'questionnaire':'contract')+'-map.json')).json();
+ if(kind!=='questionnaire'&&JSON.stringify(snapshot.sections)!==JSON.stringify(map.sections))return makeFlowPDF(input);
+ const type=kind==='questionnaire'?'questionnaire':kind==='mandate'?'mandate':'contract';
+ const pdf=await PDFDocument.load(await(await asset('templates/'+type+'.pdf')).arrayBuffer(),{updateMetadata:false});pdf.registerFontkit(fontkit);
+ const load=async file=>pdf.embedFont(await(await asset('fonts/'+file)).arrayBuffer(),{subset:false,features:{liga:false,clig:false,rlig:false}});
+ const [sans,sansBold]=await Promise.all(['sans.ttf','sans-bold.ttf'].map(load));
+ const [serif,serifBold,garamond]=kind==='questionnaire'?[sans,sansBold,await load('garamond.ttf')]:[...await Promise.all(['serif.ttf','serif-bold.ttf'].map(load)),sans];
+ const garamondBold=kind==='questionnaire'?await load('garamond-bold.ttf'):sansBold;
+ const body=kind==='questionnaire'?sans:serif,bold=kind==='questionnaire'?sansBold:serifBold,base=pdf.getPages().length;
+ const identity=data.identity||data,answers=data.answers||{},overflow=[],extraFields=[];
+ pdf.setTitle(type==='questionnaire'?'Onboarding questionnaire':type==='mandate'?'SEPA Direct Debit Mandate':'Fitness coaching contract');pdf.setAuthor('Milan Grubor Coaching');pdf.setCreationDate(new Date(createdAt));pdf.setModificationDate(new Date(concludedAt||createdAt));
+ const wrap=(value,font,size,width)=>{const lines=[];for(const paragraph of clean(value).split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const trial=line?line+' '+word:word;if(font.widthOfTextAtSize(trial,size)<=width){line=trial;continue;}if(line)lines.push(line);line='';for(const char of word){if(font.widthOfTextAtSize(line+char,size)>width){lines.push(line);line='';}line+=char;}}lines.push(line);}return lines;};
+ const draw=(page,text,x,top,size=10.5,font=body,color=ink)=>page.drawText(clean(text),{x,y:page.getHeight()-top-size*.92,size,font,color});
+ const tick=box=>{const page=pdf.getPage(box.page),x=box.x+1.5,top=box.top+2.6,w=Math.min(box.width-2.5,7.5),h=Math.min(box.height-4,7.5),y=page.getHeight()-top;page.drawLine({start:{x,y},end:{x:x+w,y:y-h},thickness:1,color:ink});page.drawLine({start:{x:x+w,y},end:{x,y:y-h},thickness:1,color:ink});};
+ const fit=(value,field,label)=>{
+  const page=pdf.getPage(field.page),text=clean(value)||'Not provided';let size=field.size||12;
+  while(size>9&&body.widthOfTextAtSize(text,size)>field.width)size-=.25;
+  let shown=text;if(body.widthOfTextAtSize(shown,size)>field.width){shown='See additional details';size=Math.min(field.size||12,10);extraFields.push([label||field.key,text]);}
+  const x=field.align==='right'?field.x+field.width-body.widthOfTextAtSize(shown,size):field.x;draw(page,shown,x,field.top,size);
  };
- const [body,bold,serif]=await Promise.all([load('sans.ttf'),load('sans-bold.ttf'),load('garamond.ttf')]);
- const width=595.28,height=841.89,margin=52,usable=width-2*margin;
- let page,y;
- const pages=[];
- const newPage=()=>{page=pdf.addPage([width,height]);pages.push(page);y=height-76;
-  page.drawText('Milan Grubor Coaching',{x:margin,y:height-35,font:serif,size:14,color:ink});
-  page.drawLine({start:{x:margin,y:height-45},end:{x:width-margin,y:height-45},thickness:.5,color:line});
+ let annexPage,annexY,continuationTitle;
+ const newPage=title=>{
+  continuationTitle=title.includes('Attachments')?'Attachments and progress photos — continued':kind==='questionnaire'?'Additional answers':'Acceptance record — continued';annexPage=pdf.addPage([595.304,841.89]);annexY=kind==='questionnaire'?97:100;
+  if(kind==='questionnaire'){
+   draw(annexPage,'Milan Grubor Coaching',57.7,19.9,16,garamond);
+   draw(annexPage,'ONBOARDING QUESTIONNAIRE',398.6,24.6,8,sans);
+   annexPage.drawLine({start:{x:57.7,y:794.6392},end:{x:537.7,y:794.6392},thickness:.5,color:rule});
+   draw(annexPage,title,57.7,59.5,18,garamondBold);
+   for(const top of [85.2007,800.6508])annexPage.drawLine({start:{x:57.7,y:841.89-top},end:{x:537.7,y:841.89-top},thickness:.5,color:rule});
+  }else{const size=15;draw(annexPage,title,(595.304-sansBold.widthOfTextAtSize(title,size))/2,51.5,size,sansBold);}
+  return annexPage;
  };
- const ensure=space=>{if(!page||y-space<57)newPage();};
- const linesFor=(value,font,size,max=usable)=>{
-  const result=[];
-  for(const para of String(value??'').replace(/\t/g,'  ').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').split('\n')){
-   let current='';
-   for(const word of para.split(/\s+/)){
-    const candidate=current?current+' '+word:word;
-    if(font.widthOfTextAtSize(candidate,size)<=max){current=candidate;continue;}
-    if(current)result.push(current);current='';
-    for(const ch of word){if(font.widthOfTextAtSize(current+ch,size)>max){result.push(current);current='';}current+=ch;}
-   }
-   result.push(current);
-  }return result;
+ const paragraph=(text,{label=false,size=kind==='questionnaire'?10.5:11,gap=7}={})=>{
+  const font=label?bold:body,lines=wrap(text,font,size,480);
+  if(lines.length<=3&&annexPage&&annexY+lines.length*size*1.35>775)newPage(continuationTitle);
+  for(const line of lines){if(!annexPage||annexY+size*1.35>775)newPage(continuationTitle||(kind==='questionnaire'?'Additional answers':'Acceptance record — continued'));draw(annexPage,line,57.7,annexY,size,font);annexY+=size*1.35;}annexY+=gap;
  };
- const text=(value,{font=body,size=10.4,gap=7,color=ink}={})=>{
-  const lines=linesFor(value,font,size);
-  ensure(size*1.38*Math.min(lines.length,lines.length<=3?3:2));
-  for(let i=0;i<lines.length;i++){ensure(size*1.38*Math.min(2,lines.length-i));page.drawText(lines[i],{x:margin,y,font,size,color});y-=size*1.38;}y-=gap;
- };
- const heading=(value,large=false)=>{ensure(large?116:110);y-=large?3:12;text(value,{font:serif,size:large?27:18,gap:12});};
- const answer=(label,value)=>{ensure(44);text(label,{font:bold,size:10.1,gap:3});text(Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided',{gap:kind==='questionnaire'?9:12});};
- newPage();
- const identity=data.identity||data;
- if(kind==='mandate'){
-  heading('SEPA Direct Debit Mandate',true);text('SEPA Core — recurring payments',{font:bold});
-  text('To be signed separately with an advanced electronic signature (AES).',{font:bold});
-  const p=snapshot.provider,account=data.mandate||{};
-  answer('Creditor','Igor Grubor, trading as Milan Grubor Coaching');
-  text([p.street,p.postcodeCity,'Germany',p.email].join('\n'));
-  answer('Creditor identifier',p.creditorId);answer('Mandate reference',data.mandateReference||submissionId);
-  answer('Coaching client',identity.name);
-  for(const [label,key] of [['Account holder — full legal name','holder'],['Street and house number','street'],['Postcode, city and country','address'],['Bank','bank'],['IBAN','iban'],['BIC (only if required)','bic'],['Email (if different)','email']])answer(label,account[key]);
-  heading('Authorisation');
-  text('I authorise Igor Grubor, trading as Milan Grubor Coaching, to collect payments from the account above by SEPA Core Direct Debit. I also instruct my bank to honour the direct debits drawn on that account by this creditor.');
-  text('I can require a refund from my bank within eight weeks of the debit date, under the terms agreed with that bank.');
-  text('The payer is notified of the amount and collection date at least 14 calendar days before collection. A notification may cover several collections.');
-  text('The payer may differ from the Client. This mandate creates no separate guarantee and does not change the Client’s payment obligations. The privacy notice also applies to payer and mandate data.');
-  ensure(100);y-=28;text('Signature of authorised account signer',{font:bold});text('Name / role: _________________________________________');text('Place / date: __________________________________________');
- }else if(kind==='questionnaire'){
-  heading('Onboarding questionnaire',true);
-  heading('Client details');
-  answer('Agreed coaching start date',snapshot.startDate);
-  for(const field of CLIENT_FIELDS){
-   if(field.guardian&&!identity[field.id]||field.id==='whatsappPhone'&&identity.whatsappSame!==false)continue;
-   const value=field.id==='coachingLanguage'?LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name:identity[field.id];answer(field.label,value);
+ const item=(label,value)=>{if(!annexPage||annexY+50>775)newPage(continuationTitle||(kind==='questionnaire'?'Additional answers':'Acceptance record — continued'));paragraph(label,{label:true,gap:3});paragraph(value);};
+ if(kind==='questionnaire'){
+  const values={...answers,...identity,startDate:snapshot.startDate,postcodeCity:[identity.postcode,identity.city].filter(Boolean).join(' '),country:country(identity.country),completedDate:new Date(createdAt).toISOString().slice(0,10),availableDays:answers.unlimitedDays?'Monday–Sunday':Array.isArray(answers.availableDays)&&answers.availableDays.length?answers.availableDays.join(', '):'No selection made',sessions:answers.noSessionPreference?'No preference':answers.sessions??'No selection made',sessionMinutes:answers.unlimitedTime?'No limitation':answers.sessionMinutes?answers.sessionMinutes+' minutes':'No selection made',guardianName:identity.guardianName||'Not applicable',guardianEmail:identity.guardianEmail||'Not applicable'};
+  const labels=Object.fromEntries((snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS).flatMap(section=>section.fields.map(field=>[field.id,field.label])));
+  for(const [id,field]of Object.entries(map.fields)){
+   if(['conditions','allergies','medications'].includes(id)&&answers[id+'Yes']!=='Yes'){if(answers[id+'Yes']==='No')values[id]='Not applicable';else values[id]='No selection made';}
+   let value=values[id];if(value===undefined||value==='')value=id==='otherDiet'&&answers.diet!=='Other'?'Not applicable':'Not provided';
+   if(field.rows.length===1){fit(value,{...field,top:field.rows[0]},labels[id]||id);continue;}
+   const lines=wrap(value,body,field.size,field.width),page=pdf.getPage(field.page),shown=lines.length<=field.rows.length?lines:[...lines.slice(0,Math.max(0,field.rows.length-1)),'Continued in Additional answers.'];
+   if(shown.length===1&&body.widthOfTextAtSize(shown[0],field.size)>field.width)fit(value,{...field,top:field.rows[0]},labels[id]||id);
+   else shown.forEach((line,i)=>draw(page,line,field.x,field.rows[i],field.size));
+   if(lines.length>field.rows.length)overflow.push([labels[id]||id,clean(value)]);
   }
-  if(identity.whatsappSame!==false)text('Telephone is also the client’s WhatsApp number.',{size:9,color:muted});
-  for(const section of snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS){
-   heading(section.title);
-   for(const field of section.fields){
-    if(field.showIf&&data.answers[field.showIf]!==(field.showValue||'Yes'))continue;
-    if(['unlimitedDays','unlimitedTime','noSessionPreference'].includes(field.id))continue;
-    if(field.id==='heightCm'){
-     const value=data.answers.heightCm;
-     answer('Height',!value?'Not provided':data.answers.heightUnit==='ft-in'?`${data.answers.heightFeet} ft ${data.answers.heightInches} in`:`${value} cm`);
-     if(value&&data.answers.heightUnit==='ft-in')text(`Metric equivalent: ${value} cm`,{size:9,color:muted});
-    }else if(field.id==='weightKg'){
-     const value=data.answers.weightKg;
-     answer('Current weight',!value?'Not provided':data.answers.weightUnit==='lb'?`${data.answers.weightLb} lb`:`${value} kg`);
-     if(value&&data.answers.weightUnit==='lb')text(`Metric equivalent: ${value} kg`,{size:9,color:muted});
-    }else if(field.id==='sessions')answer('Preferred sessions per week',data.answers.noSessionPreference?'No preference':data.answers.sessions);
-    else if(field.id==='sessionMinutes')answer('Time available per session',data.answers.unlimitedTime?'No time limitation':data.answers.sessionMinutes?`${data.answers.sessionMinutes} minutes`:'Not provided');
-    else if(field.id==='availableDays')answer(field.label,data.answers.unlimitedDays?'No limitation — Monday to Sunday':data.answers.availableDays);
-    else answer(field.label,data.answers[field.id]);
-   }
+  for(const [id,boxes]of Object.entries(map.checks)){
+   const value=id==='coachingLanguage'?identity.coachingLanguage||'en':id==='whatsappSame'?identity.whatsappSame!==false:id==='accurate'?data.accurate:answers[id];
+   for(const box of boxes)if(Array.isArray(value)?value.includes(box.value):value===box.value)tick(box);
+   if(id!=='likesCurrentPlan'&&(value===undefined||value===''||Array.isArray(value)&&value.length===0)){const pos=map.empty[id];if(pos.x)draw(pdf.getPage(pos.page),'No selection made',pos.x,pos.top,9,sans);}
+   if(id==='likesCurrentPlan')draw(pdf.getPage(0),value===true?'Selected':'Not selected',340,689.9,9,sans);
   }
-  heading('Confirmation');text('The client confirmed that this information is accurate to the best of their knowledge.');
-  answer('Completed on',new Date(createdAt).toISOString());
-
-  newPage();heading('Attachments and progress photos',true);
-  if(!attachments.length)text('No attachments were provided with this questionnaire.');
-  else attachments.forEach((a,i)=>{answer(`${i+1}. Filename`,a.name);text(`File size: ${(a.size/1024/1024).toFixed(2)} MB`,{size:9,color:muted});answer('Description (optional)',a.description||'No description provided.');});
+  draw(pdf.getPage(0),'Full Name:',57.7,199.2,10.5,sans);
+  draw(pdf.getPage(1),'What is your current diet like?',57.7,491.8,11,sansBold);
+  draw(pdf.getPage(1),'Any foods you’d rather avoid?',57.7,648,11,sansBold);
+  draw(pdf.getPage(2),'Kitchen equipment available',57.7,96.2,11,sansBold);
+  const measurement=(label,source,metric,top)=>{draw(pdf.getPage(2),label+': '+source,57.7,top,10.5,sans);if(metric)draw(pdf.getPage(2),'Metric equivalent: '+metric,298.9,top,10.5,sans);};
+  measurement('Height',answers.heightCm?(answers.heightUnit==='ft-in'?`${answers.heightFeet} ft ${answers.heightInches} in`:`${answers.heightCm} cm`):'Not provided',answers.heightCm&&answers.heightUnit==='ft-in'?answers.heightCm+' cm':null,198.7);
+  measurement('Current weight',answers.weightKg?(answers.weightUnit==='lb'?answers.weightLb+' lb':answers.weightKg+' kg'):'Not provided',answers.weightKg&&answers.weightUnit==='lb'?answers.weightKg+' kg':null,214.7);
+  draw(pdf.getPage(2),'Sex: '+(answers.sex||'No selection made'),57.7,230.7,10.5,sans);
+  if(identity.whatsappSame===false){const page=pdf.getPage(0);page.drawRectangle({x:307,y:page.getHeight()-279,width:231,height:18,color:rgb(1,1,1)});draw(page,'WhatsApp: '+identity.whatsappPhone,310,263.2,10.5,sans);}
+  if(overflow.length||extraFields.length){newPage('Additional answers');for(const [label,value]of [...overflow,...extraFields])item(label,value);}
+  newPage('Attachments and progress photos');
+  if(!attachments.length)paragraph('No attachments were provided with this questionnaire.');
+  for(const [index,file]of attachments.entries()){item(`${index+1}. Filename`,file.name);item('Description',file.description||'No description provided.');paragraph(`File size: ${(file.size/1024/1024).toFixed(2)} MB`);}
  }else{
-  heading('Fitness coaching contract',true);
-  text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
-  text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone].join('\n'));
-  text(`Coaching start: ${snapshot.startDate}\nInitial term ends: ${monthlyPeriod(snapshot.startDate).end}\nPrice: €200 per month. Initial total: €200. VAT exempt under § 19 UStG.`,{font:bold});
-  text('Payment: '+(data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
-  if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
-  for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}));}
-  heading('Online acceptance and separate choices');
-  for(const consent of snapshot.consents||CONSENTS)text((data.consents[consent.id]?'[X] ':'[ ] ')+consent.label);
-  if(data.stripeRecurringConsent)text('[X] I authorise my card to be saved securely by Stripe and charged €200 on the agreed coaching start date, then €200 monthly until cancelled under this contract. The first €200 includes €50 assessment and €150 support.');
-  text('Supplying media is voluntary. Nudity and sexualised content are excluded. Consent may be withdrawn by email or WhatsApp without affecting earlier lawful processing. No advertising or publication is authorised.');
-  heading('Acceptance record');
-  answer('Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
-  answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
-  for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
-  if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
-  answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);
-  text('Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. The SEPA mandate is a separate document.',{size:9,color:muted});
+  const provider=snapshot.provider,mandate=data.mandate||{},values={
+   'Client full name':identity.name,'Client street and house number':identity.street,'Client postcode and city':[identity.postcode,identity.city].filter(Boolean).join(' '),'Client country of residence':country(identity.country),'Client email':identity.email,'Client telephone':identity.phone,'Client full postal address':[identity.street,identity.postcode,identity.city,country(identity.country)].filter(Boolean).join(', '),'Provider full postal address':[provider.street,provider.postcodeCity,'Germany'].join(', '),'Provider street and house number':provider.street,'Provider postcode and city':provider.postcodeCity,'Agreed start date':snapshot.startDate,'Contract conclusion date':data.minor?(concludedAt?date(concludedAt):'Pending guardian approval'):date(createdAt),'Client-data backup providers, protection and deletion cycle':provider.backups,'Insurer name':provider.insurer,'Insurer postal address':provider.insurerAddress,'Insurance territorial scope':provider.insuranceScope,'SEPA creditor identifier':provider.creditorId,'Mandate reference':data.mandateReference||submissionId,'Account holder':mandate.holder,'Account street':mandate.street,'Account address':mandate.address,'Account bank':mandate.bank,'Account IBAN':mandate.iban,'Account BIC':mandate.bic||'Not required','Account email':mandate.email||identity.email,'Client acceptance record':identity.name+' — '+date(createdAt),'Provider approval record':'Milan Grubor Coaching — '+date(snapshot.approvedAt),'Guardian approval name':approvals[0]?.name||(data.minor?'Pending guardian approval':'Not applicable'),'Additional guardian approval name':approvals[1]?.name||(data.minor&&approvals[0]?.authority==='joint'?'Pending second guardian approval':'Not applicable'),'Guardian acceptance record':approvals.length?'See acceptance record':data.minor?'Pending guardian approval':'Not applicable'
+  };
+  for(const field of map[type].fields)fit(values[field.key],field,field.key);
+  for(const box of map.contract.checks||[]){const text=box.text;
+   const selected=text.includes('authority to approve alone')?approvals.some(a=>a.authority==='sole'):text.includes('Joint approval')?approvals.some(a=>a.authority==='joint'):text.includes('expressly request')?data.consents.earlyStart:text.includes('request coaching messages')?data.consents.whatsapp:text.includes('through the WhatsApp')?data.consents.whatsappHealth:text.includes('health information and health-revealing')?data.consents.health:text.includes('storing any media')?data.consents.media:false;
+   if(type==='contract'&&selected)tick(box);
+  }
+  if(kind==='contract'){
+   newPage('Online acceptance record');
+   item('Client acceptance',`${identity.name}\n${identity.email}\n${date(createdAt)}\nSubmission: ${submissionId}`);
+   item('Provider approval',`Milan Grubor Coaching\n${snapshot.approvedBy}\n${date(snapshot.approvedAt)}\nApproved version: ${snapshot.version}`);
+   item('Payment method',data.paymentRoute==='sepa'?'SEPA Core Direct Debit — separate AES-signed mandate required.':'Stripe recurring card payments.');
+   item('Coaching language',LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English');
+   if(identity.whatsappSame===false)item('WhatsApp number',identity.whatsappPhone);
+   paragraph('Recorded choices',{label:true});
+   for(const consent of snapshot.consents||CONSENTS)paragraph((data.consents[consent.id]?'Selected: ':'Not selected: ')+consent.label);
+   if(data.stripeRecurringConsent)paragraph('Selected: I authorise Stripe to save my card and charge €200 on the agreed start date, then €200 monthly until cancelled under this contract. The first €200 includes €50 assessment and €150 support.');
+   for(const approval of approvals)item('Guardian approval',`${approval.name} — ${approval.email}\nAuthority: ${approval.authority}\nApproved: ${date(approval.at)}`);
+   if(data.minor&&!approvals.length)paragraph('Required guardian approval is pending. Coaching must not begin before all required approvals and authority checks are complete.',{label:true});
+   item('Contract version and SHA-256',snapshot.version+'\n'+snapshot.hash);
+   paragraph('Acceptance was given online using checkboxes. The SEPA mandate is a separate document requiring an advanced electronic signature (AES).',{size:10});
+  }
+  if(extraFields.length){if(!annexPage)newPage('Additional details');for(const [label,value]of extraFields)item(label,value);}
  }
- pages.forEach((p,index)=>{
-  p.drawLine({start:{x:margin,y:42},end:{x:width-margin,y:42},thickness:.5,color:line});
-  p.drawText(kind==='questionnaire'?'Onboarding questionnaire':kind==='mandate'?'SEPA mandate':'Fitness coaching contract',{x:margin,y:28,font:body,size:8,color:muted});
-  const counter=`${index+1} / ${pages.length}`;p.drawText(counter,{x:width-margin-body.widthOfTextAtSize(counter,8),y:28,font:body,size:8,color:muted});
- });
+ const pages=pdf.getPages(),count=pages.length;
+ for(const [index,page]of pages.entries()){
+  if(kind==='questionnaire'){
+   const counter=`Page ${index+1} of ${count}`;draw(page,counter,537.7-sans.widthOfTextAtSize(counter,10.5),806.2,10.5,sans);
+   if(index>=base)draw(page,'milangrubor.com',57.7,808,8.5,sans);
+  }else{
+   draw(page,'Fitness Coaching Contract  |  '+snapshot.version.slice(0,10),56.8,811.5,8,sans);
+   const counter=`${index+1} / ${count}`;draw(page,counter,538.6-sans.widthOfTextAtSize(counter,9),810.8,9,sans);
+  }
+ }
  return pdf.save();
 }

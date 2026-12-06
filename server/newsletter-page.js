@@ -12,6 +12,8 @@ const document = `<!doctype html>
   <link rel="stylesheet" href="/assets/flow.css">
   <link rel="stylesheet" href="/assets/newsletter-confirmation.css">
   <script src="/assets/newsletter-confirmation.js" defer></script>
+  <script src="/assets/theme.js"></script>
+  <link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body class="newsletter-confirmation-page">
   <main class="subscription-confirmation" id="subscription-confirmation" data-state="pending" role="status" aria-live="polite" aria-busy="true">
