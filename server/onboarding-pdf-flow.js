@@ -1,3 +1,4 @@
+import {normaliseOffer,offerText,firstInvoiceParts} from '../assets/coaching/billing-rules.js';
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, LANGUAGES, monthlyPeriod } from '../assets/onboarding/schema.js';
@@ -45,7 +46,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
  const heading=(value,large=false)=>{ensure(large?116:110);y-=large?3:12;text(value,{font:serif,size:large?27:18,gap:12});};
  const answer=(label,value)=>{ensure(44);text(label,{font:bold,size:10.1,gap:3});text(Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided',{gap:kind==='questionnaire'?9:12});};
  newPage();
- const identity=data.identity||data;
+ const identity=data.identity||data,offer=normaliseOffer(snapshot.offer||{monthlyMinor:snapshot.monthlyFee||20000}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);
  if(kind==='mandate'){
   heading('SEPA Direct Debit Mandate',true);text('SEPA Core — recurring payments',{font:bold});
   text('To be signed separately with an advanced electronic signature (AES).',{font:bold});
@@ -99,13 +100,13 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   heading('Fitness coaching contract',true);
   text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
   text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone].join('\n'));
-  text(`Coaching start: ${snapshot.startDate}\nPrice: €200 per month. Initial total: €200. VAT exempt under § 19 UStG.`,{font:bold});
-  text('Payment: '+(data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
+  text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
+  text('Payment: '+(snapshot.paymentSystem==='stripe'?'Stripe Checkout: SEPA Direct Debit preferred; recurring card payment fallback.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
   if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
   for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));}
   heading('Online acceptance and separate choices');
   for(const consent of snapshot.consents||CONSENTS)text((data.consents[consent.id]?'[X] ':'[ ] ')+consent.label);
-  if(data.stripeRecurringConsent)text('[X] I authorise my card to be saved securely by Stripe and charged €200 on the agreed coaching start date, then €200 monthly until cancelled under this contract. The first €200 includes €50 assessment and €150 support.');
+  if(data.stripeRecurringConsent)text('[X] I agree to authorise recurring payments through Stripe Checkout at '+offerText(offer)+', beginning on '+snapshot.startDate+', until cancelled under this contract. The initial payment includes '+money(parts.assessment)+' assessment and starting plan.');
   text('Supplying media is voluntary. Nudity and sexualised content are excluded. Consent may be withdrawn by email or WhatsApp without affecting earlier lawful processing. No advertising or publication is authorised.');
   heading('Acceptance record');
   answer('Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
@@ -113,7 +114,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
   if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
   answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);
-  text('Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. The SEPA mandate is a separate document.',{size:9,color:muted});
+  text(snapshot.paymentSystem==='stripe'?'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. Payment authorisation and any required direct-debit mandate are recorded by Stripe Checkout.':'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. The SEPA mandate is a separate document.',{size:9,color:muted});
  }
  pages.forEach((p,index)=>{
   p.drawLine({start:{x:margin,y:42},end:{x:width-margin,y:42},thickness:.5,color:line});

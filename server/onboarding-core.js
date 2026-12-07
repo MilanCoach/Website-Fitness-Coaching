@@ -1,3 +1,4 @@
+import {normaliseOffer,offerText} from '../assets/coaching/billing-rules.js';
 import {COUNTRY_CODES} from '../assets/onboarding/countries.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn } from '../assets/onboarding/schema.js';
@@ -35,41 +36,41 @@ export async function secretMatches(supplied,expected){
  for(let i=0;i<a.length;i++)difference|=a.charCodeAt(i)^b.charCodeAt(i);return difference===0;
 }
 const keysets=new Map();
+export const accessConfigured=env=>!!(env.ONBOARDING_ACCESS_ISSUER||env.ONBOARDING_ACCESS_AUD);
+export async function verifyAdminAccessJWT(request,env,{now=Date.now(),keySet}={}){
+ const issuer=env.ONBOARDING_ACCESS_ISSUER;if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer||'')||!env.ONBOARDING_ACCESS_AUD)fail('admin_setup_required',503);
+ try{
+  if(!keySet){if(!keysets.has(issuer))keysets.set(issuer,createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs')));keySet=keysets.get(issuer);}
+  const assertion=request.headers.get('Cf-Access-Jwt-Assertion')||'';if(!assertion||assertion.length>8192)fail('unauthorised',401);
+  const {payload}=await jwtVerify(assertion,keySet,{issuer,audience:env.ONBOARDING_ACCESS_AUD,algorithms:['RS256'],requiredClaims:['exp','iat','email'],currentDate:new Date(now),clockTolerance:5});
+  const email=typeof payload.email==='string'?payload.email.toLowerCase():'',allowed=(env.ONBOARDING_ADMIN_EMAILS||env.MAIL_TO||'').toLowerCase().split(',').map(value=>value.trim());if(!email||!allowed.includes(email))fail('unauthorised',401);return email;
+ }catch(error){if(error instanceof IntakeError)throw error;fail('unauthorised',401);}
+}
 export async function adminIdentity(request,env,{sync=false,login=false,now=Date.now()}={}){
  const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
- if(sync&&await secretMatches(bearer,env.ONBOARDING_SYNC_TOKEN))return 'Mac sync';
- if(!sync&&!login){
+ if(sync){if(await secretMatches(bearer,env.ONBOARDING_SYNC_TOKEN))return 'Mac sync';fail('unauthorised',401);}
+ const accessOwner=accessConfigured(env)?await verifyAdminAccessJWT(request,env,{now}):null;
+ if(!login){
   const token=request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith('mg_admin='))?.slice(9);
-  if(token){const session=await env.ONBOARDING_DB.prepare('SELECT owner FROM onboarding_admin_sessions WHERE token_hash=?1 AND expires_at>?2').bind(await hash(token),now).first();if(session)return session.owner;fail('unauthorised',401);}
+  if(token){if(!tokenOK(token))fail('unauthorised',401);const session=await env.ONBOARDING_DB.prepare('SELECT owner FROM onboarding_admin_sessions WHERE token_hash=?1 AND expires_at>?2').bind(await hash(token),now).first();if(session&&(!accessOwner||session.owner===accessOwner))return session.owner;fail('unauthorised',401);}
  }
- if(env.ONBOARDING_ACCESS_ISSUER&&env.ONBOARDING_ACCESS_AUD){
-  if(!login)fail('unauthorised',401);
-  try{
-   const issuer=env.ONBOARDING_ACCESS_ISSUER;
-   if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))fail('admin_setup_required',503);
-   if(!keysets.has(issuer))keysets.set(issuer,createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs')));
-   const {payload}=await jwtVerify(request.headers.get('Cf-Access-Jwt-Assertion')||'',keysets.get(issuer),{issuer,audience:env.ONBOARDING_ACCESS_AUD,algorithms:['RS256']});
-   const allowed=(env.ONBOARDING_ADMIN_EMAILS||env.MAIL_TO||'').toLowerCase().split(',').map(s=>s.trim());
-   if(!payload.email||!allowed.includes(payload.email.toLowerCase()))fail('unauthorised',401);
-   return payload.email;
-  }catch{fail('unauthorised',401);}
- }
- if(await secretMatches(bearer,env.ONBOARDING_ADMIN_PASSWORD))return env.MAIL_TO||'Service provider';
- fail('unauthorised',401);
+ if(accessOwner){if(login)return accessOwner;fail('unauthorised',401);}
+ if(await secretMatches(bearer,env.ONBOARDING_ADMIN_PASSWORD))return env.MAIL_TO||'Service provider';fail('unauthorised',401);
 }
 export function services(env){if(!env.ONBOARDING_DB?.prepare||!env.ONBOARDING_FILES?.put)fail('onboarding_setup_required',503);return env.ONBOARDING_DB;}
-export function provider(env){return {street:env.COACH_STREET||'',postcodeCity:env.COACH_POSTCODE_CITY||'',email:env.MAIL_FROM||'milan@milangrubor.com',phone:env.COACH_PHONE||'+49 1520 4380224',backups:env.COACH_BACKUP_POLICY||'',insurer:env.COACH_INSURER||'',insurerAddress:env.COACH_INSURER_ADDRESS||'',insuranceScope:env.COACH_INSURANCE_SCOPE||'',creditorId:env.SEPA_CREDITOR_ID||''};}
+export function provider(env){return {street:env.COACH_STREET||'',postcodeCity:env.COACH_POSTCODE_CITY||'',email:env.MAIL_FROM||'milan@milangrubor.com',phone:env.COACH_PHONE||'+49 1520 4380224',backups:env.COACH_BACKUP_POLICY||'',insurer:env.COACH_INSURER||'',insurerAddress:env.COACH_INSURER_ADDRESS||'',insuranceScope:env.COACH_INSURANCE_SCOPE||'',taxNumber:env.COACH_TAX_NUMBER||''};}
 export function readiness(env){
  const p=provider(env),missing=[];
- for(const [key,value] of Object.entries(p))if(!value)missing.push(key);
- if(!env.PLUNK_API_KEY)missing.push('Plunk');if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET||!env.STRIPE_MONTHLY_PRICE_ID||!env.STRIPE_FIRST_MONTH_PRICE_ID||!env.STRIPE_ASSESSMENT_PRICE_ID)missing.push('Stripe');
+ for(const [key,value] of Object.entries(p))if(!value&&key!=='taxNumber')missing.push(key);
+ if(!env.PLUNK_API_KEY)missing.push('Plunk');if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET||!env.STRIPE_MONTHLY_PRICE_ID||!env.STRIPE_ASSESSMENT_PRICE_ID)missing.push('Stripe');
  if(!env.ONBOARDING_DB)missing.push('private_database');if(!env.ONBOARDING_FILES)missing.push('private_file_storage');
  if(!/^https:\/\/[^/]+$/.test(env.ONBOARDING_ORIGIN||''))missing.push('website_origin');
  return missing;
 }
-export async function snapshot(env,startDate,approvedBy,now,sepaExceptionReason=''){
+export async function snapshot(env,startDate,approvedBy,now,offerInput={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate||'')||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate)fail('invalid_start_date');
- const result={version:CONTENT_VERSION,provider:provider(env),startDate,monthlyFee:20000,currency:'eur',sections:CONTRACT_SECTIONS,consents:CONSENTS,questionnaireSections:QUESTIONNAIRE_SECTIONS,sepaExceptionReason:clean(sepaExceptionReason,500),approvedBy,approvedAt:now};
+ const offer=normaliseOffer(offerInput&&typeof offerInput==='object'?offerInput:{});if(offer.monthlyMinor>25000&&!env.COACH_TAX_NUMBER)fail('business_tax_number_required',409);const consents=CONSENTS.map(consent=>consent.id==='accept'?{...consent,label:'I have read and accept the coaching contract and confidentiality terms. I understand the agreed price is '+offerText(offer)+' and coaching continues until cancelled.'}:consent);
+ const result={version:CONTENT_VERSION,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe',sections:CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,approvedBy,approvedAt:now};
  return {...result,hash:await hash(JSON.stringify(result))};
 }
 export function validateIdentity(input,email,now){
@@ -90,24 +91,11 @@ export function validateIdentity(input,email,now){
 }
 export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason=''){
  const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
- const bankCountry=clean(input.bankCountry||identity.country,2);if(!COUNTRY_CODES.includes(bankCountry))fail('bank_country_required',400,'bankCountry');
-
- const paymentRoute=SEPA_COUNTRIES.has(bankCountry)&&!sepaExceptionReason?'sepa':'stripe';
- if(paymentRoute==='stripe'&&input.noSepaAccount!==true)fail('sepa_account_check_required',400,'noSepaAccount');
- if(paymentRoute==='stripe'&&input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
- let mandate=null;
- if(paymentRoute==='sepa'){
-  mandate={};for(const key of ['holder','street','address','bank','iban','bic','email'])mandate[key]=clean(input.mandate?.[key]||'',key==='iban'?50:300);
-  mandate.iban=mandate.iban.replace(/\s/g,'').toUpperCase();
-  if(!validIBAN(mandate.iban)||!SEPA_COUNTRIES.has(mandate.iban.slice(0,2)))fail('invalid_iban',400,'iban');
-  if(!mandate.holder||!mandate.street||!mandate.address||!mandate.bank)fail('mandate_details_required');
-  if(mandate.email&&!validEmail(mandate.email))fail('invalid_email',400,'payerEmail');
-  if(input.sepaCoreConfirmed!==true)fail('confirm_sepa_core',400,'sepaCoreConfirmed');
- }
+ if(input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
  const berlinToday=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
  if(startDate<berlinToday)fail('start_date_passed',409);
  if(startDate<new Date(now+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})&&!consents.earlyStart)fail('early_start_or_later_date_required',400,'earlyStart');
- return {identity,consents,bankCountry,paymentRoute,mandate,stripeRecurringConsent:paymentRoute==='stripe',minor:ageOn(identity.birthDate,now)<18};
+ return {identity,consents,paymentRoute:'stripe',paymentMethodPreference:input.paymentMethodPreference==='card'?'card':'sepa_debit',stripeRecurringConsent:true,minor:ageOn(identity.birthDate,now)<18};
 }
 export function validIBAN(value){
  if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value))return false;
@@ -152,3 +140,5 @@ export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECT
  }
  return result;
 }
+
+export function allowedTestEmail(env,email){return env.BILLING_ENVIRONMENT!=='test'||(env.ONBOARDING_TEST_RECIPIENTS||'').toLowerCase().split(',').map(value=>value.trim()).includes(String(email||'').toLowerCase());}

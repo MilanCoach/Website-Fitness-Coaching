@@ -24,6 +24,7 @@ export function bookingManagementPage(role = "guest", method = "GET") {
   <script src="/assets/booking-management.js" defer></script>
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/theme.css">
+  <script src="/assets/turnstile.js" defer></script>
 </head>
 <body class="booking-management-page" data-booking-role="${role}">
   <main class="booking-management-card" id="booking-management-card" aria-busy="true">
@@ -71,6 +72,6 @@ export function bookingManagementPage(role = "guest", method = "GET") {
 </html>`;
   return new Response(method === "HEAD" ? null : document, {headers:{
     "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "Referrer-Policy":"no-referrer", "X-Content-Type-Options":"nosniff", "X-Robots-Tag":"noindex, nofollow",
-    "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self';"
+    "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com; img-src 'self';"
   }});
 }

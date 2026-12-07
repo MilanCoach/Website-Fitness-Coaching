@@ -77,7 +77,7 @@ export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),ori
     if(path.startsWith("/v3/grants/calendar-grant/events/")) return events.has(path.split("/").at(-1)) ? json({data:events.get(path.split("/").at(-1))}) : json({},404);
     throw new Error(`Unexpected mock request ${method} ${url}`);
   }
-  let handle=createHandler({fetch,now:()=>time});
+  let handle=createHandler({turnstileVerify:async()=>true,fetch,now:()=>time});
   function request(path,body,headers={}) {
     return new Request(`${origin}${path}`,{method:"POST",headers:{Origin:origin,"Content-Type":"application/json","Idempotency-Key":`test-request-${++requestSequence}`,...headers},body:JSON.stringify(body)});
   }
@@ -98,5 +98,5 @@ export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),ori
     const owner=emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingRescheduledOwner);
     return {guestToken:guest?.data.rescheduleUrl.value ? tokenFrom(guest.data.rescheduleUrl.value) : null,ownerToken:owner?.data.cancelUrl.value ? tokenFrom(owner.data.cancelUrl.value) : null};
   }
-  return {env,fetch,options,events,bookings,rooms,calls,emails,request,api,book,newestLinks,get handle(){return handle;},get now(){return time;},setNow(value){time=value;},fresh(){handle=createHandler({fetch,now:()=>time});},future(days=2){return {start:new Date(time+days*86400000).toISOString(),timeZone:"Europe/Berlin"};}};
+  return {env,fetch,options,events,bookings,rooms,calls,emails,request,api,book,newestLinks,get handle(){return handle;},get now(){return time;},setNow(value){time=value;},fresh(){handle=createHandler({turnstileVerify:async()=>true,fetch,now:()=>time});},future(days=2){return {start:new Date(time+days*86400000).toISOString(),timeZone:"Europe/Berlin"};}};
 }

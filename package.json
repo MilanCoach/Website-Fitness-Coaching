@@ -13,7 +13,13 @@
     "setup:email-retries": "node scripts/setup-email-retries.mjs",
     "setup:onboarding-emails": "node scripts/setup-onboarding-emails.mjs",
     "setup:onboarding-stripe": "node scripts/setup-onboarding-stripe.mjs",
-    "setup:onboarding-config": "node scripts/configure-onboarding.mjs"
+    "setup:onboarding-config": "node scripts/configure-onboarding.mjs",
+    "setup:security": "node scripts/setup-cloudflare-security.mjs",
+    "setup:test": "node scripts/setup-test-environment.mjs",
+    "setup:mac-sync": "node scripts/setup-mac-sync.mjs",
+    "deploy:test": "npm run build && wrangler deploy --config wrangler.test.jsonc",
+    "setup:private-storage": "node scripts/setup-private-storage.mjs",
+    "setup:whatsapp": "node scripts/setup-whatsapp.mjs"
   },
   "devDependencies": {
     "jsonc-parser": "3.3.1",
@@ -21,6 +27,9 @@
     "wrangler": "4.171.0"
   },
   "dependencies": {
+    "@jsquash/jpeg": "1.6.0",
+    "@jsquash/png": "3.1.1",
+    "@jsquash/webp": "1.5.0",
     "@pdf-lib/fontkit": "^1.1.1",
     "jose": "^6.3.0",
     "pdf-lib": "^1.17.1",

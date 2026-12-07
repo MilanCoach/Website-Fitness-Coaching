@@ -81,13 +81,13 @@
     getStatus: getStatus,
     subscribe: (data, id) => submit("/api/newsletter", data, id),
     contact: (data, id) => submit("/api/contact", data, id),
-    requestContact: (data, id) => submit("/api/application", data, id),
+    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
     availability: (start, end, timeZone) => request(`/api/availability?${new URLSearchParams({
       start: start,
       end: end,
       timeZone: timeZone
     })}`),
-    book: (data, id) => submit("/api/book", data, id),
+    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
     requestId: () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   });
 })();

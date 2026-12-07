@@ -1,0 +1,22 @@
+import {readFile,mkdir,lstat,realpath,open,link,unlink} from 'node:fs/promises';
+import path from 'node:path';
+import {createHash,randomUUID} from 'node:crypto';
+export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+export const safe=value=>String(value||'').normalize('NFC').replace(/[\\/<>:"|?*\x00-\x1f]/g,'_').replace(/^\.+/,'').slice(0,120)||'Client';
+export function syncEligible(file){return file.syncEligible!==false&&(file.id.startsWith('attachment-')?file.sanitized===true&&file.sanitizerVersion==='client-files-1'&&['image/jpeg','text/plain','text/csv'].includes(file.mime)&&/^[a-f0-9]{64}$/.test(file.sha256||''):['document','contract-final','mandate-unsigned','record'].includes(file.id));}
+export async function safeDirectory(root,directory){
+ const chosen=path.resolve(root),target=path.resolve(directory),canonical=await realpath(chosen),outside=value=>value==='..'||value.startsWith('..'+path.sep)||path.isAbsolute(value);let relative=path.relative(chosen,target);if(outside(relative))relative=path.relative(canonical,target);if(outside(relative))throw new Error('A sync folder is outside the chosen destination.');
+ let current=canonical;for(const segment of relative.split(path.sep).filter(Boolean)){current=path.join(current,segment);await mkdir(current,{mode:0o700}).catch(error=>{if(error.code!=='EEXIST')throw error;});const stat=await lstat(current);if(stat.isSymbolicLink()||!stat.isDirectory())throw new Error('Sync folders must be real directories, without symbolic links.');}return current;
+}
+export async function localFile(directory,file){
+ const filename=safe(file.id)+'--'+safe(file.name),normal=path.join(directory,filename);
+ for(const candidate of [normal,path.join(directory,safe(file.id)+'--'+file.sha256?.slice(0,12)+'--'+safe(file.name))]){
+  try{const stat=await lstat(candidate);if(stat.isSymbolicLink()||!stat.isFile())throw new Error('A sync file path is unsafe.');if(file.sha256&&digest(await readFile(candidate))===file.sha256)return {path:candidate,exists:true};}catch(error){if(error.code==='ENOENT')return {path:candidate,exists:false};throw error;}
+ }
+ throw new Error('An existing local file has different contents. No file was overwritten.');
+}
+export async function writeDownload(directory,file,bytes,{quarantine=()=>{}}={}){
+ if(!syncEligible(file))throw new Error('An unvalidated attachment cannot be downloaded.');if(!file.sha256||digest(bytes)!==file.sha256)throw new Error('A downloaded file failed its integrity check.');
+ const target=await localFile(directory,file);if(target.exists)return {path:target.path,copied:false};const temporary=path.join(directory,'.download-'+randomUUID()+'.part');let handle;
+ try{handle=await open(temporary,'wx',0o600);await handle.writeFile(bytes);await handle.sync();await handle.close();handle=null;if(file.id.startsWith('attachment-'))await quarantine(temporary);try{await link(temporary,target.path);}catch(error){if(error.code!=='EEXIST')throw error;const current=await localFile(directory,file);if(!current.exists)throw new Error('A local filename changed during download.');return {path:current.path,copied:false};}return {path:target.path,copied:true};}finally{await handle?.close();await unlink(temporary).catch(()=>{});}
+}

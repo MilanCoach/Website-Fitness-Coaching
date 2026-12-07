@@ -3,7 +3,7 @@
 	"name": "milan-grubor-test",
 	"keep_vars": true,
 	"preview_urls": false,
-	"main": "server/worker.js",
+	"main": "server/cloudflare-worker.js",
 	"compatibility_date": "2026-11-08",
 	"assets": {
 		"directory": "./dist",
@@ -27,7 +27,15 @@
       "/legal-notice.html",
       "/admin",
       "/admin/",
-      "/assets/onboarding/templates/*"
+      "/assets/onboarding/templates/*",
+      "/check-in",
+      "/check-in/",
+      "/billing",
+      "/billing/",
+      "/cancel",
+      "/cancel/",
+      "/terms",
+      "/terms/"
     ]
 	},
 	"d1_databases": [

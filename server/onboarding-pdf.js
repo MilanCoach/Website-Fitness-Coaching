@@ -1,3 +1,5 @@
+import {normaliseOffer,feeForPeriod,firstInvoiceParts,offerText} from '../assets/coaching/billing-rules.js';
+import {makeCheckinPDF} from './checkin-pdf.js';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import {LANGUAGES,CONSENTS,QUESTIONNAIRE_SECTIONS} from '../assets/onboarding/schema.js';
@@ -9,7 +11,8 @@ const clean=value=>String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')
 const date=value=>value?new Date(value).toISOString().replace('T',' ').replace('.000Z',' UTC'):'Pending';
 const country=code=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code);}catch{return code;}};
 export async function makePDF(input){
- const {env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}=input;
+ if(input.kind==='checkin')return makeCheckinPDF(input);
+ const {env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}=input;const offer=normaliseOffer(snapshot.offer||{monthlyMinor:snapshot.monthlyFee||20000}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);
  const asset=async file=>{const response=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/'+file,origin)));if(!response.ok)throw new Error('Document asset unavailable');return response;};
  const map=await(await asset('templates/'+(kind==='questionnaire'?'questionnaire':'contract')+'-map.json')).json();
  if(kind!=='questionnaire'&&JSON.stringify(snapshot.sections)!==JSON.stringify(map.sections))return makeFlowPDF(input);
@@ -26,10 +29,10 @@ export async function makePDF(input){
  const draw=(page,text,x,top,size=10.5,font=body,color=ink)=>page.drawText(clean(text),{x,y:page.getHeight()-top-size*.92,size,font,color});
  const tick=box=>{const page=pdf.getPage(box.page),x=box.x+1.5,top=box.top+2.6,w=Math.min(box.width-2.5,7.5),h=Math.min(box.height-4,7.5),y=page.getHeight()-top;page.drawLine({start:{x,y},end:{x:x+w,y:y-h},thickness:1,color:ink});page.drawLine({start:{x:x+w,y},end:{x,y:y-h},thickness:1,color:ink});};
  const fit=(value,field,label)=>{
-  const page=pdf.getPage(field.page),text=clean(value)||'Not provided';let size=field.size||12;
-  while(size>9&&body.widthOfTextAtSize(text,size)>field.width)size-=.25;
-  let shown=text;if(body.widthOfTextAtSize(shown,size)>field.width){shown='See additional details';size=Math.min(field.size||12,10);extraFields.push([label||field.key,text]);}
-  const x=field.align==='right'?field.x+field.width-body.widthOfTextAtSize(shown,size):field.x;draw(page,shown,x,field.top,size);
+  const page=pdf.getPage(field.page),font=field.key==='Monthly fee'?sans:body,text=clean(value)||'Not provided';let size=field.size||12;
+  while(size>9&&font.widthOfTextAtSize(text,size)>field.width)size-=.25;
+  let shown=text;if(font.widthOfTextAtSize(shown,size)>field.width){shown='See additional details';size=Math.min(field.size||12,10);extraFields.push([label||field.key,text]);}
+  const x=field.align==='right'?field.x+field.width-font.widthOfTextAtSize(shown,size):field.x;draw(page,shown,x,field.top,size,font);
  };
  let annexPage,annexY,continuationTitle;
  const newPage=title=>{
@@ -79,10 +82,10 @@ export async function makePDF(input){
   if(overflow.length||extraFields.length){newPage('Additional answers');for(const [label,value]of [...overflow,...extraFields])item(label,value);}
   newPage('Attachments and progress photos');
   if(!attachments.length)paragraph('No attachments were provided with this questionnaire.');
-  for(const [index,file]of attachments.entries()){item(`${index+1}. Filename`,file.name);item('Description',file.description||'No description provided.');paragraph(`File size: ${(file.size/1024/1024).toFixed(2)} MB`);}
+  for(const [index,file]of attachments.entries()){item(`${index+1}. Filename`,file.original_name||file.name);if(file.original_name&&file.original_name!==file.name)item('Processed filename',file.name);item('Description',file.description||'No description provided.');paragraph(`File size: ${(file.size/1024/1024).toFixed(2)} MB`);}
  }else{
   const provider=snapshot.provider,mandate=data.mandate||{},values={
-   'Client full name':identity.name,'Client street and house number':identity.street,'Client postcode and city':[identity.postcode,identity.city].filter(Boolean).join(' '),'Client country of residence':country(identity.country),'Client email':identity.email,'Client telephone':identity.phone,'Client full postal address':[identity.street,identity.postcode,identity.city,country(identity.country)].filter(Boolean).join(', '),'Provider full postal address':[provider.street,provider.postcodeCity,'Germany'].join(', '),'Provider street and house number':provider.street,'Provider postcode and city':provider.postcodeCity,'Agreed start date':snapshot.startDate,'Contract conclusion date':data.minor?(concludedAt?date(concludedAt):'Pending guardian approval'):date(createdAt),'Client-data backup providers, protection and deletion cycle':provider.backups,'Insurer name':provider.insurer,'Insurer postal address':provider.insurerAddress,'Insurance territorial scope':provider.insuranceScope,'SEPA creditor identifier':provider.creditorId,'Mandate reference':data.mandateReference||submissionId,'Account holder':mandate.holder,'Account street':mandate.street,'Account address':mandate.address,'Account bank':mandate.bank,'Account IBAN':mandate.iban,'Account BIC':mandate.bic||'Not required','Account email':mandate.email||identity.email,'Client acceptance record':identity.name+' — '+date(createdAt),'Provider approval record':'Milan Grubor Coaching — '+date(snapshot.approvedAt),'Guardian approval name':approvals[0]?.name||(data.minor?'Pending guardian approval':'Not applicable'),'Additional guardian approval name':approvals[1]?.name||(data.minor&&approvals[0]?.authority==='joint'?'Pending second guardian approval':'Not applicable'),'Guardian acceptance record':approvals.length?'See acceptance record':data.minor?'Pending guardian approval':'Not applicable'
+   'Regular monthly fee':money(offer.monthlyMinor),'Monthly fee':money(feeForPeriod(offer,0)),'Initial payment':money(parts.total),'Assessment amount':money(parts.assessment),'First support amount':money(parts.support),'Client full name':identity.name,'Client street and house number':identity.street,'Client postcode and city':[identity.postcode,identity.city].filter(Boolean).join(' '),'Client country of residence':country(identity.country),'Client email':identity.email,'Client telephone':identity.phone,'Client full postal address':[identity.street,identity.postcode,identity.city,country(identity.country)].filter(Boolean).join(', '),'Provider full postal address':[provider.street,provider.postcodeCity,'Germany'].join(', '),'Provider street and house number':provider.street,'Provider postcode and city':provider.postcodeCity,'Agreed start date':snapshot.startDate,'Contract conclusion date':data.minor?(concludedAt?date(concludedAt):'Pending guardian approval'):date(createdAt),'Client-data backup providers, protection and deletion cycle':provider.backups,'Insurer name':provider.insurer,'Insurer postal address':provider.insurerAddress,'Insurance territorial scope':provider.insuranceScope,'SEPA creditor identifier':provider.creditorId,'Mandate reference':data.mandateReference||submissionId,'Account holder':mandate.holder,'Account street':mandate.street,'Account address':mandate.address,'Account bank':mandate.bank,'Account IBAN':mandate.iban,'Account BIC':mandate.bic||'Not required','Account email':mandate.email||identity.email,'Client acceptance record':identity.name+' — '+date(createdAt),'Provider approval record':'Milan Grubor Coaching — '+date(snapshot.approvedAt),'Guardian approval name':approvals[0]?.name||(data.minor?'Pending guardian approval':'Not applicable'),'Additional guardian approval name':approvals[1]?.name||(data.minor&&approvals[0]?.authority==='joint'?'Pending second guardian approval':'Not applicable'),'Guardian acceptance record':approvals.length?'See acceptance record':data.minor?'Pending guardian approval':'Not applicable'
   };
   for(const field of map[type].fields)fit(values[field.key],field,field.key);
   for(const box of map.contract.checks||[]){const text=box.text;
@@ -93,16 +96,16 @@ export async function makePDF(input){
    newPage('Online acceptance record');
    item('Client acceptance',`${identity.name}\n${identity.email}\n${date(createdAt)}\nSubmission: ${submissionId}`);
    item('Provider approval',`Milan Grubor Coaching\n${snapshot.approvedBy}\n${date(snapshot.approvedAt)}\nApproved version: ${snapshot.version}`);
-   item('Payment method',data.paymentRoute==='sepa'?'SEPA Core Direct Debit — separate AES-signed mandate required.':'Stripe recurring card payments.');
+   item('Agreed price schedule',offerText(offer));item('First payment',money(parts.total)+' includes '+money(parts.assessment)+' assessment and starting plan, and '+money(parts.support)+' coaching support.');item('Payment method',snapshot.paymentSystem==='stripe'?'Stripe Checkout authorisation — SEPA Direct Debit preferred, recurring card payments as fallback.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit — separate AES-signed mandate required.':'Stripe recurring card payments.');
    item('Coaching language',LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English');
    if(identity.whatsappSame===false)item('WhatsApp number',identity.whatsappPhone);
    paragraph('Recorded choices',{label:true});
    for(const consent of snapshot.consents||CONSENTS)paragraph((data.consents[consent.id]?'Selected: ':'Not selected: ')+consent.label);
-   if(data.stripeRecurringConsent)paragraph('Selected: I authorise Stripe to save my card and charge €200 on the agreed start date, then €200 monthly until cancelled under this contract. The first €200 includes €50 assessment and €150 support.');
+   if(data.stripeRecurringConsent)paragraph('Selected: I agree to authorise recurring payments through Stripe Checkout at '+offerText(offer)+', beginning on '+snapshot.startDate+', until cancelled under this contract.');
    for(const approval of approvals)item('Guardian approval',`${approval.name} — ${approval.email}\nAuthority: ${approval.authority}\nApproved: ${date(approval.at)}`);
    if(data.minor&&!approvals.length)paragraph('Required guardian approval is pending. Coaching must not begin before all required approvals and authority checks are complete.',{label:true});
    item('Contract version and SHA-256',snapshot.version+'\n'+snapshot.hash);
-   paragraph('Acceptance was given online using checkboxes. The SEPA mandate is a separate document requiring an advanced electronic signature (AES).',{size:10});
+   paragraph(snapshot.paymentSystem==='stripe'?'Acceptance was given online using checkboxes. Payment authorisation and any required direct-debit mandate are recorded separately by Stripe Checkout. No advanced or qualified electronic signature is claimed for this checkbox acceptance.':'Acceptance was given online using checkboxes. The SEPA mandate is a separate document requiring an advanced electronic signature (AES).',{size:10});
   }
   if(extraFields.length){if(!annexPage)newPage('Additional details');for(const [label,value]of extraFields)item(label,value);}
  }

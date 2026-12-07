@@ -11,3 +11,5 @@ qa-responsive.html
 *.log
 *.md
 *.MD
+wrangler.test.jsonc
+onboarding-stripe-settings.json

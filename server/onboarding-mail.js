@@ -1,8 +1,19 @@
-import { random, DAY, hash } from './onboarding-core.js';
+import { random, DAY, hash, allowedTestEmail, fail } from './onboarding-core.js';
 import { ONBOARDING_TEMPLATE_IDS } from './onboarding-template-ids.js';
 
 const escape=value=>String(value??'').replace(/[&<>"'{}]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'}[c]));
 export const INTAKE_EMAILS={
+ billingRequestOwner:{subject:'A coaching pause has been requested',heading:'Pause request received',text:'A client has requested a coaching pause. Review the dates and any contractual fee adjustment in your private dashboard.',action:'Review request'},
+ pauseConfirmed:{subject:'Your coaching pause is confirmed',heading:'Coaching pause confirmed',text:'Your agreed coaching pause runs from {{startDate}} to {{endDate}}. Support resumes afterwards if the contract continues. The contractual fee reduction is assigned to those paid periods; your usual monthly billing dates stay unchanged. Stripe reduces unpaid or future invoices and refunds any resulting paid overpayment.'},
+ pauseResponse:{subject:'Your coaching pause request',heading:'Your pause request',text:'Milan has reviewed your request. {{statusText}}'},
+ cancellationReceived:{subject:'Confirmation of your coaching cancellation notice',heading:'Your cancellation has been received',text:'{{statement}}'},
+ cancellationOwner:{subject:'A coaching cancellation has been received',heading:'Cancellation notice received',text:'A cancellation notice has been received. Review the original receipt time, requested end and any billing action in your private dashboard.',action:'Review cancellation'},
+ invoiceIssued:{subject:'Your coaching invoice',heading:'Your coaching invoice',text:'Invoice {{invoiceNumber}} for {{amountText}} is available. {{statusText}} Open Stripe to view or download the invoice.',action:'View invoice'},
+ paymentProblemOwner:{subject:'A coaching payment needs attention',heading:'Payment needs attention',text:'A payment, refund, payout or billing action requires attention. Review the current Stripe status and audit history in your private dashboard.',action:'Open payments'},
+ billingPortal:{subject:'Update your coaching payment details',heading:'Your billing details',text:'Use this private link to open Stripe’s secure customer portal. You can update billing and payment details and view or download invoices. This link expires after seven days and can be opened once. Coaching pauses and cancellations are handled through the coaching website.',action:'Open secure billing portal'},
+ cancellationProcessed:{subject:'Your coaching cancellation',heading:'Your cancellation has been processed',text:'Your coaching contract ends on {{endDate}}. No coaching fees accrue after that date. Any unused prepayments are refunded after existing credits have been taken into account. Contact Milan if you have any questions.'},
+ checkinInvitation:{subject:'Your weekly coaching check-in',heading:'Your weekly check-in',text:'Your check-in for {{weekText}} is ready. Add your weight entries, progress, training log and any questions. Photos are optional. This private link expires after seven days and closes after submission.',action:'Complete your check-in'},
+ deliveryProblem:{subject:'A client message needs attention',heading:'Delivery needs attention',text:'An invitation or automated message could not be delivered. Review its status and send it again when the issue is resolved.',action:'Open private admin'},
  contractInvitation:{subject:'Your coaching contract',heading:'Your coaching contract',text:'Your introductory conversation is complete. Read your contract, enter your details and accept it online. Your invitation expires after seven days and closes after successful submission.',action:'Read and complete your contract'},
  questionnaireInvitation:{subject:'Your coaching questionnaire',heading:'Your onboarding questionnaire',text:'Milan has approved your questionnaire invitation. Your submitted contract details are already filled in. This invitation expires after seven days and closes after successful submission.',action:'Complete your questionnaire'},
  guardianInvitation:{subject:'Guardian approval for fitness coaching',heading:'Review and approve participation',text:'A client aged 16 or 17 has requested your approval. Review the exact coaching contract and confirm your legal authority. Coaching cannot begin before all required approvals and authority checks are complete.',action:'Review guardian approval'},
@@ -20,10 +31,11 @@ export function emailHTML(kind,variables={},template=false){
  const spec=INTAKE_EMAILS[kind];if(!spec)throw new Error('Unknown onboarding email');
  const value=text=>template?text:escape(substitute(text,variables));
  const url=template?'{{actionUrl}}':escape(variables.actionUrl||'');
- return '<!doctype html><html lang="en"><body style="margin:0;background:#f7f8fa;color:#20242c;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:32px auto;padding:32px;background:#fff"><p style="font:22px Georgia,serif">Milan Grubor Coaching</p><h1 style="font-size:25px">'+value(spec.heading)+'</h1><p>'+value(spec.text)+'</p>'+(spec.action?'<p style="margin-top:28px"><a style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px" href="'+url+'">'+value(spec.action)+'</a></p>':'')+'<p style="font-size:13px;color:#626e7f;margin-top:30px">Questions? Reply to this email. Please keep private invitation and download links to yourself.</p></div></body></html>';
+ return '<!doctype html><html lang="en"><body style="margin:0;background:#f7f8fa;color:#20242c;font:16px/1.6 Arial,sans-serif"><div style="max-width:560px;margin:32px auto;padding:32px;background:#fff"><p style="font:22px Georgia,serif">Milan Grubor Coaching</p><h1 style="font-size:25px">'+value(spec.heading)+'</h1><p style="white-space:pre-line">'+value(spec.text)+'</p>'+(spec.action?'<p style="margin-top:28px"><a style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px" href="'+url+'">'+value(spec.action)+'</a></p>':'')+'<p style="font-size:13px;color:#626e7f;margin-top:30px">Questions? Reply to this email. Please keep private invitation and download links to yourself.</p></div></body></html>';
 }
 export function createIntakeMail({now=()=>Date.now(),fetch:send=globalThis.fetch}={}){
- async function enqueueGroup(env,jobs){await env.ONBOARDING_DB.batch(jobs.map(({id,kind,to,variables})=>env.ONBOARDING_DB.prepare('INSERT INTO onboarding_mail (id,payload,created_at,expires_at) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING').bind(id,JSON.stringify({kind,to,variables}),now(),now()+DAY)));}
+ const statements=(env,jobs)=>jobs.map(({id,kind,to,variables})=>env.ONBOARDING_DB.prepare('INSERT INTO onboarding_mail (id,payload,created_at,expires_at) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING').bind(id,JSON.stringify({kind,to,variables}),now(),now()+DAY));
+ async function enqueueGroup(env,jobs){await env.ONBOARDING_DB.batch(statements(env,jobs));}
  async function enqueue(env,id,kind,to,variables){
   if(!INTAKE_EMAILS[kind])throw new Error('Unknown email kind');
   await env.ONBOARDING_DB.prepare('INSERT INTO onboarding_mail (id,payload,created_at,expires_at) VALUES (?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING').bind(id,JSON.stringify({kind,to,variables}),now(),now()+DAY).run();
@@ -35,7 +47,7 @@ export function createIntakeMail({now=()=>Date.now(),fetch:send=globalThis.fetch
   let templateIds=ONBOARDING_TEMPLATE_IDS;try{if(env.ONBOARDING_PLUNK_TEMPLATES)templateIds=JSON.parse(env.ONBOARDING_PLUNK_TEMPLATES);}catch{}
   await Promise.all((jobs.results||[]).map(async job=>{
    try{
-    const {kind,to,variables}=JSON.parse(job.payload),spec=INTAKE_EMAILS[kind];
+    const {kind,to,variables}=JSON.parse(job.payload),spec=INTAKE_EMAILS[kind];if(!allowedTestEmail(env,to))fail('test_recipient_not_allowed',400);
     if(job.id.startsWith('invite-')){
      const invitation=await env.ONBOARDING_DB.prepare('SELECT status,expires_at FROM onboarding_invites WHERE id=?1').bind(job.id.slice(7)).first();
      if(!invitation||invitation.status!=='active'||invitation.expires_at<=now()){await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET sent_at=?1,payload=NULL,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now(),job.id,lease).run();return;}
@@ -54,5 +66,5 @@ export function createIntakeMail({now=()=>Date.now(),fetch:send=globalThis.fetch
   }));
   await env.ONBOARDING_DB.prepare('DELETE FROM onboarding_mail WHERE (sent_at IS NOT NULL AND sent_at<?1) OR expires_at<?1').bind(now()-7*DAY).run();
  }
- return {enqueue,enqueueGroup,drain};
+ return {enqueue,enqueueGroup,drain,statements};
 }

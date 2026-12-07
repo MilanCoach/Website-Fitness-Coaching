@@ -22,6 +22,7 @@
   <script src="assets/legal.js" defer></script>
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
+ <script src="/assets/turnstile.js" defer></script>
 </head>
 <body data-page="privacy">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -29,15 +30,15 @@
   <main id="main-content" tabindex="-1">
     <article class="legal-page" aria-labelledby="page-heading">
       <h1 id="page-heading">Privacy policy</h1>
-      <p class="policy-updated">Last updated: <time id="privacy-updated" datetime="2026-11-28">28 November 2026</time></p>
-      <p class="legal-introduction">This notice explains which personal data is used when you visit this website or get in touch, why it is used, and the choices and rights available to you.</p>
+      <p class="policy-updated">Last updated: <time id="privacy-updated" datetime="2026-12-06">6 December 2026</time></p>
+      <p class="legal-introduction">This notice explains which personal data is used when you visit this website, complete coaching documents and weekly check-ins, authorise payments, or get in touch, why it is used, and the choices and rights available to you.</p>
 
       <section class="privacy-glance" aria-labelledby="privacy-glance-heading">
         <h2 id="privacy-glance-heading">Privacy at a glance</h2>
         <ul>
-          <li>The website only tracks things like IP address/technical data or the data you submit. The website’s analytics are cookie-free, and no other personal data is tracked.</li>
-          <li>And that data is only used for processing your request, to contact you and improve the website.</li>
-          <li>Within my business, only I have access to the information. Service providers like WhatsApp or my E-mail provider have DPAs (data processing agreements) with me when they handle data on my behalf. These agreements require them to follow my instructions, keep your data confidential and take strict security measures.</li>
+          <li>The website only tracks things like IP address/technical data or the data you submit. The website’s usage statistics are cookie-free. Coaching, payment and security records are processed separately as described below.</li>
+          <li>Your data is used to handle your requests, deliver coaching, administer contracts and payments, meet legal duties and improve the website.</li>
+          <li>Access within the business is restricted to authorised people who need the information for their work. Service providers process information for the services described below under the applicable data-processing terms and safeguards.</li>
           <li><strong>I delete your data as soon as I can. For enquiry and booking data, this is usually when follow-up ends.</strong></li>
           <li>At any time, you can email me at <a href="mailto:info@milangrubor.com">info@milangrubor.com</a> to ask for a copy, correction or deletion of your data. Also of course to withdraw consent.</li>
         </ul>
@@ -70,6 +71,32 @@
             <p>If contact via WhatsApp is requested, the telephone number and submitted information are processed to respond to the request. WhatsApp and the business messaging provider handle the contact details and communications necessary to provide that channel.</p>
             <p>The controller will conclude a data processing agreement (DPA) under Article 28 GDPR with any messaging provider acting on the controller’s behalf before the provider begins processing personal data. The agreement requires the provider to follow documented instructions, maintain confidentiality and implement appropriate security measures.</p>
             <p>Processing necessary to take steps at the applicant’s request prior to entering into a coaching contract is based on Article 6(1)(b) GDPR. Other enquiry processing and the use of optional correspondence details are based on Article 6(1)(f) GDPR. The legitimate interest is responding to correspondence and arranging the requested contact. The details marked as required are needed to respond through the selected channel or arrange the appointment. Other information may be provided voluntarily.</p>
+          </div>
+        </details>
+        <details class="privacy-accordion" id="privacy-coaching">
+          <summary><span class="accordion-chevron" aria-hidden="true"></span><span>Coaching documents, check-ins and private files</span></summary>
+          <div class="accordion-content">
+            <p>Contracts, guardian approvals, questionnaires and weekly check-ins are completed using private invitations. Invitations expire after seven days, can be revoked, and stop working after successful submission. The invitation database holds the recipient, invitation status, timing, accepted document version and hashes of the private links.</p>
+            <p>Before submission, draft answers and selected files are saved in encrypted browser storage on that device only. Drafts do not synchronise across devices. Successful submission clears that browser’s draft. Submitted documents, acceptance evidence, check-in answers and attachments are stored privately in Cloudflare R2 and the website database. A local copy is downloaded to the business’s designated Mac folder while its authorised sync process is running.</p>
+            <p>Health-revealing measurements, questionnaire answers, training records and check-ins are processed with explicit consent under Articles 6(1)(a) and 9(2)(a) GDPR. Optional coaching photos and media require the separate media consent. Other necessary coaching and contract administration uses Article 6(1)(b); statutory and necessary claim records use Articles 6(1)(c), 6(1)(f) and, where applicable, 9(2)(f).</p>
+            <p>Uploads are restricted by file type, size and quantity. Images are validated and converted to JPEG without unnecessary metadata, including GPS data. Supported devices convert HEIC locally before upload; unsupported HEIC files are rejected. Text and CSV files are validated and handled as plain text; generated spreadsheet CSV files protect against formula injection. Files are not sent to an external malware-scanning service. Content validation and sanitisation do not guarantee that a file is malware-free. Incomplete staged uploads are removed during routine cleanup after their one-hour staging period expires.</p>
+            <p>Clients can download their completed PDF and attachments after submission. Emailed document links require a one-time WhatsApp verification code and allow one ZIP download. Links expire after seven days and can be revoked. Verification codes expire after five minutes. Administrative access is protected separately. When a questionnaire is replaced, the previous cloud copy is removed after the Mac has confirmed a complete, verified archive; any retained business copies remain subject to the applicable retention and deletion arrangements.</p>
+            <p>The coaching contract states the retention periods and backup arrangements. Health and coaching records are normally retained for 90 days after coaching ends and optional media for 30 days, subject to earlier consent withdrawal, statutory duties and necessary restricted claim records. Contract, consent and financial evidence is retained where legally required. You can request access, correction, erasure or restriction using the privacy contact above.</p>
+          </div>
+        </details>
+        <details class="privacy-accordion" id="privacy-billing">
+          <summary><span class="accordion-chevron" aria-hidden="true"></span><span>Stripe payments, invoices and cancellations</span></summary>
+          <div class="accordion-content">
+            <p>Stripe handles payment authorisation, SEPA Direct Debit mandates, recurring card payments, subscriptions, invoices, refunds and its customer portal. Bank and card details are entered directly with Stripe rather than in this website’s draft. The website stores Stripe references, payment and subscription statuses, amounts, dates and limited payment-method details needed for administration and reconciliation. All coaching prices and collections are in euros. Stripe processes payment information under its applicable data-protection terms and privacy notice at <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">stripe.com/privacy</a>.</p>
+            <p>Payment and invoice administration uses Article 6(1)(b) GDPR; statutory accounting and retention use Article 6(1)(c). Stripe invoices and payment requests are delivered to the supplied email address. Secure billing links open Stripe’s customer portal. Accounting records may be exported for manual processing in sevdesk; no sevdesk API connection is used. Deutsche Bank processes bank payouts. Invoice records are generally retained for eight years from the end of the issue year, with other records retained for their applicable statutory period.</p>
+            <p>The public cancellation form records the submitted identity and contract description, notice type, any reason supplied, requested ending, receipt time and confirmation. A confirmation is sent by email and can be downloaded immediately. An extraordinary termination or a notice that needs contract identification is reviewed without changing the original receipt time. Cancellations, agreed pauses, financial changes and the administrator’s actions are recorded to administer the contract and demonstrate the handling of the request.</p>
+          </div>
+        </details>
+        <details class="privacy-accordion" id="privacy-security">
+          <summary><span class="accordion-chevron" aria-hidden="true"></span><span>Turnstile and administrator authentication</span></summary>
+          <div class="accordion-content">
+            <p>Cloudflare Turnstile protects booking, onboarding and check-in submissions against automated misuse. It processes browser, device and network signals, including IP addresses, and verifies a short-lived security token on the server. Managed challenges are used without pre-clearance cookies. The legal basis is Article 6(1)(f) GDPR and the legitimate interest in protecting private forms and preventing abuse. Cloudflare’s privacy information is available at <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">cloudflare.com/privacypolicy</a>.</p>
+            <p>Administrator authentication through Cloudflare Access uses an allowlisted email and passkeys. Passkeys remain in the administrator’s authenticator; the website does not receive biometric data. Access and the website use authentication sessions and security records. The website’s administrator session expires after ten minutes without activity. Access is restricted to authorised representatives and employees.</p>
           </div>
         </details>
         <details class="privacy-accordion" id="privacy-videos">
@@ -115,7 +142,7 @@
       </div>
     </article>
   </main>
-  <footer id="site-footer" class="site-footer"></footer>
+  <footer id="site-footer" class="site-footer"><a class="cancellation-link" href="/cancel">Cancel contract here</a></footer>
   <div id="contact-root"></div>
 </body>
 </html>

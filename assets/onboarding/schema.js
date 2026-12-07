@@ -1,16 +1,16 @@
-export const CONTENT_VERSION = '2026-12-06-2';
+export const CONTENT_VERSION = '2026-12-06-3';
 export const LANGUAGES = [{code:'en',name:'English',ready:true},{code:'fr',name:'Français',ready:false},{code:'de',name:'Deutsch',ready:false},{code:'sr',name:'Srpski',ready:false}];
 
 export const SEPA_COUNTRIES = new Set('AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA AX BL GF GP MF MQ PM RE YT GG JE IM'.split(' '));
 export const MAX_FILES=10, MAX_FILE_BYTES=10*1024*1024;
-export const FILE_TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif'};
+export const FILE_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',txt:'text/plain',csv:'text/csv'};
 export const CLIENT_FIELDS=[
  {id:'name',label:'Full Name',auto:'name',required:true,hint:'Use the name that should appear on your contract.'},
  {id:'birthDate',label:'Date of birth',type:'date',auto:'bday',required:true,hint:'Coaching is available from age 16. Clients under 18 need separate guardian approval.'},
  {id:'street',label:'Street and house number',auto:'address-line1',required:true,hint:'Your full residential street address.'},
  {id:'postcode',label:'Postcode',auto:'postal-code',required:true,hint:'Use the postcode for your address.'},
  {id:'city',label:'City',auto:'address-level2',required:true,hint:'Your town or city of residence.'},
- {id:'country',label:'Country of residence',type:'country',auto:'country',required:true,hint:'Payment eligibility depends on your bank account, which may be in a different country.'},
+ {id:'country',label:'Country of residence',type:'country',auto:'country',required:true,hint:'Enter the country where you live.'},
  {id:'email',label:'Email',type:'email',auto:'email',required:true,hint:'Use the email address that received this invitation.'},
  {id:'phone',label:'Telephone',type:'tel',auto:'tel',required:true,hint:'Include your country code, for example +49.'},
  {id:'whatsappPhone',label:'WhatsApp number',type:'tel',auto:'tel',separateWhatsApp:true},

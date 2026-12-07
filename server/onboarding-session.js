@@ -1,6 +1,6 @@
 import {hash,random,json,fail,adminIdentity} from './onboarding-core.js';
-export const ADMIN_IDLE=5*60*1000;
-const cookie=(token,url,seconds=300)=>'mg_admin='+token+'; Path=/api/onboarding/admin; HttpOnly; SameSite=Strict; Max-Age='+seconds+(new URL(url).protocol==='https:'?'; Secure':'');
+export const ADMIN_IDLE=10*60*1000;
+const cookie=(token,url,seconds=600)=>'mg_admin='+token+'; Path=/api/onboarding/admin; HttpOnly; SameSite=Strict; Max-Age='+seconds+(new URL(url).protocol==='https:'?'; Secure':'');
 export const sessionToken=request=>request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith('mg_admin='))?.slice(9)||'';
 export async function loginAdmin(request,env,password,now){
  const identityRequest=new Request(request.url,{headers:{Authorization:'Bearer '+(password||''),...(request.headers.get('Cf-Access-Jwt-Assertion')?{'Cf-Access-Jwt-Assertion':request.headers.get('Cf-Access-Jwt-Assertion')}:{})}});

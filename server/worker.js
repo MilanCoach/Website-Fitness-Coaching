@@ -1,3 +1,4 @@
+import {verifyTurnstile,turnstileSettings} from './turnstile.js';
 import "../assets/vendor/libphonenumber-max.js";
 
 import "../assets/validation.js";
@@ -144,8 +145,8 @@ function enquiryVariables(body) {
   };
 }
 
-export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now()} = {}) {
-  const onboarding = createOnboarding({fetch: providerFetch, now});
+export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now(),turnstileVerify=verifyTurnstile,stripeFactory} = {}) {
+  const onboarding = createOnboarding({fetch: providerFetch, now,turnstileVerify,stripeFactory});
   async function rate(env, binding, key) {
     if (!env[binding]?.limit) fail("service_unavailable", 503);
     const result = await env[binding].limit({
@@ -584,8 +585,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }
   const handle = async function handle(request, env = {}, context) {
     const url = new URL(request.url);
+    if(url.pathname==='/api/security-config'&&request.method==='GET')return json(turnstileSettings(env,url.origin));
     if (url.pathname.startsWith("/assets/onboarding/templates/")) return new Response("Not found", {status:404});
-    if (url.pathname === '/admin' || url.pathname === '/admin/' || url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
+    if (['/admin','/admin/','/check-in','/check-in/','/billing','/billing/','/cancel','/cancel/','/terms','/terms/'].includes(url.pathname) || url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
       return newsletterConfirmationPage(request.method);
@@ -642,6 +644,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         });
       }
       const body = await readBody(request);
+      if(isManagement&&path==="/api/booking/reschedule"){try{await turnstileVerify(request,env,body.turnstileToken,"booking",providerFetch);}catch(error){fail(error.code||"turnstile_verification_failed",error.status||400);}}
       if (isManagement) return await manageRequest(request,env,path,body,context);
       if (path === "/api/newsletter/confirm") {
         if (!status.newsletter) fail("service_unavailable", 503);
@@ -672,6 +675,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       const validation = V.validateDetails(body, path === "/api/contact" ? "contact" : path === "/api/application" ? "whatsapp" : "application");
       if (validation) fail(validation.code, 400, validation.field);
+      if(path==="/api/book"||path==="/api/application"){try{await turnstileVerify(request,env,body.turnstileToken,"booking",providerFetch);}catch(error){fail(error.code||"turnstile_verification_failed",error.status||400);}}
       if (path !== "/api/book") {
         if (!status.contact) fail("service_unavailable", 503);
         const confirmationEmail = await mail(env, body, path === "/api/contact" ? "contact" : "whatsapp", requestId);

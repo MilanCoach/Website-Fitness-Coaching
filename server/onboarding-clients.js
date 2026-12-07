@@ -1,9 +1,12 @@
+import {stripeMode} from './billing-stripe.js';
 export async function listClients(env,now){
  const invites=(await env.ONBOARDING_DB.prepare("SELECT id,client_id,kind,email,name,created_at,expires_at,status,submission_id,started_at,json_extract(snapshot,'$.startDate') AS start_date FROM onboarding_invites ORDER BY created_at,id").all()).results||[];
  const submissions=(await env.ONBOARDING_DB.prepare('SELECT id,client_id,kind,email,name,created_at,payment_route,payment_status,contract_state,current,archive_requested_at,archived_at,superseded_at,payment_event_at FROM onboarding_submissions ORDER BY created_at,id').all()).results||[];
  const events=(await env.ONBOARDING_DB.prepare('SELECT client_id,subject_id,kind,created_at,actor,detail FROM onboarding_events ORDER BY created_at,id').all()).results||[];
  const downloads=(await env.ONBOARDING_DB.prepare("SELECT id,submission_id,created_at,expires_at,used_at,revoked_at FROM onboarding_downloads WHERE scope='email' ORDER BY created_at").all()).results||[];
  const replacements=(await env.ONBOARDING_DB.prepare("SELECT client_id,status FROM onboarding_replacements WHERE status<>'complete'").all()).results||[];
+ const metadata=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients').all()).results||[];
+ const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
  const get=(id,name,email)=>{if(!clients.has(id))clients.set(id,{id,name,email,invites:[],submissions:[],events:[],downloads:[],archivePending:false});return clients.get(id);};
  for(const invite of invites){const client=get(invite.client_id,invite.name,invite.email);client.invites.push({...invite,status:invite.status==='active'&&invite.expires_at<=now?'expired':invite.status});if(invite.kind==='contract'){client.name=invite.name;client.email=invite.email;}}
@@ -12,6 +15,7 @@ export async function listClients(env,now){
  for(const download of downloads){const row=submissions.find(row=>row.id===download.submission_id);if(row)clients.get(row.client_id)?.downloads.push({...download,kind:row.kind});}
  for(const replacement of replacements)if(clients.has(replacement.client_id))clients.get(replacement.client_id).archivePending=true;
  for(const client of clients.values()){
+  const meta=metadata.find(item=>item.id===client.id);if(meta)Object.assign(client,{...meta,id:client.id,name:client.name,email:client.email,lifecycle:meta.status});else client.lifecycle='onboarding';client.billing=billing.find(item=>item.client_id===client.id)||null;
   client.contract=client.submissions.findLast(row=>row.kind==='contract'&&row.current===1)||null;
   client.questionnaire=client.submissions.findLast(row=>row.kind==='questionnaire'&&row.current===1)||null;
   client.contractInvite=client.invites.findLast(row=>row.kind==='contract')||null;

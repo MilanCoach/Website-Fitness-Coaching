@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import worker from "./worker.js";
+import {initialiseNodeImageCodecs} from "../scripts/node-image-codecs.mjs";
+await initialiseNodeImageCodecs();
 
 const root = path.resolve(fileURLToPath(new URL("../dist/", import.meta.url)));
 

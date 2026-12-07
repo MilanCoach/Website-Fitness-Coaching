@@ -42,7 +42,7 @@ export function createDownloads({now=()=>Date.now(),fetch=globalThis.fetch,getJS
   const resolved=await resolve(env,token),{grant,row}=resolved;
   if(!resolved.verified)return {verificationRequired:true,phoneHint:mask(grant.phone),phoneAvailable:!!grant.phone,expiresAt:grant.expires_at,canRequestCode:grant.otp_sent_at===null||grant.otp_sent_at<=now()-60000};
   const manifest=await getJSON(env,row.manifest_key),record=await getJSON(env,`submissions/${row.id}/record.json`);
-  return {id:row.id,kind:row.kind,files:manifest.files.filter(file=>!file.ownerOnly).map(({key,...file})=>file),paymentRoute:row.payment_route,paymentStatus:row.payment_status,contractState:row.contract_state,startDate:record.snapshot.startDate,singleUse:grant.scope==='email',paymentToken:row.payment_route==='stripe'?await paymentAccess(env,row):null};
+  return {id:row.id,kind:row.kind,files:manifest.files.filter(file=>!file.ownerOnly).map(({key,...file})=>file),paymentRoute:row.payment_route,paymentStatus:row.payment_status,contractState:row.contract_state,startDate:record.snapshot.startDate,offer:record.snapshot.offer||{monthlyMinor:record.snapshot.monthlyFee},singleUse:grant.scope==='email',paymentMethod:row.payment_method||record.data.paymentMethodPreference,paymentToken:row.payment_route==='stripe'?await paymentAccess(env,row):null};
  }
  async function requestCode(env,token){
   const {grant}=await resolve(env,token);if(grant.scope!=='email'||!grant.phone)fail('verification_phone_missing',409);

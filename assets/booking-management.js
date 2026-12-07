@@ -33,6 +33,7 @@
     network_error:"We couldn’t connect. Please try again in a moment."
   };
   async function api(path, data, id) {
+    if(path==="/api/booking/reschedule")data={...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",card)};
     let response, result;
     try {
       response = await fetch(path,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",...(id ? {"Idempotency-Key":id} : {})},body:JSON.stringify({token,...data,...(owner ? {password} : {})}),signal:AbortSignal.timeout(120000)});

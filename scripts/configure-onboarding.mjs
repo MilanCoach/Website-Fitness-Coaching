@@ -13,8 +13,8 @@ if(!/^[a-f0-9-]{36}$/i.test(id)||!/^https:\/\/[^/]+$/.test(origin)||!/^[a-z0-9-]
 const update=(path,value)=>{text=applyEdits(text,modify(text,path,value,{formattingOptions:{insertSpaces:true,tabSize:2}}));};
 const databases=(config.d1_databases||[]).filter(d=>d.binding!=='ONBOARDING_DB');databases.push({binding:'ONBOARDING_DB',database_name:existingDatabase?.database_name||'milan-coaching-clients',database_id:id,migrations_dir:'migrations/onboarding'});update(['d1_databases'],databases);
 const buckets=(config.r2_buckets||[]).filter(b=>b.binding!=='ONBOARDING_FILES');buckets.push({binding:'ONBOARDING_FILES',bucket_name:bucket,jurisdiction:'eu'});update(['r2_buckets'],buckets);
-update(['keep_vars'],true);update(['preview_urls'],false);update(['vars','ONBOARDING_ORIGIN'],origin);
+update(['main'],'server/cloudflare-worker.js');update(['keep_vars'],true);update(['preview_urls'],false);update(['vars','ONBOARDING_ORIGIN'],origin);
 const first=config.assets?.run_worker_first;
-if(Array.isArray(first))update(['assets','run_worker_first'],[...new Set([...first,'/admin','/admin/','/assets/onboarding/templates/*'])]);
+if(Array.isArray(first))update(['assets','run_worker_first'],[...new Set([...first,'/admin','/admin/','/check-in','/check-in/','/billing','/billing/','/cancel','/cancel/','/terms','/terms/','/assets/onboarding/templates/*'])]);
 if(Object.hasOwn(config.vars||{},'ONBOARDING_CONTENT_APPROVED'))update(['vars','ONBOARDING_CONTENT_APPROVED'],undefined);
 await writeFile(file,text);console.log('Onboarding configured for '+origin);

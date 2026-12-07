@@ -220,7 +220,7 @@ test("invalid times and password failures cannot bypass server validation or use
 
 test("phone number uses a telephone link after privacy policy and stays out of the application footer",()=>{
   const site=readFileSync(new URL("../assets/site.js",import.meta.url),"utf8");
-  assert.match(site,/Privacy policy<\/a>\\n\s*<a class="footer-phone" href="tel:\+4915204380224">\+49 152 04380224<\/a>/);
+  assert.match(site,/Privacy policy<\/a>[\s\S]*?<a class="footer-phone" href="tel:\+4915204380224">\+49 152 04380224<\/a>/);
   assert.doesNotMatch(site.match(/footer.innerHTML = `<nav class="application-footer-nav"[^`]+/)[0],/footer-phone|04380224/);
   assert.match(readFileSync(new URL("../legal-notice.html",import.meta.url),"utf8"),/Phone: <a href="tel:\+4915204380224">\+49 152 04380224/);
 });

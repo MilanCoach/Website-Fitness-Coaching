@@ -1,106 +1,51 @@
-import Stripe from 'stripe';
+import {withBillingLock,fencedStripe} from './billing-lock.js';
+import {stripeClient,stripeMode,stripeId,stripeError,initialPhases,offerMessage,invoiceFooter,collect} from './billing-stripe.js';
+import {ensureAccount,accountFor,audit,storeSnapshot} from './billing-store.js';
+import {createBillingSync} from './billing-sync.js';
+import {createBillingManagement} from './billing-management.js';
+import {createBillingReports} from './billing-reports.js';
 import {recordEvent} from './onboarding-events.js';
-import { fail, json, boundedBytes } from './onboarding-core.js';
-
-export function createIntakePayments({now=()=>Date.now(),fetch=globalThis.fetch}={}){
- const client=env=>{if(!env.STRIPE_SECRET_KEY)fail('stripe_setup_required',503);return new Stripe(env.STRIPE_SECRET_KEY,{httpClient:Stripe.createFetchHttpClient(fetch),maxNetworkRetries:1,timeout:15000});};
- async function verifyPrices(stripe,env){
-  const definitions=[[env.STRIPE_MONTHLY_PRICE_ID,20000,true],[env.STRIPE_FIRST_MONTH_PRICE_ID,15000,true],[env.STRIPE_ASSESSMENT_PRICE_ID,5000,false]];
-  for(const [id,amount,recurring]of definitions){if(!id)fail('stripe_setup_required',503);const p=await stripe.prices.retrieve(id);if(p.unit_amount!==amount||p.currency!=='eur'||(recurring?(p.recurring?.interval!=='month'||p.recurring?.interval_count!==1):!!p.recurring))fail('invalid_stripe_price',503);}
- }
- const stripeMode=env=>/^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY||'')?'test':'live';
- const paymentFailure=(error,stage)=>{
-  const code=error?.type==='StripeIdempotencyError'?'stripe_request_conflict':error?.type==='StripePermissionError'?'stripe_permissions_required':error?.type==='StripeAuthenticationError'?'stripe_key_invalid':error?.code==='resource_missing'?'stripe_resource_missing':'stripe_setup_failed';
-  const result=new Error(code);result.name='StripeSetupError';result.code=code;result.status=503;result.stage=stage;result.requestId=error?.requestId||error?.raw?.requestId||null;return result;
- };
- async function checkout(env,submission,snapshot,origin,paymentToken){
-  if(submission.payment_route!=='stripe')fail('stripe_only_without_sepa',403);
-  if(!submission.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);
-  if(snapshot.startDate<new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}))fail('start_date_passed',409);
-  if(submission.stripe_subscription||submission.stripe_schedule)fail('subscription_already_created',409);
-  const db=env.ONBOARDING_DB;
-  await db.prepare('INSERT INTO onboarding_checkout (submission_id) VALUES (?1) ON CONFLICT DO NOTHING').bind(submission.id).run();
-  let row=await db.prepare('SELECT * FROM onboarding_checkout WHERE submission_id=?1').bind(submission.id).first();
-  const mode=stripeMode(env);
-  if(row.request_mode&&row.request_mode!==mode)fail('stripe_environment_mismatch',409);
-  if(row.request_id&&row.checkout_url&&row.expires_at>now())return {url:row.checkout_url};
-  const acquired=await db.prepare('UPDATE onboarding_checkout SET lease_until=?1 WHERE submission_id=?2 AND lease_until<=?3 RETURNING *').bind(now()+60000,submission.id,now()).first();
-  if(!acquired)fail('payment_preparing',409);
-  let stage='prices';
+import {normaliseOffer,berlinTimestamp} from '../assets/coaching/billing-rules.js';
+import {fail,json,boundedBytes} from './onboarding-core.js';
+export function createIntakePayments({now=()=>Date.now(),fetch=globalThis.fetch,client=stripeClient,mail}={}){
+ const sync=createBillingSync({now,fetch,client,mail}),management=createBillingManagement({now,fetch,client,sync,mail}),reports=createBillingReports({now,fetch,client,sync,mail});
+ async function checkout(env,submission,snapshot,origin,paymentToken,method='sepa_debit'){
+  if(await env.ONBOARDING_DB.prepare("SELECT id FROM coaching_cancellations WHERE contract_id=?1 AND status='processed' LIMIT 1").bind(submission.id).first())fail('contract_cancelled',410);
+  if(submission.payment_route!=='stripe')fail('legacy_contract_requires_new_invitation',409);if(!['sepa_debit','card'].includes(method))fail('invalid_payment_method');if(!submission.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);if(snapshot.startDate<new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}))fail('start_date_passed',409);
+  const account=await ensureAccount(env,submission,snapshot,now()),mode=stripeMode(env),db=env.ONBOARDING_DB;let stripe=client(env,fetch);if(account.subscription_id||account.schedule_id){const updated=await sync.reconcile(env,submission.client_id);return {alreadyAuthorised:true,paymentStatus:updated.status};}
+  await db.prepare('INSERT INTO onboarding_checkout (submission_id) VALUES (?1) ON CONFLICT DO NOTHING').bind(submission.id).run();let saved=await db.prepare('SELECT * FROM onboarding_checkout WHERE submission_id=?1').bind(submission.id).first();if(saved.request_mode&&saved.request_mode!==mode)fail('stripe_environment_mismatch',409);
+  return withBillingLock(env,submission.client_id,now,async lease=>{stripe=fencedStripe(stripe,lease);const acquired=await accountFor(env,submission.client_id);let stage='customer';
   try{
-   const stripe=client(env),url=origin+'/onboarding/payment#payment='+paymentToken;
-   await verifyPrices(stripe,env);stage='customer';
-   let customer=submission.stripe_customer;
-   if(!customer){const created=await stripe.customers.create({email:submission.email,name:submission.name,metadata:{onboarding_submission:submission.id}},{idempotencyKey:'onboarding-customer-'+submission.id});customer=created.id;await db.prepare('UPDATE onboarding_submissions SET stripe_customer=?1 WHERE id=?2').bind(customer,submission.id).run();}
-   row=acquired;
-   if(!row.request_id||!row.request_payload||row.request_expires_at<=now()+31*60000){
-    const requestId=crypto.randomUUID(),expiresAt=Math.floor(now()/1000)+3600;
-    const payload={mode:'setup',payment_method_types:['card'],customer,currency:'eur',client_reference_id:submission.id,metadata:{onboarding_submission:submission.id},setup_intent_data:{metadata:{onboarding_submission:submission.id}},custom_text:{submit:{message:`Save your card for coaching: €200 on ${snapshot.startDate}, then €200 monthly until cancelled under your contract. The first €200 includes €50 assessment and €150 support. No charge is taken today if your agreed start is later.`}},success_url:url,cancel_url:url,locale:'en',expires_at:expiresAt};
-    await db.prepare('UPDATE onboarding_checkout SET request_id=?1,request_payload=?2,request_mode=?3,request_expires_at=?4,checkout_id=NULL,checkout_url=NULL,expires_at=NULL WHERE submission_id=?5').bind(requestId,JSON.stringify(payload),mode,expiresAt*1000,submission.id).run();row={...row,request_id:requestId,request_payload:JSON.stringify(payload)};
-   }
-   stage='checkout';const session=await stripe.checkout.sessions.create(JSON.parse(row.request_payload),{idempotencyKey:'onboarding-checkout-v2-'+row.request_id});
-   await db.prepare('UPDATE onboarding_checkout SET checkout_id=?1,checkout_url=?2,expires_at=?3,lease_until=0,attempt=attempt+1 WHERE submission_id=?4').bind(session.id,session.url,session.expires_at*1000,submission.id).run();
-   return {url:session.url};
-  }catch(error){await db.prepare('UPDATE onboarding_checkout SET lease_until=0 WHERE submission_id=?1').bind(submission.id).run();if(error?.type?.startsWith('Stripe')||error?.raw)throw paymentFailure(error,stage);throw error;}
+   let customer=acquired.customer_id;const record=await (await env.ONBOARDING_FILES.get(`submissions/${submission.id}/record.json`)).json(),identity=record.data.identity;if(record.data.minor&&submission.contract_state!=='complete_verified')fail('guardian_authority_check_required',409);
+   if(!customer){const candidates=(await stripe.customers.list({email:submission.email,limit:100})).data.filter(item=>item.metadata?.coaching_client===submission.client_id);if(candidates.length>1)fail('multiple_stripe_customers_require_review',409);customer=candidates[0]?.id;if(!customer)customer=(await stripe.customers.create({email:submission.email,name:submission.name,phone:identity.phone,address:{line1:identity.street,postal_code:identity.postcode,city:identity.city,country:identity.country},preferred_locales:[identity.coachingLanguage==='sr'?'en':identity.coachingLanguage||'en'],invoice_settings:{footer:invoiceFooter(env)},metadata:{coaching_client:submission.client_id}},{idempotencyKey:'coaching-customer-v3-'+mode+'-'+submission.client_id})).id;await db.batch([db.prepare('UPDATE billing_accounts SET customer_id=?1 WHERE client_id=?2 AND mode=?3').bind(customer,submission.client_id,mode),db.prepare('UPDATE onboarding_submissions SET stripe_customer=?1 WHERE id=?2').bind(customer,submission.id)]);}
+   if(saved.checkout_id){stage='existing_checkout';const existing=await stripe.checkout.sessions.retrieve(saved.checkout_id);if(existing.status==='complete'){await authorise(env,existing,submission,stripe);return {alreadyAuthorised:true,paymentStatus:'authorised'};}const old=JSON.parse(saved.request_payload||'{}');if(existing.status==='open'&&existing.expires_at*1000>now()&&old.allowed_payment_method_types?.includes(method))return {url:existing.url};if(existing.status==='open')await stripe.checkout.sessions.expire(existing.id,{}, {idempotencyKey:'expire-checkout-'+existing.id});}
+   if(!saved.request_payload||saved.request_expires_at<=now()+31*60000||JSON.parse(saved.request_payload).allowed_payment_method_types?.[0]!==method||saved.checkout_id){const id=crypto.randomUUID(),expires=Math.floor(now()/1000)+3600,url=origin+'/onboarding/payment#payment='+paymentToken,metadata={coaching_client:submission.client_id,onboarding_submission:submission.id};const payload={mode:'setup',allowed_payment_method_types:[method],adaptive_pricing:{enabled:false},customer,currency:'eur',client_reference_id:submission.id,metadata,setup_intent_data:{metadata,description:'Milan Grubor Coaching recurring payment authorisation'},custom_text:{submit:{message:offerMessage(JSON.parse(acquired.offer),snapshot.startDate)}},success_url:url,cancel_url:url,locale:['en','de','fr'].includes(identity.coachingLanguage)?identity.coachingLanguage:'en',expires_at:expires};await db.prepare('UPDATE onboarding_checkout SET request_id=?1,request_payload=?2,request_mode=?3,request_expires_at=?4,checkout_id=NULL,checkout_url=NULL,expires_at=NULL WHERE submission_id=?5').bind(id,JSON.stringify(payload),mode,expires*1000,submission.id).run();saved={...saved,request_id:id,request_payload:JSON.stringify(payload)};}
+   stage='checkout';const session=await stripe.checkout.sessions.create(JSON.parse(saved.request_payload),{idempotencyKey:'coaching-checkout-v3-'+mode+'-'+saved.request_id});await db.batch([db.prepare('UPDATE onboarding_checkout SET checkout_id=?1,checkout_url=?2,expires_at=?3,attempt=attempt+1 WHERE submission_id=?4').bind(session.id,session.url,session.expires_at*1000,submission.id),db.prepare('UPDATE billing_accounts SET payment_method=?1,status=?2,updated_at=?3 WHERE client_id=?4 AND mode=?5').bind(method,'checkout_open',now(),submission.client_id,mode)]);return {url:session.url};
+  }catch(error){throw stripeError(error,stage);}
+  });
  }
- async function setupSchedule(env,obj,submission,stripe){
-  if(submission.stripe_schedule)return;
-  if(!obj.setup_intent||obj.customer!==submission.stripe_customer)fail('invalid_stripe_session',400);
-  const intent=await stripe.setupIntents.retrieve(obj.setup_intent);
-  if(intent.status!=='succeeded'||!intent.payment_method)fail('stripe_setup_not_complete',409);
-
-  let existing=null;
-  for await(const candidate of stripe.subscriptionSchedules.list({customer:obj.customer,limit:100})){
-   if(candidate.metadata?.onboarding_submission!==submission.id)continue;
-   if(existing)fail('multiple_stripe_schedules_require_review',409);
-   existing=candidate;
-  }
-  if(existing){await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET stripe_schedule=?1,payment_status=?2 WHERE id=?3').bind(existing.id,existing.status==='canceled'?'cancelled':'scheduled',submission.id).run();return;}
-  const record=await (await env.ONBOARDING_FILES.get(`submissions/${submission.id}/record.json`)).json();
-  const start=record.snapshot.startDate,today=new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
-  if(start<today){await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='setup_needs_review' WHERE id=?1").bind(submission.id).run();return;}
-  const metadata={onboarding_submission:submission.id};
-  const startsAt=Math.floor(Date.parse(start+'T12:00:00Z')/1000);
-  let schedulePayload=(await env.ONBOARDING_DB.prepare('SELECT schedule_payload FROM onboarding_checkout WHERE submission_id=?1').bind(submission.id).first())?.schedule_payload;
-  if(!schedulePayload){schedulePayload=JSON.stringify({
-   customer:obj.customer,start_date:startsAt>now()/1000?startsAt:'now',end_behavior:'release',metadata,
-   default_settings:{collection_method:'charge_automatically',default_payment_method:typeof intent.payment_method==='string'?intent.payment_method:intent.payment_method.id},
-   phases:[
-    {duration:{interval:'month',interval_count:1},items:[{price:env.STRIPE_FIRST_MONTH_PRICE_ID,quantity:1}],add_invoice_items:[{price:env.STRIPE_ASSESSMENT_PRICE_ID,quantity:1}],metadata,proration_behavior:'none'},
-    {duration:{interval:'month',interval_count:1},items:[{price:env.STRIPE_MONTHLY_PRICE_ID,quantity:1}],metadata,proration_behavior:'none'}
-   ]
-  });await env.ONBOARDING_DB.prepare('UPDATE onboarding_checkout SET schedule_payload=?1 WHERE submission_id=?2').bind(schedulePayload,submission.id).run();}
-  const schedule=await stripe.subscriptionSchedules.create(JSON.parse(schedulePayload),{idempotencyKey:'onboarding-schedule-v2-'+submission.id});
-  await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET stripe_schedule=?1,payment_status='scheduled' WHERE id=?2").bind(schedule.id,submission.id).run();
+ async function authorise(env,session,submission,stripe){
+  if(await env.ONBOARDING_DB.prepare("SELECT id FROM coaching_cancellations WHERE contract_id=?1 AND status='processed' LIMIT 1").bind(submission.id).first())return;
+  const account=await accountFor(env,submission.client_id);if(!account||stripeId(session.customer)!==account.customer_id||!session.setup_intent||session.client_reference_id!==submission.id)fail('invalid_stripe_session');if(account.schedule_id||account.subscription_id)return;
+  const intent=typeof session.setup_intent==='string'?await stripe.setupIntents.retrieve(session.setup_intent):session.setup_intent;if(intent.status!=='succeeded'||!intent.payment_method){await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='authorisation_pending' WHERE id=?1").bind(submission.id).run();return;}
+  const record=await (await env.ONBOARDING_FILES.get(`submissions/${submission.id}/record.json`)).json(),start=record.snapshot.startDate;if(start<new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})){await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='setup_needs_review' WHERE id=?1").bind(submission.id).run();await mail.enqueue(env,'late-authorisation-'+submission.id,'paymentProblemOwner',env.MAIL_TO,{actionUrl:env.ONBOARDING_ORIGIN+'/admin'});return;}
+  const existing=(await collect(stripe.subscriptionSchedules.list({customer:account.customer_id,limit:100}))).filter(schedule=>schedule.metadata?.onboarding_submission===submission.id&&!['canceled','released'].includes(schedule.status));if(existing.length>1)fail('multiple_stripe_schedules_require_review',409);
+  const method=await stripe.paymentMethods.retrieve(stripeId(intent.payment_method));if(!['card','sepa_debit'].includes(method.type))fail('invalid_payment_method');await stripe.customers.update(account.customer_id,{invoice_settings:{default_payment_method:method.id,footer:invoiceFooter(env)}},{idempotencyKey:'coaching-default-method-'+intent.id});
+  let schedule=existing[0];if(!schedule){let saved=(await env.ONBOARDING_DB.prepare('SELECT schedule_payload FROM onboarding_checkout WHERE submission_id=?1').bind(submission.id).first())?.schedule_payload;if(!saved){const metadata={coaching_client:submission.client_id,onboarding_submission:submission.id},phases=await initialPhases(stripe,env,JSON.parse(account.offer),start,metadata),starts=berlinTimestamp(start,'12:00'),payload={customer:account.customer_id,start_date:starts>Math.floor(now()/1000)?starts:'now',end_behavior:'release',metadata,default_settings:{collection_method:'charge_automatically',automatic_tax:{enabled:false}},phases:phases.map(({start_date,...phase})=>phase)};saved=JSON.stringify(payload);await env.ONBOARDING_DB.prepare('UPDATE onboarding_checkout SET schedule_payload=?1 WHERE submission_id=?2').bind(saved,submission.id).run();}schedule=await stripe.subscriptionSchedules.create(JSON.parse(saved),{idempotencyKey:'coaching-schedule-v3-'+stripeMode(env)+'-'+submission.id});}
+  await env.ONBOARDING_DB.batch([env.ONBOARDING_DB.prepare("UPDATE billing_accounts SET schedule_id=?1,subscription_id=?2,status=?3,payment_method=?4,mandate_id=?5,updated_at=?6,version=version+1 WHERE client_id=?7 AND mode=?8").bind(schedule.id,stripeId(schedule.subscription),schedule.status,method.type,stripeId(intent.mandate),now(),submission.client_id,stripeMode(env)),env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET stripe_schedule=?1,stripe_subscription=?2,payment_status='scheduled',payment_method=?3 WHERE id=?4").bind(schedule.id,stripeId(schedule.subscription),method.type,submission.id)]);await audit(env,{id:'authorise-'+intent.id,clientId:submission.client_id,actor:'Stripe Checkout',action:'payment_authorised',result:{schedule:schedule.id,paymentMethod:method.type,mandate:stripeId(intent.mandate)}},now());
  }
- async function webhook(request,env,mail,origin){
-  if(!env.STRIPE_WEBHOOK_SECRET)fail('stripe_setup_required',503);
-  const bytes=await boundedBytes(request,1024*1024);let event;
-  try{event=await client(env).webhooks.constructEventAsync(new TextDecoder().decode(bytes),request.headers.get('Stripe-Signature')||'',env.STRIPE_WEBHOOK_SECRET,300,Stripe.createSubtleCryptoProvider());}catch{fail('invalid_stripe_signature',400);}
-  const db=env.ONBOARDING_DB;
-  if(await db.prepare('SELECT id FROM onboarding_stripe_events WHERE id=?1').bind(event.id).first())return json({ok:true});
-  const obj=event.data.object,meta=obj.metadata||obj.parent?.subscription_details?.metadata||{};
-  let submissionId=meta.onboarding_submission||obj.parent?.subscription_details?.metadata?.onboarding_submission;
-  const subscriptionId=typeof obj.subscription==='string'?obj.subscription:obj.subscription?.id||obj.parent?.subscription_details?.subscription;
-  if(!submissionId&&subscriptionId){const s=await db.prepare('SELECT id FROM onboarding_submissions WHERE stripe_subscription=?1').bind(subscriptionId).first();submissionId=s?.id;}
-  const sub=submissionId?await db.prepare("SELECT * FROM onboarding_submissions WHERE id=?1 AND payment_route='stripe'").bind(submissionId).first():null;
-  if(sub&&event.type==='checkout.session.completed'&&obj.mode==='setup')await setupSchedule(env,obj,sub,client(env));
-  let status=null;
-  if(event.type==='invoice.paid')status='paid';
-  if(event.type==='invoice.payment_failed')status='payment_failed';
-  if(event.type==='invoice.payment_action_required')status='authentication_required';
-  if(event.type==='customer.subscription.deleted')status='cancelled';
-  if(sub){
-   const updates=[db.prepare('INSERT INTO onboarding_stripe_events (id,created_at) VALUES (?1,?2) ON CONFLICT DO NOTHING').bind(event.id,now())];
-   if(event.type.startsWith('customer.subscription.'))updates.push(db.prepare('UPDATE onboarding_submissions SET stripe_subscription=?1 WHERE id=?2').bind(obj.id,sub.id));
-   if(subscriptionId)updates.push(db.prepare('UPDATE onboarding_submissions SET stripe_subscription=?1 WHERE id=?2').bind(subscriptionId,sub.id));
-   if(status)updates.push(db.prepare('UPDATE onboarding_submissions SET payment_status=?1,payment_event_at=?2 WHERE id=?3 AND payment_event_at<=?2').bind(status,event.created,sub.id));
-   await db.batch(updates);
-   await recordEvent(env,{clientId:sub.client_id,subjectId:sub.id,kind:'stripe_'+event.type.replace(/\./g,'_'),at:event.created*1000,detail:status,key:'stripe:'+event.id});
-   await mail.enqueue(env,'payment-'+event.id,'paymentOwner',env.MAIL_TO,{actionUrl:origin+'/admin'});
-   if(['payment_failed','authentication_required'].includes(status)&&obj.hosted_invoice_url?.startsWith('https://invoice.stripe.com/'))await mail.enqueue(env,'payment-client-'+event.id,'paymentAction',sub.email,{actionUrl:obj.hosted_invoice_url});
-  }else await db.prepare('INSERT INTO onboarding_stripe_events (id,created_at) VALUES (?1,?2) ON CONFLICT DO NOTHING').bind(event.id,now()).run();
-  return json({ok:true});
+ async function webhook(request,env,_mail,origin){
+  if(!env.STRIPE_WEBHOOK_SECRET)fail('stripe_setup_required',503);const stripe=client(env,fetch),bytes=await boundedBytes(request,1024*1024);let event;try{event=await stripe.webhooks.constructEventAsync(new TextDecoder().decode(bytes),request.headers.get('Stripe-Signature')||'',env.STRIPE_WEBHOOK_SECRET,300,(await import('stripe')).default.createSubtleCryptoProvider());}catch{fail('invalid_stripe_signature',400);}if(event.livemode!==(stripeMode(env)==='live'))fail('stripe_environment_mismatch',400);
+  const db=env.ONBOARDING_DB,mode=stripeMode(env),prior=await db.prepare('SELECT * FROM billing_webhooks WHERE id=?1 AND mode=?2').bind(event.id,mode).first();if(prior?.processed_at)return json({ok:true});await db.prepare('INSERT INTO billing_webhooks (id,mode,event_type,object_id,received_at) VALUES (?1,?2,?3,?4,?5) ON CONFLICT DO NOTHING').bind(event.id,mode,event.type,event.data.object.id||null,now()).run();const acquired=await db.prepare('UPDATE billing_webhooks SET lease_until=?1,attempts=attempts+1 WHERE id=?2 AND mode=?3 AND processed_at IS NULL AND lease_until<=?4 RETURNING id').bind(now()+120000,event.id,mode,now()).first();if(!acquired)fail('webhook_processing',409);
+  try{const object=event.data.object,customer=stripeId(object.customer);let account=customer?await db.prepare('SELECT * FROM billing_accounts WHERE customer_id=?1 AND mode=?2').bind(customer,mode).first():null;if(!account&&object.metadata?.coaching_client)account=await accountFor(env,object.metadata.coaching_client);if(!account&&object.charge){const charge=await stripe.charges.retrieve(stripeId(object.charge));account=await db.prepare('SELECT * FROM billing_accounts WHERE customer_id=?1 AND mode=?2').bind(stripeId(charge.customer),mode).first();}
+   if(account){await withBillingLock(env,account.client_id,now,async lease=>{const guardedStripe=fencedStripe(stripe,lease);const row=await db.prepare('SELECT * FROM onboarding_submissions WHERE id=?1').bind(account.contract_id).first();if(event.type==='checkout.session.completed'&&object.mode==='setup')await authorise(env,await guardedStripe.checkout.sessions.retrieve(object.id),row,guardedStripe);if(event.type==='setup_intent.succeeded'){const stored=await db.prepare('SELECT checkout_id FROM onboarding_checkout WHERE submission_id=?1').bind(row.id).first();if(stored?.checkout_id)await authorise(env,await guardedStripe.checkout.sessions.retrieve(stored.checkout_id),row,guardedStripe);}if(event.type==='checkout.session.expired'&&!account.schedule_id){await db.prepare("UPDATE billing_accounts SET status='checkout_abandoned' WHERE client_id=?1 AND mode=?2 AND schedule_id IS NULL").bind(account.client_id,mode).run();await db.prepare("UPDATE onboarding_submissions SET payment_status='checkout_abandoned' WHERE id=?1 AND stripe_schedule IS NULL").bind(row.id).run();}
+    if(['setup_intent.setup_failed','setup_intent.canceled'].includes(event.type)&&!account.schedule_id){const saved=await db.prepare('SELECT checkout_id FROM onboarding_checkout WHERE submission_id=?1').bind(row.id).first();if(saved?.checkout_id){const session=await guardedStripe.checkout.sessions.retrieve(saved.checkout_id);if(stripeId(session.setup_intent)===object.id){const status=event.type.endsWith('canceled')?'checkout_abandoned':'authorisation_failed';await db.prepare('UPDATE billing_accounts SET status=?1 WHERE client_id=?2 AND mode=?3 AND schedule_id IS NULL').bind(status,account.client_id,mode).run();await db.prepare('UPDATE onboarding_submissions SET payment_status=?1 WHERE id=?2 AND stripe_schedule IS NULL').bind(status,row.id).run();}}}
+    if(event.type.startsWith('charge.dispute.'))await storeSnapshot(env,'dispute',object,account.client_id,now());if(event.type.startsWith('refund.')||event.type==='charge.refund.updated')await storeSnapshot(env,'refund',object,account.client_id,now());await management.applyDue(env,account.client_id,{stripe:guardedStripe,lock:false,lease});await sync.reconcile(env,account.client_id,{stripe:guardedStripe,lock:false,lease});await recordEvent(env,{clientId:account.client_id,subjectId:account.contract_id,kind:'stripe_'+event.type.replace(/\./g,'_'),at:now(),detail:event.type,key:'stripe:'+event.id});if(['invoice.payment_failed','invoice.payment_action_required','charge.dispute.created','payout.failed','invoice.finalization_failed'].includes(event.type))await mail.enqueue(env,'stripe-alert-'+event.id,'paymentProblemOwner',env.MAIL_TO,{actionUrl:origin+'/admin'});});
+   }else if(event.type.startsWith('payout.')){await storeSnapshot(env,'payout',object,null,now());if(event.type==='payout.failed')await mail.enqueue(env,'stripe-alert-'+event.id,'paymentProblemOwner',env.MAIL_TO,{actionUrl:origin+'/admin'});}
+   await db.prepare('UPDATE billing_webhooks SET processed_at=?1,lease_until=0,error=NULL WHERE id=?2 AND mode=?3').bind(now(),event.id,mode).run();return json({ok:true});
+  }catch(error){await db.prepare('UPDATE billing_webhooks SET lease_until=0,error=?1 WHERE id=?2 AND mode=?3').bind(error.code||'processing_failed',event.id,mode).run();throw error;}
  }
- return {checkout,webhook};
+ async function admin(env,action,body,owner,origin,context){if(['preview','confirm','portal-link','portal-revoke','invoice','retry-operation'].includes(action))return management.admin(env,action,body,owner,origin);return reports.admin(env,action,body,owner,origin,context);}
+ async function cleanup(env){if(!env.ONBOARDING_DB||!env.STRIPE_SECRET_KEY)return;await management.periodic(env);await sync.periodic(env);}
+ return {checkout,webhook,admin,cleanup,sync,management,reports};
 }

@@ -81,7 +81,7 @@ const queued = () => okay({
 });
 
 function mockHandler(callback, clock = () => now) {
-  return createHandler({
+  return createHandler({turnstileVerify:async()=>true,
     now: clock,
     fetch: callback
   });
