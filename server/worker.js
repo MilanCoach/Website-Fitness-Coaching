@@ -587,7 +587,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     const url = new URL(request.url);
     if(url.pathname==='/api/security-config'&&request.method==='GET')return json(turnstileSettings(env,url.origin));
     if (url.pathname.startsWith("/assets/onboarding/templates/")) return new Response("Not found", {status:404});
-    if (['/admin','/admin/','/check-in','/check-in/','/billing','/billing/','/cancel','/cancel/','/terms','/terms/'].includes(url.pathname) || url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
+    if (['/client','/client/','/admin','/admin/','/check-in','/check-in/','/billing','/billing/','/cancel','/cancel/','/terms','/terms/'].includes(url.pathname) || url.pathname.startsWith('/onboarding') || url.pathname.startsWith('/api/onboarding')) return onboarding.route(request, env, context);
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
       return newsletterConfirmationPage(request.method);

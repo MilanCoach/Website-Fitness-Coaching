@@ -23,4 +23,6 @@ for (const name of await readdir(root)) {
   });
 }
 
+await cp(path.join(root,"node_modules/@simplewebauthn/browser/esm"),path.join(destination,"assets/vendor/simplewebauthn"),{recursive:true});
+await cp(path.join(root,"node_modules/@simplewebauthn/browser/LICENSE.md"),path.join(destination,"assets/vendor/simplewebauthn-LICENSE.md"));
 console.log("Built public files in dist/.");

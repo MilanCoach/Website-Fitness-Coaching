@@ -1,8 +1,9 @@
+import {syncPlans} from './mac-sync-plans.mjs';
 import {mkdir,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {syncEligible,localFile,writeDownload} from './mac-sync-files.mjs';
 import {openArchive} from './mac-sync-layout.mjs';
-export const MAC_SYNC_VERSION='2026-12-07-4';
+export const MAC_SYNC_VERSION='2026-12-07-5';
 export function syncRequest({origin,credential,fetcher=globalThis.fetch}){
  const base=new URL(origin);if(base.protocol!=='https:'||base.pathname!=='/'||base.username||base.password||base.search||base.hash)throw new Error('The website address must be HTTPS, without a path or private link.');if(typeof credential!=='string'||credential.length<24)throw new Error('The sync credential is missing. Run the Mac installer again.');
  return async(endpoint,params={},body)=>{const url=new URL('/api/onboarding/sync/'+endpoint,base);for(const [key,value]of Object.entries(params))url.searchParams.set(key,value);const response=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+credential,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(90000)});if(!response.ok){let code,reference;try{const problem=await response.json();code=problem.code;reference=problem.requestId;}catch{}const error=new Error(code==='sync_migration_required'?'The website database needs updating. Rerun the updated Mac installer for this configuration.':code==='sync_confirmation_unavailable'?'The files were downloaded, but the website could not record confirmation. Retry later or check the Worker logs.':response.status===401?'The sync credential does not match this website. Run the Mac installer for this configuration again.':response.status===404&&endpoint==='status'?'Deploy the website update before installing Mac sync.':'Sync '+endpoint+' failed (HTTP '+response.status+(code?', '+code:'')+').');if(/^[a-f0-9-]{36}$/.test(reference||''))error.message+=' Reference: '+reference;error.status=response.status;error.code=code;throw error;}return response;};
@@ -29,5 +30,6 @@ export async function syncSubmissions({destination,request,archiveSources=[],qua
   }
   report(manifest.kind+': '+verified.length+' file(s) verified'+(blocked?', '+blocked+' withheld':'')+(failed?', '+failed+' failed':'')+'.');
  }catch(error){result.failed++;result.errors.push({submission:submission.id,message:error.message});report((submission.kind||'submission')+': '+error.message);}}
+ if(status.plans)await syncPlans({request,layout,result,boundedDownload,quarantine,report});
  return result;
 }

@@ -3,6 +3,7 @@ import { ONBOARDING_TEMPLATE_IDS } from './onboarding-template-ids.js';
 
 const escape=value=>String(value??'').replace(/[&<>"'{}]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'}[c]));
 export const INTAKE_EMAILS={
+ planReady:{subject:'Your coaching plan is ready',heading:'Your updated plan',text:'Your updated coaching plan is available in your private dashboard. Sign in with your passkey to view it.',action:'Open your dashboard'},
  manualMessageReady:{subject:'A WhatsApp message is ready to send',heading:'Manual WhatsApp action',text:'A client invitation or document verification code needs to be sent through your WhatsApp Business app. Open your private dashboard to prepare the message. This email contains no verification code or health information.',action:'Open private dashboard'},
  billingRequestOwner:{subject:'A coaching pause has been requested',heading:'Pause request received',text:'A client has requested a coaching pause. Review the dates and any contractual fee adjustment in your private dashboard.',action:'Review request'},
  pauseConfirmed:{subject:'Your coaching pause is confirmed',heading:'Coaching pause confirmed',text:'Your agreed coaching pause runs from {{startDate}} to {{endDate}}. Support resumes afterwards if the contract continues. The contractual fee reduction is assigned to those paid periods; your usual monthly billing dates stay unchanged. Stripe reduces unpaid or future invoices and refunds any resulting paid overpayment.'},

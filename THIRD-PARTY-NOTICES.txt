@@ -477,3 +477,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Nutrition catalogue: Anses. 2025. Ciqual French food composition table.
+French release: https://doi.org/10.57745/RDMHWY
+English release: https://doi.org/10.5281/zenodo.17550133
+Etalab Open Licence 2.0 / Creative Commons Attribution 4.0 International.
+The packaged catalogue is a subset of source columns with both official languages.
+Energy uses EU Regulation 1169/2011; protein uses N x 6.25, per 100 g edible portion.
+Missing/trace values stay unknown; < quantification limits retain their bounds.
+Source French xlsx MD5: 0d9758ce23f3f13dd63a005bc1bb4f2c
+Source English xlsx MD5: a953e8c473d8cee24a32f89a48fbd54d
+
+SimpleWebAuthn (@simplewebauthn/server and @simplewebauthn/browser)
+Copyright (c) Matthew Miller. MIT licence. See installed package LICENSE.md;
+the browser licence is included in the public build under assets/vendor.

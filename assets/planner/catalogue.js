@@ -1,0 +1,4 @@
+let catalogue;
+export const fold=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+export async function loadCatalogue(){catalogue??=fetch('/assets/planner/ciqual-2025.json',{cache:'force-cache'}).then(response=>{if(!response.ok)throw new Error('The food catalogue could not be loaded.');return response.json();});return catalogue;}
+export function searchFoods(foods,query,language='en',limit=35){const words=fold(query).trim().split(/\s+/).filter(Boolean);if(!words.length)return foods.filter(food=>food.id.startsWith('custom:')).slice(0,limit);return foods.map(food=>({food,name:fold(food.names?.[language]||food.name),all:fold([food.name,...Object.values(food.names||{})].join(' '))})).filter(row=>words.every(word=>row.all.includes(word))).sort((a,b)=>Number(b.name.startsWith(words[0]))-Number(a.name.startsWith(words[0]))||a.name.length-b.name.length).slice(0,limit).map(row=>row.food);}

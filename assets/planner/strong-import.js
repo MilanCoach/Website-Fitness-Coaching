@@ -1,0 +1,27 @@
+const LB=0.45359237;
+const fold=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const aliases={date:['Date','Datum','Date de début'],workout:['Workout Name','Workout-Name','Workout','Nom de la séance'],duration:['Duration','Dauer','Durée'],exercise:['Exercise Name','Name der Übung','Exercise','Exercice'],set:['Set Order','Reihenfolge festlegen','Set','Set Number','Satz'],weight:['Weight','Gewicht','Weight (kg)','Weight (lbs)','Weight (lb)'],reps:['Reps','Wiederh.','Repetitions','Répétitions'],distance:['Distance','Entfernung','Distance (m)'],seconds:['Seconds','Sekunden','Duration (sec)'],rpe:['RPE'],unit:['Weight Unit','Gewichtseinheit','Unit']};
+export function parseDelimited(input){
+ const text=String(input??'').replace(/^\uFEFF/,'');if(text.length>8*1024*1024)throw new Error('Use an export smaller than 8 MB.');
+ const head=text.split(/\r?\n/,1)[0],delimiter=['\t',';',','].sort((a,b)=>head.split(b).length-head.split(a).length)[0],rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(!cell||quoted)quoted=!quoted;else cell+=ch;}else if(ch===delimiter&&!quoted){row.push(cell);cell='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}else cell+=ch;}
+ if(quoted)throw new Error('The CSV contains an unclosed quoted field.');row.push(cell);if(row.some(v=>v.trim()))rows.push(row);if(rows.length>50001)throw new Error('Use at most 50,000 sets per import.');return rows;
+}
+export function strongColumns(header){const columns={};for(const [key,names]of Object.entries(aliases))columns[key]=header.findIndex(value=>names.map(fold).includes(fold(value)));return columns;}
+const number=(value,label,{integer=false}={})=>{if(value===''||value===undefined)return null;const n=Number(String(value).replace(',','.'));if(!Number.isFinite(n)||n<0||integer&&n%1||n>1e8)throw new Error('Invalid '+label+'.');return n;};
+export function strongImport(input,{weightUnit,distanceUnit='m',start,end,existing=[]}={}){
+ const rows=parseDelimited(input),header=rows.shift()||[],columns=strongColumns(header);if(['date','exercise','set','weight','reps'].some(key=>columns[key]<0))throw new Error('Paste a Strong CSV or tab-separated export including date, exercise, set, weight and reps. Use a plain text attachment for unstructured notes.');
+ const declared=/\(kg\)/i.test(header[columns.weight])?'kg':/\(lbs?\)/i.test(header[columns.weight])?'lb':null;
+ if(!declared&&columns.unit<0&&!['kg','lb'].includes(weightUnit))throw new Error('Select whether the source export uses kg or lb.');
+ if(!['m','km','mi'].includes(distanceUnit))throw new Error('Select the source distance unit.');
+ const known=new Map(existing.map(set=>[set.identity,set])),seen=new Map(),occurrences=new Map(),sets=[],errors=[],conflicts=[];let duplicates=0,outsidePeriod=0,previousBlock=null,previousOrder=null,blockOccurrence=0;
+ for(const [index,row]of rows.entries())try{
+  const get=key=>columns[key]<0?'':String(row[columns[key]]??'').trim(),stamp=get('date').replace('T',' ').replace(/Z$/,''),match=stamp.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?$/);if(!match||new Date(match[1]+'T12:00:00Z').toISOString().slice(0,10)!==match[1])throw new Error('Use ISO dates (YYYY-MM-DD) in this export.');if(start&&match[1]<start||end&&match[1]>end){outsidePeriod++;continue;}
+  const unit=(get('unit')||declared||weightUnit)?.toLowerCase().replace('lbs','lb');if(!['kg','lb'].includes(unit))throw new Error('The weight unit must be kg or lb.');const weight=number(get('weight'),'weight'),distance=number(get('distance'),'distance');
+  const set={date:match[1],timestamp:stamp,workout:get('workout')||'Workout',exercise:get('exercise'),set:get('set'),weightKg:weight===null?null:weight*(unit==='lb'?LB:1),reps:number(get('reps'),'repetitions'),distanceM:distance===null?null:distance*({m:1,km:1000,mi:1609.344}[distanceUnit]),seconds:number(get('seconds'),'seconds'),rpe:number(get('rpe'),'RPE'),sourceWeightUnit:unit};
+  if(!set.exercise||!set.set||set.rpe>10)throw new Error('Exercise, set order and an RPE between 0 and 10 are required.');
+  const block=JSON.stringify([set.timestamp,fold(set.workout),fold(set.exercise)]),order=Number(set.set);if(block!==previousBlock||(Number.isFinite(order)&&Number.isFinite(previousOrder)&&order<previousOrder)){blockOccurrence=(occurrences.get(block)||0)+1;occurrences.set(block,blockOccurrence);}set.exerciseOccurrence=blockOccurrence;previousBlock=block;previousOrder=Number.isFinite(order)?order:null;set.identity=JSON.stringify([set.timestamp,fold(set.workout),fold(set.exercise),blockOccurrence,set.set]);set.fingerprint=JSON.stringify([set.identity,...['weightKg','reps','distanceM','seconds','rpe'].map(key=>set[key]===null?null:Math.round(set[key]*1e6)/1e6)]);
+  const prior=seen.get(set.identity)||known.get(set.identity);if(prior){if(prior.fingerprint===set.fingerprint)duplicates++;else conflicts.push({row:index+2,identity:set.identity,message:'A different value already exists for this exercise/set. Keep the existing set or import the correction explicitly.'});continue;}seen.set(set.identity,set);sets.push(set);
+ }catch(error){errors.push({row:index+2,message:error.message});}
+ return {sets,duplicates,outsidePeriod,conflicts,errors,totalRows:rows.length,weightUnit:declared||weightUnit};
+}

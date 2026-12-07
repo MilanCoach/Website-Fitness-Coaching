@@ -1,0 +1,63 @@
+import {generateRegistrationOptions,verifyRegistrationResponse,generateAuthenticationOptions,verifyAuthenticationResponse} from '@simplewebauthn/server';
+import {hash,random,json,fail,clean} from './onboarding-core.js';
+import {uid} from '../assets/planner/model.js';
+const SESSION_AGE=7*86400000,IDLE=12*3600000;
+export const clientCookie=request=>request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith('mg_client='))?.slice(10)||'';
+const cookie=(token,url,age=SESSION_AGE/1000)=>'mg_client='+token+'; Path=/api/onboarding/client; HttpOnly; SameSite=Strict; Max-Age='+age+(new URL(url).protocol==='https:'?'; Secure':'');
+const b64=bytes=>btoa(String.fromCharCode(...bytes));
+const bytes=value=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
+export function createPlannerAuth({now=()=>Date.now(),webauthn={generateRegistrationOptions,verifyRegistrationResponse,generateAuthenticationOptions,verifyAuthenticationResponse}}={}){
+ const db=env=>env.ONBOARDING_DB;
+ const relyingParty=(env,origin)=>{const configured=new URL(env.CLIENT_PORTAL_ORIGIN||env.ONBOARDING_ORIGIN||origin);if(configured.origin!==origin)fail('portal_origin_mismatch',403);if(configured.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(configured.hostname))fail('portal_https_required',503);return {rpID:configured.hostname,origin:configured.origin};};
+ async function active(env,id){const c=await db(env).prepare("SELECT c.id,c.name,c.email FROM coaching_clients c JOIN planner_profiles p ON p.client_id=c.id WHERE c.id=?1 AND p.enabled=1 AND c.status<>'left'").bind(id).first();if(!c)fail('client_sign_in_required',401);return c;}
+ async function issueEnrolment(env,id,actor,origin,{recovery=false,identityVerified=false}={}){
+  if(!identityVerified)fail('verify_client_identity_first');await active(env,id);relyingParty(env,origin);
+  const count=await db(env).prepare('SELECT COUNT(*) AS n FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).first();if(count.n&&!recovery)fail('client_already_has_passkey',409);
+  const token=random(),invitationId=uid();await db(env).batch([db(env).prepare('UPDATE planner_enrolments SET revoked_at=?1 WHERE client_id=?2 AND used_at IS NULL AND revoked_at IS NULL').bind(now(),id),db(env).prepare('INSERT INTO planner_enrolments (id,client_id,token_hash,created_at,expires_at,created_by,recovery) VALUES (?1,?2,?3,?4,?5,?6,?7)').bind(invitationId,id,await hash(token),now(),now()+30*60000,actor,recovery?1:0)]);
+  return {id:invitationId,url:origin+'/client#setup='+token,expiresAt:now()+30*60000,recovery};
+ }
+ async function enrolment(env,token){const row=typeof token==='string'&&token.length===64?await db(env).prepare('SELECT * FROM planner_enrolments WHERE token_hash=?1 AND used_at IS NULL AND revoked_at IS NULL AND expires_at>?2').bind(await hash(token),now()).first():null;if(!row)fail('setup_invitation_unavailable',410);await active(env,row.client_id);return row;}
+ async function challenge(env,{clientId=null,kind,enrolmentId=null,options}){const id=random();await db(env).prepare('INSERT INTO planner_auth_challenges (id,client_id,challenge,kind,enrolment_id,created_at,expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7)').bind(id,clientId,options.challenge,kind,enrolmentId,now(),now()+300000).run();return {challengeId:id,options};}
+ async function registrationOptions(env,input,origin,sessionClient=null){
+  const rp=relyingParty(env,origin),invitation=input.setupToken?await enrolment(env,input.setupToken):null;
+  if(!invitation&&!sessionClient)fail('client_sign_in_required',401);const id=invitation?.client_id||sessionClient.client_id;
+  if(sessionClient&&!invitation&&sessionClient.sessionCreatedAt<now()-5*60000)fail('sign_in_again_to_add_passkey',401);
+  const c=await active(env,id),keys=(await db(env).prepare('SELECT id,transports FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).all()).results||[];
+  const options=await webauthn.generateRegistrationOptions({rpName:'Milan Grubor Coaching',rpID:rp.rpID,userID:new TextEncoder().encode(id),userName:c.email,userDisplayName:c.name,attestationType:'none',supportedAlgorithmIDs:[-7,-257],authenticatorSelection:{residentKey:'required',userVerification:'required'},excludeCredentials:keys.map(key=>({id:key.id,transports:JSON.parse(key.transports)})),timeout:120000});
+  return challenge(env,{clientId:id,kind:'registration',enrolmentId:invitation?.id||null,options});
+ }
+ async function getChallenge(env,id,kind){const row=typeof id==='string'&&id.length===64?await db(env).prepare('SELECT * FROM planner_auth_challenges WHERE id=?1 AND kind=?2 AND used_at IS NULL AND expires_at>?3').bind(id,kind,now()).first():null;if(!row)fail('passkey_challenge_expired',401);return row;}
+ async function sessionResponse(request,env,{clientId,challengeId,credentialId,enrolmentId=null,statements=[]}){
+  const token=random(),digest=await hash(token),stamp=now();
+  const result=await db(env).batch([
+   db(env).prepare('UPDATE planner_auth_challenges SET used_at=?1,consumed_by=?2 WHERE id=?3 AND used_at IS NULL AND expires_at>?1 AND (?4 IS NULL OR EXISTS(SELECT 1 FROM planner_enrolments WHERE id=?4 AND used_at IS NULL AND revoked_at IS NULL AND expires_at>?1)) RETURNING id').bind(stamp,digest,challengeId,enrolmentId),
+   ...statements.map(make=>make(digest)),
+   db(env).prepare('INSERT INTO planner_sessions (token_hash,client_id,created_at,expires_at,last_activity_at) SELECT ?1,?2,?3,?4,?3 WHERE EXISTS(SELECT 1 FROM planner_auth_challenges WHERE id=?5 AND consumed_by=?1) AND EXISTS(SELECT 1 FROM planner_passkeys WHERE id=?6 AND client_id=?2 AND revoked_at IS NULL) RETURNING token_hash').bind(digest,clientId,stamp,stamp+SESSION_AGE,challengeId,credentialId)
+  ]);
+  if(!result[0].results?.length||!result.at(-1).results?.length)fail('passkey_challenge_expired',401);const response=json({ok:true});response.headers.set('Set-Cookie',cookie(token,request.url));return response;
+ }
+ async function registrationVerify(request,env,input,origin,sessionClient=null){
+  const rp=relyingParty(env,origin),c=await getChallenge(env,input.challengeId,'registration');let invitation;
+  if(c.enrolment_id){invitation=await enrolment(env,input.setupToken);if(invitation.id!==c.enrolment_id)fail('setup_invitation_unavailable',410);}else if(!sessionClient||sessionClient.client_id!==c.client_id||sessionClient.sessionCreatedAt<now()-5*60000)fail('client_sign_in_required',401);
+  let result;try{result=await webauthn.verifyRegistrationResponse({response:input.response,expectedChallenge:c.challenge,expectedOrigin:rp.origin,expectedRPID:rp.rpID,requireUserVerification:true,supportedAlgorithmIDs:[-7,-257]});}catch{fail('passkey_verification_failed',401);}if(!result.verified||!result.registrationInfo)fail('passkey_verification_failed',401);
+  const info=result.registrationInfo,key=info.credential,label=clean(input.label||'Passkey',100),statements=[];
+  // Every mutation is gated by this ceremony's unique consumed_by value.
+  const gate='EXISTS(SELECT 1 FROM planner_auth_challenges WHERE id=?1 AND consumed_by=?2)';
+  if(invitation){
+   statements.push(digest=>db(env).prepare('UPDATE planner_enrolments SET used_at=?3,consumed_by=?2 WHERE id=?4 AND used_at IS NULL AND '+gate).bind(c.id,digest,now(),invitation.id));
+   if(invitation.recovery){statements.push(digest=>db(env).prepare('UPDATE planner_passkeys SET revoked_at=?3 WHERE client_id=?4 AND revoked_at IS NULL AND '+gate).bind(c.id,digest,now(),c.client_id));statements.push(digest=>db(env).prepare('UPDATE planner_sessions SET revoked_at=?3 WHERE client_id=?4 AND '+gate).bind(c.id,digest,now(),c.client_id));}
+  }
+  statements.push(digest=>db(env).prepare('INSERT INTO planner_passkeys (id,client_id,public_key,counter,transports,device_type,backed_up,label,created_at) SELECT ?3,?4,?5,?6,?7,?8,?9,?10,?11 WHERE '+gate).bind(c.id,digest,key.id,c.client_id,b64(key.publicKey),key.counter,JSON.stringify(key.transports||[]),info.credentialDeviceType,info.credentialBackedUp?1:0,label,now()));
+  return sessionResponse(request,env,{clientId:c.client_id,challengeId:c.id,credentialId:key.id,enrolmentId:invitation?.id||null,statements});
+ }
+ async function authenticationOptions(env,origin){const rp=relyingParty(env,origin),options=await webauthn.generateAuthenticationOptions({rpID:rp.rpID,userVerification:'required',allowCredentials:[],timeout:120000});return challenge(env,{kind:'authentication',options});}
+ async function authenticationVerify(request,env,input,origin){
+  const rp=relyingParty(env,origin),c=await getChallenge(env,input.challengeId,'authentication'),key=await db(env).prepare('SELECT * FROM planner_passkeys WHERE id=?1 AND revoked_at IS NULL').bind(String(input.response?.id||'').slice(0,2000)).first();if(!key)fail('passkey_verification_failed',401);await active(env,key.client_id);
+  let result;try{result=await webauthn.verifyAuthenticationResponse({response:input.response,expectedChallenge:c.challenge,expectedOrigin:rp.origin,expectedRPID:rp.rpID,requireUserVerification:true,credential:{id:key.id,publicKey:bytes(key.public_key),counter:key.counter,transports:JSON.parse(key.transports)}});}catch{fail('passkey_verification_failed',401);}if(!result.verified)fail('passkey_verification_failed',401);
+  return sessionResponse(request,env,{clientId:key.client_id,challengeId:c.id,credentialId:key.id,statements:[digest=>db(env).prepare('UPDATE planner_passkeys SET counter=?3,last_used_at=?4 WHERE id=?5 AND counter=?6 AND EXISTS(SELECT 1 FROM planner_auth_challenges WHERE id=?1 AND consumed_by=?2)').bind(c.id,digest,result.authenticationInfo.newCounter,now(),key.id,key.counter)]});
+ }
+ async function identity(request,env){const token=clientCookie(request);if(!token)fail('client_sign_in_required',401);const row=await db(env).prepare("SELECT s.client_id,s.created_at AS sessionCreatedAt,c.name,c.email,c.language,p.preferences,p.guides,p.revision FROM planner_sessions s JOIN coaching_clients c ON c.id=s.client_id JOIN planner_profiles p ON p.client_id=c.id WHERE s.token_hash=?1 AND s.revoked_at IS NULL AND s.expires_at>?2 AND s.last_activity_at>?3 AND p.enabled=1 AND c.status<>'left'").bind(await hash(token),now(),now()-IDLE).first();if(!row)fail('client_sign_in_required',401);await db(env).prepare('UPDATE planner_sessions SET last_activity_at=?1 WHERE token_hash=?2').bind(now(),await hash(token)).run();return {...row,preferences:JSON.parse(row.preferences),guides:JSON.parse(row.guides)};}
+ async function logout(request,env){const token=clientCookie(request);if(token)await db(env).prepare('DELETE FROM planner_sessions WHERE token_hash=?1').bind(await hash(token)).run();const response=json({ok:true});response.headers.set('Set-Cookie',cookie('',request.url,0));return response;}
+ async function cleanup(env){await db(env).batch([db(env).prepare('DELETE FROM planner_auth_challenges WHERE expires_at<?1').bind(now()-86400000),db(env).prepare('DELETE FROM planner_enrolments WHERE expires_at<?1').bind(now()-30*86400000),db(env).prepare('DELETE FROM planner_sessions WHERE expires_at<?1 OR revoked_at IS NOT NULL').bind(now())]);}
+ return {issueEnrolment,registrationOptions,registrationVerify,authenticationOptions,authenticationVerify,identity,logout,cleanup};
+}

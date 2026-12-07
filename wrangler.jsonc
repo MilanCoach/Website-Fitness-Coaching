@@ -25,6 +25,8 @@
       "/legal-notice",
       "/legal-notice/",
       "/legal-notice.html",
+      "/client",
+      "/client/",
       "/admin",
       "/admin/",
       "/assets/onboarding/templates/*",

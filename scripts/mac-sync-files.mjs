@@ -6,6 +6,7 @@ export const safe=value=>String(value||'').normalize('NFC').replace(/[\\/<>:"|?*
 export function syncEligible(file){
  if(!file||file.syncEligible===false||typeof file.id!=='string'||typeof file.name!=='string'||!/^[a-f0-9]{64}$/.test(file.sha256||'')||!Number.isSafeInteger(file.size)||file.size<=0)return false;
  if(file.id.startsWith('attachment-'))return file.sanitized===true&&file.sanitizerVersion==='client-files-1'&&({ 'image/jpeg':/\.jpe?g$/i,'text/plain':/\.txt$/i,'text/csv':/\.csv$/i }[file.mime]?.test(file.name)===true)&&file.size<=10*1024*1024;
+ if(file.id==='spreadsheet')return file.generatedBy==='coaching-planner-v1'&&file.mime==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'&&/\.xlsx$/i.test(file.name)&&file.size<=10*1024*1024;
  if(file.id==='record')return /\.json$/i.test(file.name)&&file.size<=80*1024*1024;
  return ['document','contract-final','mandate-unsigned'].includes(file.id)&&/\.pdf$/i.test(file.name)&&(!file.mime||file.mime==='application/pdf')&&file.size<=80*1024*1024;
 }
@@ -23,6 +24,7 @@ export async function localFile(directory,file,{filename}={}){
 }
 export async function writeDownload(directory,file,bytes,{quarantine=()=>{},filename}={}){
  if(!syncEligible(file))throw new Error('An unvalidated attachment cannot be downloaded.');if(!file.sha256||bytes.length!==file.size||digest(bytes)!==file.sha256)throw new Error('A downloaded file failed its integrity check.');if(['document','contract-final','mandate-unsigned'].includes(file.id)&&new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw new Error('The document is not a valid PDF download.');if(file.id==='record'){try{JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('The acceptance record is not valid JSON.');}}
+ if(file.id==='spreadsheet'&&(bytes[0]!==0x50||bytes[1]!==0x4b||bytes[2]!==3||bytes[3]!==4))throw new Error('The generated spreadsheet is not a valid Excel file.');
  const target=await localFile(directory,file,{filename});if(target.exists)return {path:target.path,copied:false};const temporary=path.join(directory,'.download-'+randomUUID()+'.part');let handle;
  try{handle=await open(temporary,'wx',0o600);await handle.writeFile(bytes);await handle.sync();await handle.close();handle=null;if(file.id.startsWith('attachment-'))await quarantine(temporary);try{await link(temporary,target.path);}catch(error){if(error.code!=='EEXIST')throw error;const current=await localFile(directory,file,{filename});if(!current.exists)throw new Error('A local filename changed during download.');return {path:current.path,copied:false};}return {path:target.path,copied:true};}finally{await handle?.close();await unlink(temporary).catch(()=>{});}
 }

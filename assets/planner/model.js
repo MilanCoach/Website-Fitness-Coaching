@@ -1,0 +1,119 @@
+// Shared immutable snapshot model. Nutrition is always based on 100 g of edible food.
+export const MODEL_VERSION = 1;
+export const MASS_UNITS = Object.freeze({g:1,oz:28.349523125,lb:453.59237});
+export const VOLUME_STANDARD = Object.freeze({name:'metric nutrition measure',mL:1,cup:240,tbsp:15,tsp:5});
+export const NUTRIENTS = Object.freeze({
+ kcal:{label:'Calories',unit:'kcal'},protein:{label:'Protein',unit:'g'},carbs:{label:'Carbohydrates',unit:'g'},fat:{label:'Fat',unit:'g'},fibre:{label:'Fibre',unit:'g'},
+ calcium:{label:'Calcium',unit:'mg'},iron:{label:'Iron',unit:'mg'},magnesium:{label:'Magnesium',unit:'mg'},potassium:{label:'Potassium',unit:'mg'},vitaminD:{label:'Vitamin D',unit:'µg'},vitaminB12:{label:'Vitamin B12',unit:'µg'},
+ sodium:{label:'Sodium',unit:'mg'},salt:{label:'Salt',unit:'g'},sugars:{label:'Sugars',unit:'g'},saturatedFat:{label:'Saturated fat',unit:'g'},vitaminA:{label:'Vitamin A (retinol equivalents)',unit:'µg'},vitaminC:{label:'Vitamin C',unit:'mg'},vitaminE:{label:'Vitamin E',unit:'mg'},vitaminK:{label:'Vitamin K1',unit:'µg'},thiamin:{label:'Vitamin B1',unit:'mg'},riboflavin:{label:'Vitamin B2',unit:'mg'},niacin:{label:'Vitamin B3',unit:'mg'},vitaminB6:{label:'Vitamin B6',unit:'mg'},folate:{label:'Vitamin B9',unit:'µg'},zinc:{label:'Zinc',unit:'mg'},selenium:{label:'Selenium',unit:'µg'},iodine:{label:'Iodine',unit:'µg'},phosphorus:{label:'Phosphorus',unit:'mg'},copper:{label:'Copper',unit:'mg'},manganese:{label:'Manganese',unit:'mg'},chloride:{label:'Chloride',unit:'mg'},vitaminB5:{label:'Vitamin B5',unit:'mg'},vitaminK2:{label:'Vitamin K2',unit:'µg'},retinol:{label:'Retinol',unit:'µg'},betaCarotene:{label:'Beta-carotene',unit:'µg'},vitaminD2:{label:'Vitamin D2',unit:'µg'},vitaminD3:{label:'Vitamin D3',unit:'µg'}
+});
+export const DEFAULT_NUTRIENTS=['calcium','iron','magnesium','potassium','vitaminD','vitaminB12'];
+export const clone=value=>structuredClone(value);
+export const uid=()=>crypto.randomUUID();
+const text=(value,max=500)=>String(value??'').trim().slice(0,max);
+const problem=message=>{throw new Error(message);};
+export function quantity(value){
+ if(typeof value==='number')return Number.isFinite(value)&&value>=0?value:problem('Enter a non-negative quantity.');
+ let input=String(value??'').trim().toLowerCase().replace(',','.');
+ const words={half:'0.5',quarter:'0.25',one:'1',two:'2'};input=words[input]??input;
+ const vulgar={'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
+ input=input.replace(/([0-9])([½¼¾⅓⅔⅛⅜⅝⅞])/g,'$1 $2').replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g,match=>vulgar[match]);
+ if(/^\d+(?:\.\d+)?$/.test(input))return Number(input);
+ const fraction=input.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);if(fraction&&Number(fraction[3])>0)return Number(fraction[1]||0)+Number(fraction[2])/Number(fraction[3]);
+ return problem('Use a decimal or fraction, for example 0.5 or 1/2.');
+}
+export function availableUnits(food){
+ const conversions=food?.conversions||{},units=Object.keys(MASS_UNITS);
+ for(const unit of ['mL','cup','tbsp','tsp','piece','stalk'])if(Number.isFinite(conversions[unit])&&conversions[unit]>0&&( !['cup','tbsp','tsp'].includes(unit)||food.volumeStandard==='metric-240')||unit==='mL'&&Number.isFinite(conversions.gPerML)&&conversions.gPerML>0)units.push(unit);
+ if(conversions.gPerML>0&&food.volumeStandard==='metric-240')for(const unit of ['cup','tbsp','tsp'])if(!units.includes(unit))units.push(unit);
+ return units;
+}
+export function grams(ingredient){
+ const amount=quantity(ingredient.quantity),unit=ingredient.unit||'g',food=ingredient.food;
+ if(amount>100000)problem('Quantity is too large.');
+ if(MASS_UNITS[unit])return amount*MASS_UNITS[unit];
+ if(!availableUnits(food).includes(unit))problem('No verified gram conversion exists for '+unit+'.');
+ const c=food.conversions;return amount*(Number.isFinite(c[unit])?c[unit]:c.gPerML*VOLUME_STANDARD[unit]);
+}
+export function selectedIngredient(ingredient){
+ if(!ingredient.selectedSwap)return ingredient;
+ const swap=ingredient.swaps?.find(row=>row.id===ingredient.selectedSwap);if(!swap)problem('This alternative is not in the approved list.');
+ return {...swap,id:ingredient.id,swaps:ingredient.swaps,selectedSwap:ingredient.selectedSwap};
+}
+export function entries(meals){return (meals||[]).flatMap(meal=>(meal.ingredients||[]).map(ingredient=>({meal,ingredient:selectedIngredient(ingredient)})));}
+export function nutrition(meals){
+ const list=entries(meals),totals={};
+ for(const key of Object.keys(NUTRIENTS)){
+  let value=0,known=0,unknown=0,bounded=0,upperBound=0;
+  for(const {ingredient}of list){const mass=grams(ingredient);if(mass===0)continue;const datum=ingredient.food?.nutrients?.[key];if(typeof datum==='number'&&Number.isFinite(datum)&&datum>=0){value+=datum*mass/100;known++;}else if(datum?.qualifier==='lt'&&Number.isFinite(datum.value)&&datum.value>=0){upperBound+=datum.value*mass/100;bounded++;}else unknown++;}
+  totals[key]={value:known?value:list.length?null:0,known,unknown,bounded,upperBound,partial:unknown>0||bounded>0};
+ }
+ return totals;
+}
+export function nutrientText(total,digits=1){if(!total||total.value===null){if(total?.bounded&&!total.unknown)return '< '+Number(total.upperBound.toFixed(digits));return 'Unknown';}const value=Number(total.value.toFixed(digits));return (total.partial?'≥ ':'')+value+(total.partial?' · partial':'');}
+export function referencePercent(total,reference){return reference?.value>0&&text(reference.source)&&!total?.partial&&total?.value!==null?100*total.value/reference.value:null;}
+export function foodName(food,language='en'){return food?.names?.[language]||food?.names?.en||food?.name||'Food';}
+export function emptyPlan(kind='nutrition'){
+ return {schemaVersion:MODEL_VERSION,kind,title:kind==='nutrition'?'Nutrition plan':'Training plan',language:'en',mode:'meal-plan',targets:{kcal:null,protein:null,carbs:null,fat:null,fibre:null},displayNutrients:[...DEFAULT_NUTRIENTS],references:{},instructions:'',meals:[],supplements:'',routines:[],guides:{startHere:'',sleep:'',hydration:'',activity:'',supplements:'',trainingSetup:''}};
+}
+function validFood(food){
+ if(!food||typeof food!=='object'||!text(food.name||food.names?.en||food.names?.fr))problem('Each ingredient needs a named food.');
+ const result={id:text(food.id,120),name:text(food.name,500),names:{},state:text(food.state,100),source:text(food.source,150),sourceVersion:text(food.sourceVersion,100),category:food.category==='vegetable'?'vegetable':'other',nutrients:{},conversions:{},volumeStandard:food.volumeStandard==='metric-240'?'metric-240':undefined};
+ for(const language of ['en','de','fr','sr'])if(food.names?.[language])result.names[language]=text(food.names[language],500);
+ for(const key of Object.keys(NUTRIENTS)){const value=food.nutrients?.[key];result.nutrients[key]=typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9?value:value?.qualifier==='lt'&&Number.isFinite(value.value)&&value.value>=0?{qualifier:'lt',value:value.value}:null;}
+ for(const [key,value]of Object.entries(food.conversions||{}))if(['mL','cup','tbsp','tsp','piece','stalk','gPerML'].includes(key)&&Number.isFinite(Number(value))&&Number(value)>0&&Number(value)<1e6)result.conversions[key]=Number(value);
+ return result;
+}
+export function normaliseIngredient(value,{swaps=true}={}){
+ const ingredient={id:text(value.id,100)||uid(),food:validFood(value.food),quantity:quantity(value.quantity),unit:text(value.unit||'g',10)};
+ grams(ingredient);
+ if(swaps){if((value.swaps||[]).length>20)problem('Use at most 20 alternatives per ingredient.');ingredient.swaps=(value.swaps||[]).map(row=>normaliseIngredient(row,{swaps:false}));if(value.selectedSwap){if(!ingredient.swaps.some(row=>row.id===value.selectedSwap))problem('Unknown approved alternative.');ingredient.selectedSwap=value.selectedSwap;}}
+ return ingredient;
+}
+export function normaliseMeal(value){
+ if(!value||!text(value.name,200))problem('Each meal needs a dish name.');if(!Array.isArray(value.ingredients)||value.ingredients.length>100)problem('A meal supports up to 100 ingredients.');
+ const meal={id:text(value.id,100)||uid(),name:text(value.name,200),label:text(value.label,100),timing:text(value.timing,200),instructions:text(value.instructions,12000),ingredients:value.ingredients.map(row=>normaliseIngredient(row)),servings:value.servings==null?1:quantity(value.servings)};
+ if(meal.servings<=0||meal.servings>10000)problem('Recipe servings must be greater than zero.');
+ return meal;
+}
+const safeLink=(value,{strong=false}={})=>{if(!value)return '';let url;try{url=new URL(value);}catch{problem('Enter a valid HTTPS link.');}if(url.protocol!=='https:'||url.username||url.password||strong&&!['link.strong.app','strong.app','www.strong.app'].includes(url.hostname))problem(strong?'Use a Strong routine HTTPS link.':'Use an HTTPS demonstration link.');return url.href;};
+export function normalisePlan(value){
+ if(!value||!['nutrition','training'].includes(value.kind))problem('Select a nutrition or training plan.');
+ const plan=emptyPlan(value.kind);plan.title=text(value.title,200)||plan.title;plan.language=['en','de','fr','sr'].includes(value.language)?value.language:'en';
+ plan.instructions=text(value.instructions,40000);
+ for(const key of Object.keys(plan.guides))plan.guides[key]=text(value.guides?.[key],20000);
+ if(value.kind==='nutrition'){
+  if(!['meal-plan','targets'].includes(value.mode))problem('Select meal-plan or targets mode.');plan.mode=value.mode;
+  for(const key of Object.keys(plan.targets)){const n=value.targets?.[key];plan.targets[key]=n===null||n===''||n===undefined?null:quantity(n);if(plan.targets[key]>100000)problem('Target is too large.');}
+  plan.displayNutrients=(value.displayNutrients||DEFAULT_NUTRIENTS).filter((key,index,all)=>NUTRIENTS[key]&&!['kcal','protein','carbs','fat','fibre'].includes(key)&&all.indexOf(key)===index).slice(0,12);
+  for(const [key,ref]of Object.entries(value.references||{}))if(NUTRIENTS[key]&&ref?.value>0&&text(ref.source))plan.references[key]={value:quantity(ref.value),source:text(ref.source,500)};
+  if(!Array.isArray(value.meals)||value.meals.length>30)problem('Use at most 30 meals per plan.');plan.meals=value.meals.map(normaliseMeal);plan.supplements=text(value.supplements,12000);
+ }else{
+  if(!Array.isArray(value.routines)||value.routines.length>30)problem('Use at most 30 routines.');
+  plan.routines=value.routines.map(routine=>{
+   if((routine.exercises||[]).length>60)problem('Use at most 60 exercises in a routine.');
+   return {id:text(routine.id,100)||uid(),name:text(routine.name,200)||'Training day',strongUrl:safeLink(routine.strongUrl,{strong:true}),instructions:text(routine.instructions,12000),exercises:(routine.exercises||[]).map(exercise=>({id:text(exercise.id,100)||uid(),name:text(exercise.name,200)||problem('Use an English exercise name.'),sets:text(exercise.sets,50),reps:text(exercise.reps,100),effort:text(exercise.effort,200),rest:text(exercise.rest,100),demoUrl:safeLink(exercise.demoUrl),instructions:Object.fromEntries(['en','de','fr','sr'].map(language=>[language,text(exercise.instructions?.[language],12000)]))}))};
+  });
+ }
+ if(JSON.stringify(plan).length>400000)problem('This plan is too large.');return plan;
+}
+export function makeDiary(planVersion,date,personal=null){
+ return {date,planId:planVersion?.id||null,targets:clone(planVersion?.plan.targets||{}),mode:planVersion?.plan.mode||'targets',meals:clone(personal?.meals||planVersion?.plan.meals||[]).map(meal=>({...meal,logged:false,changeKind:personal?'client':'original'})),complete:false,revision:0};
+}
+export function diaryTotals(day){return nutrition((day.meals||[]).filter(meal=>meal.logged));}
+export function dayStatus(day){return day?.complete?'complete':day?.meals?.some(meal=>meal.logged)?'partial':'unlogged';}
+export function portionMeal(recipe,servings){const result=clone(recipe),factor=quantity(servings)/(recipe.servings||1);if(factor<=0)problem('Enter a positive portion.');for(const ingredient of result.ingredients){ingredient.quantity=quantity(ingredient.quantity)*factor;for(const alternative of ingredient.swaps||[])alternative.quantity=quantity(alternative.quantity)*factor;}result.servings=quantity(servings);result.id=uid();return result;}
+export function shoppingList(days){
+ const items=new Map();
+ for(const day of days)for(const {ingredient}of entries(day.meals)){const food=ingredient.food,key=[food.id||foodName(food),food.sourceVersion||'',food.state||''].join('|');const existing=items.get(key)||{key,food:clone(food),grams:0,owned:false};existing.grams+=grams(ingredient);items.set(key,existing);}
+ return [...items.values()].sort((a,b)=>foodName(a.food).localeCompare(foodName(b.food)));
+}
+export function dateRange(start,end,max=62){const valid=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value;if(!valid(start)||!valid(end)||end<start)problem('Select a valid date range.');const result=[];for(let date=start;date<=end;){result.push(date);if(result.length>max)problem('Select at most '+max+' days.');date=new Date(Date.parse(date+'T12:00:00Z')+86400000).toISOString().slice(0,10);}return result;}
+export const metricQuantity=(ingredient)=>Number(grams(selectedIngredient(ingredient)).toFixed(2))+' g';
+export const csvCell=value=>{let text=String(value??'');if(/^[\s]*[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';};
+export function planChanges(base,personal){
+ const clean=plan=>{const value=clone(plan);for(const meal of value.meals||[])for(const ingredient of meal.ingredients||[])delete ingredient.selectedSwap;return value;};
+ const clientChanges=JSON.stringify(clean(base))!==JSON.stringify(clean(personal)),approvedSwaps=[];
+ for(const meal of personal.meals||[])for(const ingredient of meal.ingredients||[]){const original=base.meals?.find(m=>m.id===meal.id)?.ingredients.find(i=>i.id===ingredient.id);if(!original||!ingredient.selectedSwap)continue;const a=clone(original),b=clone(ingredient);delete a.selectedSwap;delete b.selectedSwap;if(JSON.stringify(a)===JSON.stringify(b)&&original.swaps?.some(s=>s.id===ingredient.selectedSwap))approvedSwaps.push(ingredient.id);}
+ return {clientChanges,approvedSwaps};
+}

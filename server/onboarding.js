@@ -1,3 +1,4 @@
+import {createCoachingPlanner} from './coaching-planner.js';
 import {syncStatus,confirmSync} from './coaching-sync.js';
 import {createBankPayments} from './coaching-bank-payments.js';
 import {whatsappMode} from './whatsapp-mode.js';
@@ -34,13 +35,15 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  const mail=createIntakeMail({now,fetch}),payments=createIntakePayments({now,fetch,mail,...(stripeFactory?{client:stripeFactory}:{})});
  const getJSON=async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();};
  const putJSON=(env,key,value)=>env.ONBOARDING_FILES.put(key,JSON.stringify(value),{httpMetadata:{contentType:'application/json'}});
+ const planner=createCoachingPlanner({now,mail});
  const proofs=submissionProofs({now,fetch,verify:turnstileVerify}),uploader=createUploadPipeline({now,proofs,sanitize});
  const bankPayments=createBankPayments({now,mail,getJSON}),downloads=createDownloads({now,fetch,getJSON}),cancellations=createCancellations({now,mail,payments}),billingRequests=createBillingRequests({now,mail,payments});
  const replacements=createReplacements({now,getJSON,contractRecord,issue});
  const checkins=createCheckins({now,fetch,issue,contractRecord,getJSON,mail});
  async function active(env,token,kind){
   if(!tokenOK(token))fail('invitation_unavailable',410);
-  const invite=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_invites WHERE token_hash=?1').bind(await hash(token)).first();
+  let invite=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_invites WHERE token_hash=?1').bind(await hash(token)).first();
+  if(!invite&&token.startsWith('c1e7c1e7c1e7c1e7'))invite=await env.ONBOARDING_DB.prepare('SELECT i.* FROM onboarding_invites i JOIN planner_checkin_access a ON a.invite_id=i.id WHERE a.token_hash=?1 AND a.expires_at>?2').bind(await hash(token),now()).first();
   if(!invite||invite.status!=='active'||invite.expires_at<=now()||(kind&&invite.kind!==kind))fail('invitation_unavailable',410);
   return invite;
  }
@@ -240,14 +243,14 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  }
  async function route(request,env,context){
   const url=new URL(request.url),path=url.pathname.replace(/\/$/,'');
-  if(path!=='/admin'&&path!=='/check-in'&&path!=='/billing'&&path!=='/cancel'&&path!=='/terms'&&!path.startsWith('/api/onboarding')&&!path.startsWith('/onboarding'))return null;
+  if(path!=='/client'&&path!=='/admin'&&path!=='/check-in'&&path!=='/billing'&&path!=='/cancel'&&path!=='/terms'&&!path.startsWith('/api/onboarding')&&!path.startsWith('/onboarding'))return null;
   try{
-   if(path==='/admin'||path==='/check-in'||path==='/billing'||path==='/cancel'||path==='/terms'||path.startsWith('/onboarding')){
+   if(path==='/client'||path==='/admin'||path==='/check-in'||path==='/billing'||path==='/cancel'||path==='/terms'||path.startsWith('/onboarding')){
     if(!['GET','HEAD'].includes(request.method))fail('invalid_request',405);
     if(path==='/onboarding/admin'||path==='/onboarding/preview')return Response.redirect(new URL('/admin',url.origin),302);
-    const allowed=['/terms','/cancel','/billing','/check-in','/onboarding/contract','/onboarding/questionnaire','/onboarding/guardian','/admin','/onboarding/download','/onboarding/payment','/onboarding/signed-out'];
+    const allowed=['/client','/terms','/cancel','/billing','/check-in','/onboarding/contract','/onboarding/questionnaire','/onboarding/guardian','/admin','/onboarding/download','/onboarding/payment','/onboarding/signed-out'];
     if(!allowed.includes(path))fail('not_found',404);
-    const source=await env.ASSETS.fetch(new Request(new URL('/onboarding.html',url.origin)));
+    const source=await env.ASSETS.fetch(new Request(new URL(path==='/client'?'/client.html':'/onboarding.html',url.origin)));
     return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers:pageHeaders});
    }
    services(env);
@@ -264,7 +267,8 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const isAdmin=path.startsWith('/api/onboarding/admin'),isSync=path.startsWith('/api/onboarding/sync');
    let owner;if(isAdmin||isSync)owner=await adminIdentity(request,env,{sync:isSync,now:now()});
    if(isSync&&request.method==='GET'){
-    if(path.endsWith('/status'))return json(await syncStatus(env));
+    if(path.endsWith('/status'))return json({...await syncStatus(env),plans:true});
+    if(['/plan-list','/plan-manifest','/plan-file'].some(ending=>path.endsWith(ending)))return await planner.store.sync(env,path.split('/').at(-1),Object.fromEntries(url.searchParams));
     const id=url.searchParams.get('submission');
     if(path.endsWith('/list'))return json({submissions:(await env.ONBOARDING_DB.prepare('SELECT id,client_id,kind,name,created_at,manifest_key,current,archive_requested_at,archived_at FROM onboarding_submissions WHERE current=1 OR (archive_requested_at IS NOT NULL AND superseded_at IS NULL) ORDER BY created_at,id').all()).results||[]});
     const row=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions WHERE id=?1').bind(id).first();if(!row)fail('not_found',404);
@@ -275,7 +279,10 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(request.method!=='POST')fail('invalid_request',405);
    const origin=request.headers.get('Origin');if(origin!==url.origin&&!((isAdmin||isSync)&&!origin&&request.headers.has('Authorization')))fail('invalid_origin',403);
    if(path==='/api/onboarding/upload')return await upload(request,env);
-   const body=await readJSON(request);
+   const body=await readJSON(request,path.endsWith('/workout-import')?9*1024*1024:512*1024);
+   if(path.startsWith('/api/onboarding/admin/plans/')){const response=await planner.admin(env,path.split('/').at(-1),body,owner,url.origin);if(response)return response;fail('not_found',404);}
+   if(path.startsWith('/api/onboarding/client/')){const response=await planner.client(request,env,path.split('/').at(-1),body,url.origin);if(response)return response;fail('not_found',404);}
+   if(path==='/api/onboarding/sync/plan-complete')return await planner.store.sync(env,'plan-complete',body);
    if(path.startsWith('/api/onboarding/admin/bank-payments/')){const response=await bankPayments.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}
    if(path.startsWith('/api/onboarding/admin/billing/')){const response=await payments.admin(env,path.split('/').at(-1),body,owner,url.origin,context);if(response)return response;}
    if(path==='/api/onboarding/portal')return json(await payments.management.portal(env,body.token,url.origin));
@@ -367,7 +374,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  async function cleanup(env){
   if(!env.ONBOARDING_DB||!env.ONBOARDING_FILES)return;
   await env.ONBOARDING_DB.prepare('DELETE FROM onboarding_admin_sessions WHERE expires_at<=?1').bind(now()).run();
-  await proofs.cleanup(env);await uploader.cleanup(env);
+  await planner.cleanup(env);await proofs.cleanup(env);await uploader.cleanup(env);
   await replacements.resume(env);
   await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET status='expired',draft_key=NULL WHERE status='active' AND expires_at<=?1").bind(now()).run();
   const stale=await env.ONBOARDING_DB.prepare('SELECT object_key FROM onboarding_uploads WHERE expires_at<=?1 LIMIT 100').bind(now()).all();
