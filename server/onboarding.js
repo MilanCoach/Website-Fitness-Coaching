@@ -1,3 +1,4 @@
+import {syncStatus,confirmSync} from './coaching-sync.js';
 import {createBankPayments} from './coaching-bank-payments.js';
 import {whatsappMode} from './whatsapp-mode.js';
 import {keyedToken} from './onboarding-downloads.js';
@@ -263,7 +264,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const isAdmin=path.startsWith('/api/onboarding/admin'),isSync=path.startsWith('/api/onboarding/sync');
    let owner;if(isAdmin||isSync)owner=await adminIdentity(request,env,{sync:isSync,now:now()});
    if(isSync&&request.method==='GET'){
-    if(path.endsWith('/status'))return json({protocol:2,version:'2026-12-07-2',checkins:true});
+    if(path.endsWith('/status'))return json(await syncStatus(env));
     const id=url.searchParams.get('submission');
     if(path.endsWith('/list'))return json({submissions:(await env.ONBOARDING_DB.prepare('SELECT id,client_id,kind,name,created_at,manifest_key,current,archive_requested_at,archived_at FROM onboarding_submissions WHERE current=1 OR (archive_requested_at IS NOT NULL AND superseded_at IS NULL) ORDER BY created_at,id').all()).results||[]});
     const row=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions WHERE id=?1').bind(id).first();if(!row)fail('not_found',404);
@@ -285,7 +286,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/cancellation')return json(await cancellations.receive(env,body,url.origin),201);
    if(path.startsWith('/api/onboarding/admin/cancellations/')){const response=await cancellations.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}
    if(path==='/api/onboarding/admin/activity')return await keepAdmin(request,env,now());
-   if(path==='/api/onboarding/sync/complete'){const row=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions WHERE id=?1').bind(body.submission).first();if(!row)fail('not_found',404);const manifest=row.archive_manifest?JSON.parse(row.archive_manifest):await getJSON(env,row.manifest_key);if(!manifest.files.length||manifest.files.some(file=>!attachmentDownloadAllowed(env,file)||!file.sha256)||body.digest!==await archiveDigest(manifest)||body.files!==manifest.files.length||body.bytes!==manifest.files.reduce((sum,file)=>sum+file.size,0))fail('sync_confirmation_invalid',409);await env.ONBOARDING_DB.prepare('INSERT INTO coaching_sync_receipts (submission_id,digest,files,bytes,completed_at) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(submission_id) DO UPDATE SET digest=excluded.digest,files=excluded.files,bytes=excluded.bytes,completed_at=excluded.completed_at').bind(row.id,body.digest,body.files,body.bytes,now()).run();return json({ok:true});}
+   if(path==='/api/onboarding/sync/complete')return json(await confirmSync(env,body,getJSON,now));
    if(path==='/api/onboarding/sync/archive-confirm')return json(await replacements.acknowledge(env,body.submission,body.digest));
    if(path==='/api/onboarding/started'){
     const invite=await active(env,body.token);const changed=await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET started_at=?1 WHERE id=?2 AND started_at IS NULL AND status='active' AND expires_at>?1 RETURNING client_id,kind").bind(now(),invite.id).first();

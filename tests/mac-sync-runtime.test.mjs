@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {archiveDigest} from '../server/onboarding-replacements.js';
+test('sync confirmation uses the actual Workers D1 binding and diagnoses an unapplied migration',async()=>{
+ const manifest={id:'submission-one',files:[{id:'document',name:'Contract.pdf',size:10,sha256:'a'.repeat(64)},{id:'record',name:'record.json',size:2,sha256:'b'.repeat(64)}]},entry=`import {syncStatus,confirmSync} from './server/coaching-sync.js';const manifest=${JSON.stringify(manifest)};export default {async fetch(request,env){try{return Response.json(request.method==='GET'?await syncStatus(env):await confirmSync(env,await request.json(),async()=>manifest,()=>1796650000000));}catch(error){return Response.json({code:error.code,reference:error.requestId},{status:error.status||503});}}};`,bundle=await build({stdin:{contents:entry,resolveDir:new URL('../',import.meta.url).pathname},bundle:true,format:'esm',platform:'browser',write:false,logLevel:'silent'}),runtime=new Miniflare(convertV4MiniflareOptions({modules:true,compatibilityDate:'2026-11-08',script:bundle.outputFiles[0].text,d1Databases:{ONBOARDING_DB:'sync-runtime'}}));
+ try{
+  const missing=await runtime.dispatchFetch('https://coaching.example/status');assert.equal(missing.status,503);assert.equal((await missing.json()).code,'sync_migration_required');
+  const db=await runtime.getD1Database('ONBOARDING_DB');await db.prepare('CREATE TABLE coaching_sync_receipts (submission_id TEXT PRIMARY KEY,digest TEXT NOT NULL,files INTEGER NOT NULL,bytes INTEGER NOT NULL,completed_at INTEGER NOT NULL)').run();await db.prepare('CREATE TABLE onboarding_submissions (id TEXT PRIMARY KEY,manifest_key TEXT,archive_manifest TEXT)').run();await db.prepare('INSERT INTO onboarding_submissions(id,manifest_key) VALUES (?,?)').bind(manifest.id,'manifest.json').run();
+  assert.equal((await runtime.dispatchFetch('https://coaching.example/status')).status,200);const body={submission:manifest.id,digest:await archiveDigest(manifest),files:2,bytes:12},send=()=>runtime.dispatchFetch('https://coaching.example/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal((await send()).status,200);assert.equal((await send()).status,200);const saved=await db.prepare('SELECT * FROM coaching_sync_receipts').all();assert.equal(saved.results.length,1);assert.equal(saved.results[0].bytes,12);assert.equal(saved.results[0].digest,body.digest);
+ }finally{await runtime.dispose();}
+});
