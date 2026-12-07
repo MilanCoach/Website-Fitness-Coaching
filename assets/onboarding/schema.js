@@ -1,4 +1,4 @@
-export const CONTENT_VERSION = '2026-12-06-3';
+export const CONTENT_VERSION = '2026-12-07-1';
 export const LANGUAGES = [{code:'en',name:'English',ready:true},{code:'fr',name:'Français',ready:false},{code:'de',name:'Deutsch',ready:false},{code:'sr',name:'Srpski',ready:false}];
 
 export const SEPA_COUNTRIES = new Set('AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA AX BL GF GP MF MQ PM RE YT GG JE IM'.split(' '));
@@ -18,6 +18,11 @@ export const CLIENT_FIELDS=[
  {id:'guardianName',label:'Guardian full name',guardian:true,hint:'The person with legal authority to approve your participation.'},
  {id:'guardianEmail',label:'Guardian email',type:'email',guardian:true,hint:'A separate approval link will be sent here after your submission.'}
 ];
+export function birthDateBounds(now=Date.now()){
+ const today=new Date(new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})+'T12:00:00Z');
+ const date=years=>{const year=today.getUTCFullYear()-years,month=today.getUTCMonth(),day=Math.min(today.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());return new Date(Date.UTC(year,month,day)).toISOString().slice(0,10);};
+ return {min:date(100),max:date(16)};
+}
 export const CONSENTS=[
  {id:'accept',required:true,label:'I have read and accept the coaching contract and confidentiality terms. I understand the price is €200 per month and coaching continues until cancelled.'},
  {id:'privacy',required:true,label:'I have received the privacy notice and withdrawal information.'},
@@ -83,7 +88,7 @@ export const ageOn=(birthDate,date)=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(birthDate||'')) return NaN;
  const birth=new Date(birthDate+'T12:00:00Z');
  if(!Number.isFinite(+birth)||birth.toISOString().slice(0,10)!==birthDate)return NaN;
- const today=new Date(date);let age=today.getUTCFullYear()-birth.getUTCFullYear();
+ const today=new Date(new Date(date).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})+'T12:00:00Z');let age=today.getUTCFullYear()-birth.getUTCFullYear();
  if(today.getUTCMonth()<birth.getUTCMonth()||(today.getUTCMonth()===birth.getUTCMonth()&&today.getUTCDate()<birth.getUTCDate()))age--;
  return age;
 };

@@ -96,7 +96,7 @@ export async function makePDF(input){
    newPage('Online acceptance record');
    item('Client acceptance',`${identity.name}\n${identity.email}\n${date(createdAt)}\nSubmission: ${submissionId}`);
    item('Provider approval',`Milan Grubor Coaching\n${snapshot.approvedBy}\n${date(snapshot.approvedAt)}\nApproved version: ${snapshot.version}`);
-   item('Agreed price schedule',offerText(offer));item('First payment',money(parts.total)+' includes '+money(parts.assessment)+' assessment and starting plan, and '+money(parts.support)+' coaching support.');item('Payment method',snapshot.paymentSystem==='stripe'?'Stripe Checkout authorisation — SEPA Direct Debit preferred, recurring card payments as fallback.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit — separate AES-signed mandate required.':'Stripe recurring card payments.');
+   item('Agreed price schedule',offerText(offer));item('First payment',money(parts.total)+' includes '+money(parts.assessment)+' assessment and starting plan, and '+money(parts.support)+' coaching support.');item('Payment method',data.paymentRoute==='bank_transfer'?'Bank Transfer — payment is confirmed manually; no automatic debit.':data.paymentMethodPreference==='card'?'Credit / debit card — automatic payments through Stripe Checkout.':'SEPA Direct Debit — automatic payments through Stripe Checkout.');
    item('Coaching language',LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English');
    if(identity.whatsappSame===false)item('WhatsApp number',identity.whatsappPhone);
    paragraph('Recorded choices',{label:true});
@@ -105,7 +105,7 @@ export async function makePDF(input){
    for(const approval of approvals)item('Guardian approval',`${approval.name} — ${approval.email}\nAuthority: ${approval.authority}\nApproved: ${date(approval.at)}`);
    if(data.minor&&!approvals.length)paragraph('Required guardian approval is pending. Coaching must not begin before all required approvals and authority checks are complete.',{label:true});
    item('Contract version and SHA-256',snapshot.version+'\n'+snapshot.hash);
-   paragraph(snapshot.paymentSystem==='stripe'?'Acceptance was given online using checkboxes. Payment authorisation and any required direct-debit mandate are recorded separately by Stripe Checkout. No advanced or qualified electronic signature is claimed for this checkbox acceptance.':'Acceptance was given online using checkboxes. The SEPA mandate is a separate document requiring an advanced electronic signature (AES).',{size:10});
+   paragraph(data.paymentRoute==='bank_transfer'?'Acceptance was given online using checkboxes. Bank transfers are confirmed manually. No advanced or qualified electronic signature is claimed for this checkbox acceptance.':'Acceptance was given online using checkboxes. Payment authorisation and any required direct-debit mandate are recorded separately by Stripe Checkout. No advanced or qualified electronic signature is claimed for this checkbox acceptance.',{size:10});
   }
   if(extraFields.length){if(!annexPage)newPage('Additional details');for(const [label,value]of extraFields)item(label,value);}
  }

@@ -84,8 +84,8 @@ test('joint guardians must approve separately and their approvals complete the p
  assert.equal((await f.api('admin/questionnaire',{clientId:a.invite.clientId},true)).status,201);
  const manifest=JSON.parse(new TextDecoder().decode(f.objects.get(contract.manifest_key)));assert.ok(manifest.files.some(f=>f.id==='contract-final'));
 });
-test('all clients use Stripe without bank-country checks and must agree to recurring authorisation',async()=>{
- const f=intakeFixture(),a=await f.invite();const noConsent=f.contract(a.token,{stripeRecurringConsent:false});assert.equal((await f.api('submit',noConsent)).body.code,'stripe_recurring_consent_required');const result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);assert.equal(result.body.paymentRoute,'stripe');const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions').first(),record=JSON.parse(new TextDecoder().decode(f.objects.get(`submissions/${row.id}/record.json`)));assert.equal(record.data.mandate,undefined);assert.equal(record.data.bankCountry,undefined);assert.equal(record.data.paymentMethodPreference,'sepa_debit');assert.equal(record.snapshot.paymentSystem,'stripe');
+test('Stripe methods have no bank-country checks and require recurring authorisation',async()=>{
+ const f=intakeFixture(),a=await f.invite();const noConsent=f.contract(a.token,{stripeRecurringConsent:false});assert.equal((await f.api('submit',noConsent)).body.code,'stripe_recurring_consent_required');const result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);assert.equal(result.body.paymentRoute,'stripe');const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions').first(),record=JSON.parse(new TextDecoder().decode(f.objects.get(`submissions/${row.id}/record.json`)));assert.equal(record.data.mandate,undefined);assert.equal(record.data.bankCountry,undefined);assert.equal(record.data.paymentMethodPreference,'sepa_debit');assert.equal(record.snapshot.paymentSystem,'stripe_and_bank_transfer');
 });
 
 test('sync credentials can read completed documents but cannot issue or revoke invitations',async()=>{

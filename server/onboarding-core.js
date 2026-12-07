@@ -1,7 +1,7 @@
 import {normaliseOffer,offerText} from '../assets/coaching/billing-rules.js';
 import {COUNTRY_CODES} from '../assets/onboarding/countries.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn } from '../assets/onboarding/schema.js';
+import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn, birthDateBounds } from '../assets/onboarding/schema.js';
 import { CONTRACT_SECTIONS } from '../assets/onboarding/contract-content.js';
 import { identityProblem, NO_POSTCODE, validPersonName, validEmailAddress } from '../assets/onboarding/validation.js';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
@@ -70,7 +70,7 @@ export function readiness(env){
 export async function snapshot(env,startDate,approvedBy,now,offerInput={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate||'')||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate)fail('invalid_start_date');
  const offer=normaliseOffer(offerInput&&typeof offerInput==='object'?offerInput:{});if(offer.monthlyMinor>25000&&!env.COACH_TAX_NUMBER)fail('business_tax_number_required',409);const consents=CONSENTS.map(consent=>consent.id==='accept'?{...consent,label:'I have read and accept the coaching contract and confidentiality terms. I understand the agreed price is '+offerText(offer)+' and coaching continues until cancelled.'}:consent);
- const result={version:CONTENT_VERSION,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe',sections:CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,approvedBy,approvedAt:now};
+ const result={version:CONTENT_VERSION,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe_and_bank_transfer',sections:CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,approvedBy,approvedAt:now};
  return {...result,hash:await hash(JSON.stringify(result))};
 }
 export function validateIdentity(input,email,now){
@@ -85,17 +85,17 @@ export function validateIdentity(input,email,now){
  const whatsapp=parsePhoneNumberFromString(result.whatsappPhone,{extract:false});if(!whatsapp?.isValid())fail('invalid_phone',400,'whatsappPhone');result.whatsappPhone=whatsapp.number;
  result.coachingLanguage=result.coachingLanguage||'en';
  if(!['en','fr','de','sr'].includes(result.coachingLanguage))fail('invalid_field',400,'coachingLanguage');
- const age=ageOn(result.birthDate,now);if(!Number.isFinite(age)||age<16||age>120)fail('minimum_age_16',400,'birthDate');
+ const age=ageOn(result.birthDate,now),bounds=birthDateBounds(now);if(!Number.isFinite(age)||age<16||result.birthDate>bounds.max||result.birthDate<bounds.min)fail('invalid_birth_date',400,'birthDate');
  if(age<18&&(!validPersonName(result.guardianName)||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
  return result;
 }
 export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason=''){
  const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
- if(input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
+ const method=input.paymentMethodPreference;if(!['sepa_debit','card','bank_transfer'].includes(method))fail('payment_method_required',400,'paymentMethodPreference');if(method!=='bank_transfer'&&input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
  const berlinToday=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
  if(startDate<berlinToday)fail('start_date_passed',409);
  if(startDate<new Date(now+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})&&!consents.earlyStart)fail('early_start_or_later_date_required',400,'earlyStart');
- return {identity,consents,paymentRoute:'stripe',paymentMethodPreference:input.paymentMethodPreference==='card'?'card':'sepa_debit',stripeRecurringConsent:true,minor:ageOn(identity.birthDate,now)<18};
+ return {identity,consents,paymentRoute:method==='bank_transfer'?'bank_transfer':'stripe',paymentMethodPreference:method,stripeRecurringConsent:method!=='bank_transfer',minor:ageOn(identity.birthDate,now)<18};
 }
 export function validIBAN(value){
  if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value))return false;

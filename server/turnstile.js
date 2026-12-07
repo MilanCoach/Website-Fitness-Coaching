@@ -4,10 +4,19 @@ export const turnstileSettings=(env,origin)=>({siteKey:env.TURNSTILE_SITE_KEY||n
 export async function verifyTurnstile(request,env,token,action,fetcher=globalThis.fetch){
  if(!env.TURNSTILE_SITE_KEY||!env.TURNSTILE_SECRET_KEY)fail('turnstile_setup_required',503);
  if(typeof token!=='string'||!token||token.length>2048)fail('turnstile_required',400);
- const body={secret:env.TURNSTILE_SECRET_KEY,response:token,idempotency_key:crypto.randomUUID()},ip=request.headers.get('CF-Connecting-IP');if(ip)body.remoteip=ip;
- let response,result;try{response=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000),redirect:'error'});result=await response.json();}catch{fail('turnstile_unavailable',503);}
+ const reference=crypto.randomUUID(),body={secret:env.TURNSTILE_SECRET_KEY,response:token,idempotency_key:reference},ip=request.headers.get('CF-Connecting-IP');if(ip)body.remoteip=ip;
+ let response,result,stage='network';
+ for(let attempt=0;attempt<2;attempt++){
+  try{response=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000),redirect:'manual'});stage='response';result=await response.json();if((response.status>=500||response.status===429||result['error-codes']?.includes('internal-error'))&&attempt===0)continue;break;}catch{if(attempt===0)continue;}
+ }
+ const codes=Array.isArray(result?.['error-codes'])?result['error-codes'].filter(value=>typeof value==='string').slice(0,8):[];
  const hostname=env.TURNSTILE_HOSTNAME||new URL(request.url).hostname;
- if(!response.ok||result.success!==true||result.hostname!==hostname||result.action!==action)fail('turnstile_verification_failed',400);
+ let code,status=400;if(!result||!response?.ok){code='turnstile_unavailable';status=503;}else if(codes.some(value=>['missing-input-secret','invalid-input-secret'].includes(value))){code='turnstile_configuration_invalid';status=503;}else if(result.success!==true){code=codes.includes('internal-error')?'turnstile_unavailable':'turnstile_verification_failed';if(code==='turnstile_unavailable')status=503;}else if(result.hostname!==hostname){code='turnstile_hostname_mismatch';status=503;}else if(result.action!==action){code='turnstile_action_mismatch';status=503;}
+ if(code){
+  const diagnostic={at:Date.now(),code,stage,httpStatus:response?.status||null,providerCodes:codes,reference};console.error('Turnstile verification',JSON.stringify(diagnostic));
+  try{await env.ONBOARDING_DB?.prepare("INSERT INTO coaching_settings (key,value,updated_at) VALUES ('turnstile_last_error',?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(JSON.stringify(diagnostic),diagnostic.at).run();}catch{}
+  try{fail(code,status);}catch(error){error.requestId=reference;throw error;}
+ }
  return true;
 }
 export function submissionProofs({now=()=>Date.now(),fetch=globalThis.fetch,verify=verifyTurnstile}={}){

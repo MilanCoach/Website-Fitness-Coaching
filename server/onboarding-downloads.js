@@ -1,3 +1,5 @@
+import {automaticWhatsApp,whatsappMessage} from './whatsapp-mode.js';
+import {recordEvent} from './onboarding-events.js';
 import {hash,random,tokenOK,fail,json,DAY,secretMatches} from './onboarding-core.js';
 import {sendDownloadCode} from './onboarding-whatsapp.js';
 import {zipFiles} from './onboarding-zip.js';
@@ -40,12 +42,18 @@ export function createDownloads({now=()=>Date.now(),fetch=globalThis.fetch,getJS
  }
  async function info(env,token){
   const resolved=await resolve(env,token),{grant,row}=resolved;
-  if(!resolved.verified)return {verificationRequired:true,phoneHint:mask(grant.phone),phoneAvailable:!!grant.phone,expiresAt:grant.expires_at,canRequestCode:grant.otp_sent_at===null||grant.otp_sent_at<=now()-60000};
+  if(!resolved.verified)return {verificationRequired:true,phoneHint:mask(grant.phone),phoneAvailable:!!grant.phone,expiresAt:grant.expires_at,deliveryMode:automaticWhatsApp(env)?'api':'manual',codeRequested:!!grant.manual_requested_at||grant.otp_expires_at>now(),canRequestCode:(!grant.manual_requested_at||grant.manual_requested_at<=now()-60000)&&(grant.otp_sent_at===null||grant.otp_sent_at<=now()-60000)};
   const manifest=await getJSON(env,row.manifest_key),record=await getJSON(env,`submissions/${row.id}/record.json`);
-  return {id:row.id,kind:row.kind,files:manifest.files.filter(file=>!file.ownerOnly).map(({key,...file})=>file),paymentRoute:row.payment_route,paymentStatus:row.payment_status,contractState:row.contract_state,startDate:record.snapshot.startDate,offer:record.snapshot.offer||{monthlyMinor:record.snapshot.monthlyFee},singleUse:grant.scope==='email',paymentMethod:row.payment_method||record.data.paymentMethodPreference,paymentToken:row.payment_route==='stripe'?await paymentAccess(env,row):null};
+  return {id:row.id,kind:row.kind,files:manifest.files.filter(file=>!file.ownerOnly).map(({key,...file})=>file),paymentRoute:row.payment_route,paymentStatus:row.payment_status,contractState:row.contract_state,startDate:record.snapshot.startDate,offer:record.snapshot.offer||{monthlyMinor:record.snapshot.monthlyFee},singleUse:grant.scope==='email',paymentMethod:row.payment_method||record.data.paymentMethodPreference,paymentToken:['stripe','bank_transfer'].includes(row.payment_route)?await paymentAccess(env,row):null};
  }
  async function requestCode(env,token){
   const {grant}=await resolve(env,token);if(grant.scope!=='email'||!grant.phone)fail('verification_phone_missing',409);
+  if(!automaticWhatsApp(env)){
+   const window=grant.manual_request_window>now()-3600000?grant.manual_request_window:now(),count=window===grant.manual_request_window?grant.manual_request_count:0;
+   if(grant.manual_requested_at>now()-60000||count>=5)fail('verification_rate_limited',429);
+   const requested=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET manual_requested_at=?1,manual_request_window=?2,manual_request_count=?3 WHERE id=?4 AND revoked_at IS NULL AND used_at IS NULL AND expires_at>?1 AND (manual_requested_at IS NULL OR manual_requested_at<=?5) RETURNING id').bind(now(),window,count+1,grant.id,now()-60000).first();if(!requested)fail('verification_rate_limited',429);
+   return {ok:true,manual:true,phoneHint:mask(grant.phone),requestId:grant.id};
+  }
   const window=grant.otp_window_at&&grant.otp_window_at>now()-3600000?grant.otp_window_at:now(),count=window===grant.otp_window_at?grant.otp_send_count:0;
   if(grant.otp_sent_at&&grant.otp_sent_at>now()-60000||count>=5)fail('verification_rate_limited',429);
   const lock=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET otp_lease_until=?1 WHERE id=?2 AND otp_lease_until<=?3 AND revoked_at IS NULL AND used_at IS NULL RETURNING id').bind(now()+30000,grant.id,now()).first();if(!lock)fail('verification_rate_limited',429);
@@ -55,6 +63,17 @@ export function createDownloads({now=()=>Date.now(),fetch=globalThis.fetch,getJS
    const saved=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET otp_hash=?1,otp_expires_at=?2,otp_attempts=0,otp_sent_at=?3,otp_window_at=?4,otp_send_count=?5,verified_at=NULL,otp_lease_until=0 WHERE id=?6 AND revoked_at IS NULL AND used_at IS NULL RETURNING id').bind(digest,now()+5*60000,now(),window,count+1,grant.id).first();if(!saved)fail('download_unavailable',410);
   }finally{await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET otp_lease_until=0 WHERE id=?1').bind(grant.id).run();}
   return {ok:true,phoneHint:mask(grant.phone),codeExpiresAt:now()+5*60000};
+ }
+ async function manualCode(env,id,owner){
+  if(automaticWhatsApp(env))fail('manual_delivery_disabled',409);
+  const grant=await env.ONBOARDING_DB.prepare("SELECT d.*,s.client_id FROM onboarding_downloads d JOIN onboarding_submissions s ON s.id=d.submission_id WHERE d.id=?1 AND d.scope='email' AND d.used_at IS NULL AND d.revoked_at IS NULL AND d.expires_at>?2 AND s.current=1").bind(id,now()).first();
+  if(!grant||!grant.phone||!grant.manual_requested_at)fail('download_unavailable',410);
+  if(grant.otp_sent_at>now()-60000)fail('verification_rate_limited',429);
+  const window=grant.otp_window_at>now()-3600000?grant.otp_window_at:now(),count=window===grant.otp_window_at?grant.otp_send_count:0;if(count>=5)fail('verification_rate_limited',429);
+  let value;do{value=crypto.getRandomValues(new Uint32Array(1))[0];}while(value>=4294000000);const code=String(value%1000000).padStart(6,'0'),expiresAt=now()+5*60000,digest=await keyedToken(env,grant.id+':'+code);
+  const saved=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET otp_hash=?1,otp_expires_at=?2,otp_attempts=0,otp_sent_at=?3,otp_window_at=?4,otp_send_count=?5,verified_at=NULL,manual_requested_at=NULL WHERE id=?6 AND manual_requested_at IS NOT NULL AND revoked_at IS NULL AND used_at IS NULL AND expires_at>?3 AND (otp_sent_at IS NULL OR otp_sent_at<=?7) RETURNING id').bind(digest,expiresAt,now(),window,count+1,id,now()-60000).first();if(!saved)fail('verification_rate_limited',429);
+  await recordEvent(env,{clientId:grant.client_id,subjectId:grant.submission_id,kind:'download_code_created_manually',actor:owner,at:now(),key:'manual-code:'+grant.id+':'+now()});
+  return {ok:true,code,expiresAt,...whatsappMessage(grant.phone,'Your Milan Grubor Coaching download verification code is '+code+'. It expires in five minutes. Enter it on the document download page. Do not share it with anyone else.')};
  }
  async function verifyCode(env,token,code){
   const {grant}=await resolve(env,token);if(!/^\d{6}$/.test(code||'')||!grant.otp_hash||grant.otp_expires_at<=now()||grant.otp_attempts>=5)fail('verification_code_invalid',400);
@@ -72,5 +91,5 @@ export function createDownloads({now=()=>Date.now(),fetch=globalThis.fetch,getJS
   return new Response(zip.body,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="${row.kind}-documents.zip"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
  }
  async function revoke(env,id){const result=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET revoked_at=?1,otp_hash=NULL WHERE id=?2 AND used_at IS NULL AND revoked_at IS NULL RETURNING submission_id').bind(now(),id).first();if(!result)fail('download_unavailable',410);return result;}
- return {issue,resolve,info,requestCode,verifyCode,bundle,revoke,paymentAccess,paymentRow};
+ return {issue,resolve,info,requestCode,verifyCode,manualCode,bundle,revoke,paymentAccess,paymentRow};
 }

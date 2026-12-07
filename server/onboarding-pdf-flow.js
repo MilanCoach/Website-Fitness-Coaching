@@ -114,7 +114,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
   if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
   answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);
-  text(snapshot.paymentSystem==='stripe'?'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. Payment authorisation and any required direct-debit mandate are recorded by Stripe Checkout.':'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. The SEPA mandate is a separate document.',{size:9,color:muted});
+  text(data.paymentRoute==='bank_transfer'?'Online checkbox acceptance is recorded here. Bank Transfer payments are confirmed manually; no automatic debit is made. This PDF does not claim an advanced or qualified electronic signature.':'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. Payment authorisation and any required direct-debit mandate are recorded by Stripe Checkout.',{size:9,color:muted});
  }
  pages.forEach((p,index)=>{
   p.drawLine({start:{x:margin,y:42},end:{x:width-margin,y:42},thickness:.5,color:line});
