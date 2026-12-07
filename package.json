@@ -19,7 +19,9 @@
     "setup:mac-sync": "node scripts/setup-mac-sync.mjs",
     "deploy:test": "npm run build && wrangler deploy --config wrangler.test.jsonc",
     "setup:private-storage": "node scripts/setup-private-storage.mjs",
-    "setup:whatsapp": "node scripts/setup-whatsapp.mjs"
+    "setup:whatsapp": "node scripts/setup-whatsapp.mjs",
+    "sync:mac": "node scripts/mac-sync.mjs",
+    "status:mac-sync": "node scripts/mac-sync-status.mjs"
   },
   "devDependencies": {
     "jsonc-parser": "3.3.1",

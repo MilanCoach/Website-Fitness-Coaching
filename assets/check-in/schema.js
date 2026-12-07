@@ -1,5 +1,6 @@
+import {MAX_CHECKIN_DAYS} from './schedule.js';
 import {isoDate,addDays,daysBetween} from '../coaching/billing-rules.js';
-export const CHECKIN_VERSION='2026-12-06-1';
+export const CHECKIN_VERSION='2026-12-07-2';
 export const CHECKIN_SCALES=[
  {id:'training',label:'Training consistency',low:'Inconsistent',high:'Consistent',tip:'Consider how closely you followed your planned sessions, exercises, working sets and intended effort. Include any adjustments we agreed on.'},
  {id:'cardio',label:'Cardio consistency',low:'Inconsistent',high:'Consistent',tip:'Consider how often you completed your cardio, for how long, and at the prescribed intensity.'},
@@ -22,12 +23,12 @@ export function weightValue(value,unit='kg'){
  const raw=String(value??'').trim();if(!/^\d{1,3}(?:[.,]\d{1,3})?$/.test(raw)||!['kg','lb'].includes(unit))invalid('invalid_weight');const original=Number(raw.replace(',','.')),kg=original*(unit==='lb'?0.45359237:1);if(kg<15||kg>500)invalid('invalid_weight');return {value:original,unit,kg:Math.round(kg*1000)/1000};
 }
 export function parseWeights({text='',rows=[],unit='kg'},week){
- if(!isoDate(week?.start)||!isoDate(week?.end)||daysBetween(week.start,week.end)!==6)invalid('invalid_week');if(typeof text!=='string'||text.length>10000||!Array.isArray(rows)||rows.length>14)invalid('too_many_weights');const entries=[];
+ const count=isoDate(week?.start)&&isoDate(week?.end)?daysBetween(week.start,week.end)+1:0;if(count<1||count>MAX_CHECKIN_DAYS)invalid('invalid_week');if(typeof text!=='string'||text.length>20000||!Array.isArray(rows)||rows.length>MAX_CHECKIN_DAYS)invalid('too_many_weights');const entries=[];
  for(const [index,line]of text.split(/\r?\n/).entries()){
   if(!line.trim())continue;try{const dates=[...line.matchAll(/(?<![\d.,])(?:\d{4}-\d{2}-\d{2}|(?:[0-2]?\d|3[01])[./](?:0?[1-9]|1[0-2])(?:[./](?:\d{4}|\d{2}))?\.?)(?![\d\p{L}])/gu)];if(dates.length!==1)invalid('weight_line_format');const date=dates[0],rest=(line.slice(0,date.index)+' '+line.slice(date.index+date[0].length)).replace(/^[\s:;|–—-]+|[\s:;|–—-]+$/g,'').trim(),match=rest.match(/^(\d{1,3}(?:[.,]\d{1,3})?)\s*(kg|kgs|lb|lbs)?$/i);if(!match)invalid('weight_line_format');entries.push({date:weightDate(date[0],week),...weightValue(match[1],match[2]?.toLowerCase().startsWith('lb')?'lb':match[2]?'kg':unit)});}catch(error){invalid(error.code||'weight_line_format',index+1);}
  }
  for(const row of rows){if(!row||!String(row.date||'').trim()&&!String(row.value??'').trim())continue;entries.push({date:weightDate(row.date,week),...weightValue(row.value,row.unit||unit)});}
- if(entries.length>7)invalid('too_many_weights');const seen=new Set();for(const entry of entries){if(entry.date<week.start||entry.date>week.end)invalid('weight_date_outside_week');if(seen.has(entry.date))invalid('duplicate_weight_date');seen.add(entry.date);}entries.sort((a,b)=>a.date.localeCompare(b.date));return {entries,averageKg:entries.length?Math.round(entries.reduce((sum,row)=>sum+row.kg,0)/entries.length*100)/100:null};
+ if(entries.length>count)invalid('too_many_weights');const seen=new Set();for(const entry of entries){if(entry.date<week.start||entry.date>week.end)invalid('weight_date_outside_week');if(seen.has(entry.date))invalid('duplicate_weight_date');seen.add(entry.date);}entries.sort((a,b)=>a.date.localeCompare(b.date));return {entries,averageKg:entries.length?Math.round(entries.reduce((sum,row)=>sum+row.kg,0)/entries.length*100)/100:null};
 }
 export function validateCheckIn(input,week){
  if(!input||typeof input!=='object')invalid('invalid_checkin');const weights=parseWeights(input.weights||{},week),scores={};for(const scale of CHECKIN_SCALES){const value=input.scores?.[scale.id];if(value===undefined||value===null||value==='')scores[scale.id]=null;else if(value==='na')scores[scale.id]='na';else if(Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5)scores[scale.id]=Number(value);else invalid('invalid_score');}

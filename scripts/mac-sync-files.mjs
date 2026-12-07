@@ -3,7 +3,12 @@ import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const safe=value=>String(value||'').normalize('NFC').replace(/[\\/<>:"|?*\x00-\x1f]/g,'_').replace(/^\.+/,'').slice(0,120)||'Client';
-export function syncEligible(file){return file.syncEligible!==false&&(file.id.startsWith('attachment-')?file.sanitized===true&&file.sanitizerVersion==='client-files-1'&&['image/jpeg','text/plain','text/csv'].includes(file.mime)&&/^[a-f0-9]{64}$/.test(file.sha256||''):['document','contract-final','mandate-unsigned','record'].includes(file.id));}
+export function syncEligible(file){
+ if(!file||file.syncEligible===false||typeof file.id!=='string'||typeof file.name!=='string'||!/^[a-f0-9]{64}$/.test(file.sha256||'')||!Number.isSafeInteger(file.size)||file.size<=0)return false;
+ if(file.id.startsWith('attachment-'))return file.sanitized===true&&file.sanitizerVersion==='client-files-1'&&({ 'image/jpeg':/\.jpe?g$/i,'text/plain':/\.txt$/i,'text/csv':/\.csv$/i }[file.mime]?.test(file.name)===true)&&file.size<=10*1024*1024;
+ if(file.id==='record')return /\.json$/i.test(file.name)&&file.size<=80*1024*1024;
+ return ['document','contract-final','mandate-unsigned'].includes(file.id)&&/\.pdf$/i.test(file.name)&&(!file.mime||file.mime==='application/pdf')&&file.size<=80*1024*1024;
+}
 export async function safeDirectory(root,directory){
  const chosen=path.resolve(root),target=path.resolve(directory),canonical=await realpath(chosen),outside=value=>value==='..'||value.startsWith('..'+path.sep)||path.isAbsolute(value);let relative=path.relative(chosen,target);if(outside(relative))relative=path.relative(canonical,target);if(outside(relative))throw new Error('A sync folder is outside the chosen destination.');
  let current=canonical;for(const segment of relative.split(path.sep).filter(Boolean)){current=path.join(current,segment);await mkdir(current,{mode:0o700}).catch(error=>{if(error.code!=='EEXIST')throw error;});const stat=await lstat(current);if(stat.isSymbolicLink()||!stat.isDirectory())throw new Error('Sync folders must be real directories, without symbolic links.');}return current;
@@ -16,7 +21,7 @@ export async function localFile(directory,file){
  throw new Error('An existing local file has different contents. No file was overwritten.');
 }
 export async function writeDownload(directory,file,bytes,{quarantine=()=>{}}={}){
- if(!syncEligible(file))throw new Error('An unvalidated attachment cannot be downloaded.');if(!file.sha256||digest(bytes)!==file.sha256)throw new Error('A downloaded file failed its integrity check.');
+ if(!syncEligible(file))throw new Error('An unvalidated attachment cannot be downloaded.');if(!file.sha256||bytes.length!==file.size||digest(bytes)!==file.sha256)throw new Error('A downloaded file failed its integrity check.');if(['document','contract-final','mandate-unsigned'].includes(file.id)&&new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw new Error('The document is not a valid PDF download.');if(file.id==='record'){try{JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('The acceptance record is not valid JSON.');}}
  const target=await localFile(directory,file);if(target.exists)return {path:target.path,copied:false};const temporary=path.join(directory,'.download-'+randomUUID()+'.part');let handle;
  try{handle=await open(temporary,'wx',0o600);await handle.writeFile(bytes);await handle.sync();await handle.close();handle=null;if(file.id.startsWith('attachment-'))await quarantine(temporary);try{await link(temporary,target.path);}catch(error){if(error.code!=='EEXIST')throw error;const current=await localFile(directory,file);if(!current.exists)throw new Error('A local filename changed during download.');return {path:current.path,copied:false};}return {path:target.path,copied:true};}finally{await handle?.close();await unlink(temporary).catch(()=>{});}
 }

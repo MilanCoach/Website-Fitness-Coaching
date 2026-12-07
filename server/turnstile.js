@@ -1,6 +1,6 @@
 import {hash,random,fail,DAY} from './onboarding-core.js';
 const endpoint='https://challenges.cloudflare.com/turnstile/v0/siteverify';
-export const turnstileSettings=(env,origin)=>({siteKey:env.TURNSTILE_SITE_KEY||null,hostname:new URL(origin).hostname,required:true,adminAuth:{accessEnabled:!!(env.ONBOARDING_ACCESS_ISSUER||env.ONBOARDING_ACCESS_AUD),logoutUrl:env.ONBOARDING_ACCESS_ISSUER?origin+'/cdn-cgi/access/logout':null}});
+export const turnstileSettings=(env,origin)=>({siteKey:env.TURNSTILE_SITE_KEY||null,hostname:new URL(origin).hostname,required:true,syncProtocol:2,adminAuth:{accessEnabled:!!(env.ONBOARDING_ACCESS_ISSUER||env.ONBOARDING_ACCESS_AUD),logoutUrl:env.ONBOARDING_ACCESS_ISSUER?origin+'/cdn-cgi/access/logout':null}});
 export async function verifyTurnstile(request,env,token,action,fetcher=globalThis.fetch){
  if(!env.TURNSTILE_SITE_KEY||!env.TURNSTILE_SECRET_KEY)fail('turnstile_setup_required',503);
  if(typeof token!=='string'||!token||token.length>2048)fail('turnstile_required',400);

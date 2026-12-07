@@ -5,12 +5,13 @@ export async function listClients(env,now){
  const events=(await env.ONBOARDING_DB.prepare('SELECT client_id,subject_id,kind,created_at,actor,detail FROM onboarding_events ORDER BY created_at,id').all()).results||[];
  const downloads=(await env.ONBOARDING_DB.prepare("SELECT id,submission_id,created_at,expires_at,used_at,revoked_at,manual_requested_at,otp_sent_at,otp_expires_at FROM onboarding_downloads WHERE scope='email' ORDER BY created_at").all()).results||[];
  const replacements=(await env.ONBOARDING_DB.prepare("SELECT client_id,status FROM onboarding_replacements WHERE status<>'complete'").all()).results||[];
+ const syncReceipts=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_sync_receipts').all()).results||[];
  const metadata=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
  const get=(id,name,email)=>{if(!clients.has(id))clients.set(id,{id,name,email,invites:[],submissions:[],events:[],downloads:[],archivePending:false});return clients.get(id);};
  for(const invite of invites){const client=get(invite.client_id,invite.name,invite.email);client.invites.push({...invite,status:invite.status==='active'&&invite.expires_at<=now?'expired':invite.status});if(invite.kind==='contract'){client.name=invite.name;client.email=invite.email;}}
- for(const row of submissions){const client=get(row.client_id,row.name,row.email);client.submissions.push(row);if(row.kind==='contract'){client.name=row.name;client.email=row.email;}}
+ for(const row of submissions){const client=get(row.client_id,row.name,row.email);client.submissions.push({...row,macSync:syncReceipts.find(receipt=>receipt.submission_id===row.id)||null});if(row.kind==='contract'){client.name=row.name;client.email=row.email;}}
  for(const event of events)clients.get(event.client_id)?.events.push(event);
  for(const download of downloads){const row=submissions.find(row=>row.id===download.submission_id);if(row)clients.get(row.client_id)?.downloads.push({...download,kind:row.kind});}
  for(const replacement of replacements)if(clients.has(replacement.client_id))clients.get(replacement.client_id).archivePending=true;
