@@ -141,4 +141,4 @@ export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECT
  return result;
 }
 
-export function allowedTestEmail(env,email){return env.BILLING_ENVIRONMENT!=='test'||(env.ONBOARDING_TEST_RECIPIENTS||'').toLowerCase().split(',').map(value=>value.trim()).includes(String(email||'').toLowerCase());}
+export function allowedTestEmail(env,email){return env.BILLING_ENVIRONMENT!=='test'||env.ONBOARDING_TEST_RECIPIENTS==='*'||(env.ONBOARDING_TEST_RECIPIENTS||'').toLowerCase().split(',').map(value=>value.trim()).includes(String(email||'').toLowerCase());}
