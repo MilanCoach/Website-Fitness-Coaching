@@ -6,3 +6,20 @@
 .cancellation-form{max-width:760px;margin:20px auto}.cancellation-form .button{margin-top:20px}.cancellation-statement{font:13px/1.7 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:22px 0}.cancellation-link{display:inline-block;font-size:12px;padding:12px;color:inherit}
 .panel-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:180px;color:var(--management-muted,var(--muted));font-size:14px}.loading-spinner{display:inline-block;width:19px;height:19px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:loading-spin .75s linear infinite}.session-information{color:var(--management-muted,var(--muted));margin:18px 0 24px}.date-control{display:flex;align-items:center;gap:6px;min-width:0}.date-control input{min-width:0;flex:1}.date-control input::-webkit-calendar-picker-indicator{display:none}.date-control .calendar-toggle{padding:8px 12px!important;font-size:21px!important;min-height:42px!important;flex:none}.calendar-dialog{width:min(380px,calc(100vw - 28px))}.calendar-navigation{display:flex;align-items:center;gap:9px;margin:18px 0}.calendar-navigation select{width:90px;min-height:36px;padding:5px}.calendar-month{flex:1;font-size:14px}.calendar-navigation .calendar-arrow{width:30px;font-size:22px;padding:3px!important}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calendar-weekday{text-align:center;font-size:11px;color:var(--muted);padding:5px 0}.calendar-grid .calendar-day{padding:7px 3px!important;min-height:36px!important;border:1px solid transparent!important;justify-content:center}.calendar-day[aria-pressed=true]{background:var(--blue,#385f93)!important;border-color:var(--blue,#385f93)!important;color:white!important}.calendar-day:disabled{opacity:.3}.calendar-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.calendar-selection{font-size:12px;color:var(--muted);min-height:1.5em;margin:15px 0}.calendar-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:10px}@keyframes loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
 .powered-by-stripe{color:var(--muted);font-size:12px;font-weight:400;margin-left:7px;white-space:nowrap}.payment-methods{border:0;padding:0;min-width:0}.payment-methods .choice{flex-wrap:nowrap}.manual-bank-table{margin-top:20px}.manual-bank-actions{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.manual-message textarea{font-size:13px}
+
+.management-menu-toggle { display:none!important; }
+@media(max-width:850px) {
+ .management-shell { display:block; }
+ .management-sidebar { position:relative; width:100%; min-height:0; display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; padding:10px 16px; }
+ .management-wordmark { grid-column:1; grid-row:1; padding:0; margin:0; }
+ .management-menu-toggle { display:inline-flex!important; grid-column:2; grid-row:1; min-height:40px; }
+ .management-sidebar>nav { display:none; grid-column:1/-1; overflow:visible; flex-wrap:wrap; white-space:normal; padding:8px 0; }
+ .management-shell[data-menu-open=true] .management-sidebar>nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .management-sidebar .management-nav-item { width:100%; min-width:0; }
+ .management-sidebar-bottom { display:none; grid-column:1/-1; padding:8px 0 0; margin:0; }
+ .management-shell[data-menu-open=true] .management-sidebar-bottom { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+ .management-content { min-width:0; padding:20px 16px 40px; }
+ .workspace-tabs { flex-wrap:wrap; overflow:visible; gap:4px; }
+ .workspace-tabs .button { min-width:0; padding:8px 10px; }
+ .client-profile-heading { gap:10px; flex-wrap:wrap; }
+}

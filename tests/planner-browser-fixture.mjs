@@ -6,9 +6,16 @@ import {intakeFixture} from './onboarding-fixture.mjs';
 import {createHandler} from '../server/worker.js';
 import {createCoachingPlanner} from '../server/coaching-planner.js';
 import {emptyPlan,normalisePlan,uid} from '../assets/planner/model.js';
-export async function plannerBrowserFixture(){
+export async function plannerBrowserFixture({intake=false}={}){
  const f=intakeFixture(),a=await f.invite('alex@example.com'),b=await f.invite('other@example.com'),clientId=a.invite.clientId,otherId=b.invite.clientId;
  for(const [id,name]of [[clientId,'Alex Example'],[otherId,'Other Client']]){await f.env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='active',name=?1 WHERE id=?2").bind(name,id).run();await f.env.ONBOARDING_DB.prepare('UPDATE onboarding_invites SET name=?1 WHERE client_id=?2').bind(name,id).run();}
+ let intakeLinks=null;
+ if(intake){
+  const c=await f.invite('intake@example.com'),body=f.contract(c.token);body.identity.email='intake@example.com';const accepted=await f.api('submit',body);if(accepted.status!==201)throw new Error(JSON.stringify(accepted));
+  const q=await f.api('admin/questionnaire',{clientId:c.invite.clientId},true);if(q.status!==201)throw new Error(JSON.stringify(q));const questionnaire=f.newestToken('intake@example.com');
+  const check=await f.api('admin/checkins/send',{clientId:c.invite.clientId,periodEnd:'2026-12-05',periodDays:7,channel:'email'},true);if(check.status!==201)throw new Error(JSON.stringify(check));
+  intakeLinks={contract:c.token,questionnaire,checkin:f.newestToken('intake@example.com'),clientId:c.invite.clientId};
+ }
  delete f.env.PLUNK_API_KEY;f.env.WHATSAPP_DELIVERY_MODE='manual';
  const assets=path.resolve(fileURLToPath(new URL('../dist/',import.meta.url))),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.ttf':'font/ttf','.pdf':'application/pdf'};
  f.env.ASSETS={async fetch(request){const url=new URL(request.url);let file=path.resolve(assets,'.'+decodeURIComponent(url.pathname));if(!file.startsWith(assets+path.sep))return new Response('Not found',{status:404});try{if((await stat(file)).isDirectory())file=path.join(file,'index.html');return new Response(await readFile(file),{headers:{'Content-Type':mime[path.extname(file)]||'application/octet-stream'}});}catch{return new Response('Not found',{status:404});}}};
@@ -22,5 +29,5 @@ export async function plannerBrowserFixture(){
  const training=emptyPlan('training');training.title='Push / Pull / Legs';training.instructions='Warm up gradually. Record every working set. Aim to improve repetitions within the prescribed range before increasing load. Keep technique controlled and stop an exercise if it causes pain.';training.routines=[{id:'push',name:'Push',strongUrl:'https://link.strong.app/example',instructions:'Use the order below.',exercises:[{id:'press',name:'Chest Press (Machine)',sets:'3',reps:'6–10',effort:'',rest:'',demoUrl:'https://www.youtube.com/watch?v=example',instructions:{en:'Keep your shoulder blades stable. Lower the handles slowly. Record the load and reps for every set.',fr:'Gardez les omoplates stables.'}}]}];
  for(const [id,p]of [[clientId,nutrition],[clientId,training],[otherId,{...nutrition,mode:'targets',meals:[]} ]])await planner.store.publish(f.env,{clientId:id,plan:normalisePlan(p),requestId:uid().replaceAll('-',''),baseVersionId:null},'Coach',origin);
  const invitation=await planner.auth.issueEnrolment(f.env,clientId,'Coach',origin,{identityVerified:true}),otherInvitation=await planner.auth.issueEnrolment(f.env,otherId,'Coach',origin,{identityVerified:true});
- return {...f,origin,server,planner,clientId,otherId,invitation,otherInvitation,close:()=>new Promise(resolve=>server.close(resolve))};
+ return {...f,intakeLinks,origin,server,planner,clientId,otherId,invitation,otherInvitation,close:()=>new Promise(resolve=>server.close(resolve))};
 }

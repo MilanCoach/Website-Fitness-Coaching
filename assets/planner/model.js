@@ -11,10 +11,10 @@ export const DEFAULT_NUTRIENTS=['calcium','iron','magnesium','potassium','vitami
 export const clone=value=>structuredClone(value);
 export const uid=()=>crypto.randomUUID();
 const text=(value,max=500)=>String(value??'').trim().slice(0,max);
-const problem=message=>{throw new Error(message);};
+const problem=(message,path)=>{throw Object.assign(new Error(message),path?{path}:{});};
 export function quantity(value){
  if(typeof value==='number')return Number.isFinite(value)&&value>=0?value:problem('Enter a non-negative quantity.');
- let input=String(value??'').trim().toLowerCase().replace(',','.');
+ let input=String(value??'').trim().toLowerCase().replace(',','.');if(input.startsWith('-'))problem('Enter a non-negative quantity.');
  const words={half:'0.5',quarter:'0.25',one:'1',two:'2'};input=words[input]??input;
  const vulgar={'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
  input=input.replace(/([0-9])([½¼¾⅓⅔⅛⅜⅝⅞])/g,'$1 $2').replace(/[½¼¾⅓⅔⅛⅜⅝⅞]/g,match=>vulgar[match]);
@@ -57,11 +57,11 @@ export function emptyPlan(kind='nutrition'){
  return {schemaVersion:MODEL_VERSION,kind,title:kind==='nutrition'?'Nutrition plan':'Training plan',language:'en',mode:'meal-plan',targets:{kcal:null,protein:null,carbs:null,fat:null,fibre:null},displayNutrients:[...DEFAULT_NUTRIENTS],references:{},instructions:'',meals:[],supplements:'',routines:[],guides:{startHere:'',sleep:'',hydration:'',activity:'',supplements:'',trainingSetup:''}};
 }
 function validFood(food){
- if(!food||typeof food!=='object'||!text(food.name||food.names?.en||food.names?.fr))problem('Each ingredient needs a named food.');
+ if(!food||typeof food!=='object'||!text(food.name||food.names?.en||food.names?.fr))problem('Enter a food name.');
  const result={id:text(food.id,120),name:text(food.name,500),names:{},state:text(food.state,100),source:text(food.source,150),sourceVersion:text(food.sourceVersion,100),category:food.category==='vegetable'?'vegetable':'other',nutrients:{},conversions:{},volumeStandard:food.volumeStandard==='metric-240'?'metric-240':undefined};
  for(const language of ['en','de','fr','sr'])if(food.names?.[language])result.names[language]=text(food.names[language],500);
- for(const key of Object.keys(NUTRIENTS)){const value=food.nutrients?.[key];result.nutrients[key]=typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9?value:value?.qualifier==='lt'&&Number.isFinite(value.value)&&value.value>=0?{qualifier:'lt',value:value.value}:null;}
- for(const [key,value]of Object.entries(food.conversions||{}))if(['mL','cup','tbsp','tsp','piece','stalk','gPerML'].includes(key)&&Number.isFinite(Number(value))&&Number(value)>0&&Number(value)<1e6)result.conversions[key]=Number(value);
+ for(const key of Object.keys(NUTRIENTS)){const value=food.nutrients?.[key];if(value!==null&&value!==undefined&&value!==''&&!(typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9)&&!(value?.qualifier==='lt'&&Number.isFinite(value.value)&&value.value>=0&&value.value<=1e9))problem('Enter a valid non-negative value for '+NUTRIENTS[key].label+'.');result.nutrients[key]=typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9?value:value?.qualifier==='lt'&&Number.isFinite(value.value)&&value.value>=0?{qualifier:'lt',value:value.value}:null;}
+ for(const [key,value]of Object.entries(food.conversions||{})){if(value!==null&&value!==undefined&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<=0||Number(value)>=1e6))problem('Enter a positive food conversion below 1,000,000.');if(['mL','cup','tbsp','tsp','piece','stalk','gPerML'].includes(key)&&Number.isFinite(Number(value))&&Number(value)>0&&Number(value)<1e6)result.conversions[key]=Number(value);}
  return result;
 }
 export function normaliseIngredient(value,{swaps=true}={}){
@@ -90,9 +90,9 @@ export function normalisePlan(value){
   if(!Array.isArray(value.meals)||value.meals.length>30)problem('Use at most 30 meals per plan.');plan.meals=value.meals.map(normaliseMeal);plan.supplements=text(value.supplements,12000);
  }else{
   if(!Array.isArray(value.routines)||value.routines.length>30)problem('Use at most 30 routines.');
-  plan.routines=value.routines.map(routine=>{
+  plan.routines=value.routines.map((routine,routineIndex)=>{
    if((routine.exercises||[]).length>60)problem('Use at most 60 exercises in a routine.');
-   return {id:text(routine.id,100)||uid(),name:text(routine.name,200)||'Training day',strongUrl:safeLink(routine.strongUrl,{strong:true}),instructions:text(routine.instructions,12000),exercises:(routine.exercises||[]).map(exercise=>({id:text(exercise.id,100)||uid(),name:text(exercise.name,200)||problem('Use an English exercise name.'),sets:text(exercise.sets,50),reps:text(exercise.reps,100),effort:text(exercise.effort,200),rest:text(exercise.rest,100),demoUrl:safeLink(exercise.demoUrl),instructions:Object.fromEntries(['en','de','fr','sr'].map(language=>[language,text(exercise.instructions?.[language],12000)]))}))};
+   return {id:text(routine.id,100)||uid(),name:text(routine.name,200)||'Training day',strongUrl:safeLink(routine.strongUrl,{strong:true}),instructions:text(routine.instructions,12000),exercises:(routine.exercises||[]).map((exercise,exerciseIndex)=>({id:text(exercise.id,100)||uid(),name:text(exercise.name,200)||problem('Routine '+(routineIndex+1)+', exercise '+(exerciseIndex+1)+': enter an exercise name.','routines.'+routineIndex+'.exercises.'+exerciseIndex+'.name'),sets:text(exercise.sets,50),reps:text(exercise.reps,100),effort:text(exercise.effort,200),rest:text(exercise.rest,100),demoUrl:safeLink(exercise.demoUrl),instructions:Object.fromEntries(['en','de','fr','sr'].map(language=>[language,text(exercise.instructions?.[language],12000)]))}))};
   });
  }
  if(JSON.stringify(plan).length>400000)problem('This plan is too large.');return plan;

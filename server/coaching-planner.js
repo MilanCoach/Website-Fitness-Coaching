@@ -19,6 +19,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
  async function saveFood(env,input,owner){const ingredient=validate(()=>normaliseIngredient({food:{...input.food,source:'Coach custom food',sourceVersion:'v'+((input.revision||0)+1)},quantity:100,unit:'g'})),food=ingredient.food,id=input.id||'custom:'+uid();food.id=id;const row=await db(env).prepare('INSERT INTO planner_foods (id,name,food,revision,created_at,updated_at,author) VALUES (?1,?2,?3,1,?4,?4,?5) ON CONFLICT(id) DO UPDATE SET name=excluded.name,food=excluded.food,revision=planner_foods.revision+1,updated_at=excluded.updated_at WHERE planner_foods.revision=?6 RETURNING revision').bind(id,food.name,JSON.stringify(food),now(),owner,input.revision||0).first();if(!row)fail('planner_conflict',409);return {food,revision:row.revision};}
  async function reviews(env,id){return {reviews:((await db(env).prepare('SELECT r.*,c.name FROM planner_reviews r JOIN coaching_clients c ON c.id=r.client_id WHERE (?1 IS NULL OR r.client_id=?1) ORDER BY r.submitted_at DESC LIMIT 200').bind(id||null).all()).results||[]).map(row=>({...row,plan:JSON.parse(row.snapshot),snapshot:undefined}))};}
  async function admin(env,action,input,owner,origin){
+  if(action==='review-queue')return json({reviews:(await db(env).prepare("SELECT r.id,r.client_id,r.submitted_at,c.name FROM planner_reviews r JOIN coaching_clients c ON c.id=r.client_id WHERE r.status='pending' ORDER BY r.submitted_at LIMIT 200").all()).results||[]});
   if(action==='saved-plans'){const query=clean(input.query||'',150);const versions=(await db(env).prepare('SELECT v.id,v.client_id,v.kind,v.sequence,v.title,v.author,v.published_at,v.base_version_id,v.review_id,c.name,s.completed_at AS mac_synced_at FROM planner_versions v JOIN coaching_clients c ON c.id=v.client_id LEFT JOIN planner_sync_receipts s ON s.version_id=v.id WHERE (?1=\'\' OR v.title LIKE ?2 OR c.name LIKE ?2) AND (?3 IS NULL OR v.client_id=?3) ORDER BY v.published_at DESC,v.id DESC').bind(query,'%'+query+'%',input.clientId||null).all()).results||[];return json({versions,...await templates(env,null,'coach'),...await reviews(env,null)});}
   if(input.clientId)await store.client(env,input.clientId);
   if(action==='bootstrap')return json({profile:await store.profile(env,input.clientId),versions:await store.versions(env,input.clientId),personalPlan:await diary.personalPlan(env,input.clientId),...await reviews(env,input.clientId),...await templates(env,input.clientId,'coach')});
@@ -45,7 +46,12 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
   }
   return null;
  }
+ async function checkinSummary(env,id){
+  const schedule=await db(env).prepare('SELECT checkin_schedule_enabled,checkin_interval_days,checkin_next_date FROM coaching_clients WHERE id=?1').bind(id).first(),last=await db(env).prepare('SELECT week_start,week_end,created_at,reviewed_at FROM coaching_checkins WHERE client_id=?1 ORDER BY created_at DESC LIMIT 1').bind(id).first();
+  return {nextDue:schedule?.checkin_schedule_enabled?schedule.checkin_next_date:null,intervalDays:schedule?.checkin_interval_days||7,last:last?{periodStart:last.week_start,periodEnd:last.week_end,submittedAt:last.created_at,reviewedAt:last.reviewed_at}:null};
+ }
  async function client(request,env,action,input,origin){
+  if(action==='setup-context')return json(await auth.setupContext(env,input.setupToken));
   if(action==='auth-options')return json(await auth.authenticationOptions(env,origin));
   if(action==='auth-verify')return auth.authenticationVerify(request,env,input,origin);
   if(action==='logout')return auth.logout(request,env);
@@ -53,13 +59,13 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
   const client=await auth.identity(request,env),id=client.client_id,actor='client:'+id;
   if(action==='register-options')return json(await auth.registrationOptions(env,input,origin,client));
   if(action==='register-verify')return auth.registrationVerify(request,env,input,origin,client);
-  if(action==='bootstrap'){const versions=await store.versions(env,id);return json({profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
+  if(action==='bootstrap'){const versions=await store.versions(env,id);return json({profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
   if(action==='version')return json({version:await store.version(env,input.id,id)});
   if(action==='profile')return json(await store.saveProfile(env,id,input,actor));
   if(action==='foods')return json(await foods(env));
   if(action==='file')return store.file(env,{...input,clientId:id});
   if(action==='personal-save')return json(await diary.savePersonal(env,id,input,actor));
-  if(action==='personal-restore')return json(await diary.restore(env,id,actor));
+  if(action==='personal-restore')return json(await diary.restore(env,id,actor,input));
   if(action==='review')return json(await diary.submitReview(env,id,input,actor),201);
   if(action==='day')return json(await diary.getDay(env,id,input.date));
   if(action==='day-save')return json(await diary.saveDay(env,id,input,actor));

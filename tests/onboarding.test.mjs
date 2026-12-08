@@ -107,7 +107,7 @@ test('monthly terms retain the original month-end anchor and validate IBAN check
 test('revocation or expiry during PDF creation prevents the final acceptance commit',async()=>{
  for(const change of ['revoke','expire']){
   const f=intakeFixture(),inv=await f.invite();let release;f.options.pdfGate=new Promise(r=>release=r);
-  const pending=f.api('submit',f.contract(inv.token));await new Promise(r=>setTimeout(r,15));
+  const started=new Promise(resolve=>f.options.pdfStarted=resolve),pending=f.api('submit',f.contract(inv.token));await started;
   if(change==='revoke')await f.api('admin/revoke',{id:inv.invite.id},true);else f.setNow(f.now+8*864e5);
   release();assert.equal((await pending).status,410);assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT id FROM onboarding_submissions').all()).results.length,0);
  }

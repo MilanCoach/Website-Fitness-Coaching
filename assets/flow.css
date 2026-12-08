@@ -187,3 +187,16 @@
   .application-page .contact-overlay, .application-page .contact-panel, .is-confirmed .confirmation-icon, .is-confirmed .confirmation-tick, .is-confirmed .confirmation-copy-window h2 { animation: none !important; }
   .confirmation-tick { stroke-dashoffset: 0; }
 }
+
+/* Mobile application uses the document as its single scrolling region. */
+@media (max-width:760px), (max-height:500px) and (pointer:coarse) {
+  .application-page .application-card,
+  .application-page .application-card.is-confirmed { height:auto; min-height:0; overflow:visible; }
+  .application-page .application-stage { height:auto; min-height:0; overflow:visible; overscroll-behavior:auto; }
+  .application-page .application-details-form { min-height:0; }
+  .application-page .method-bottom { margin-top:24px; padding-top:0; }
+  .application-page .time-slots, .application-page .calendar-times { max-height:none; overflow:visible; }
+  .application-page .site-footer { position:static; }
+  .application-page .application-actions { flex-wrap:wrap; }
+  .application-page .continue-booking { white-space:normal; }
+}
