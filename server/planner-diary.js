@@ -33,8 +33,8 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
    db(env).prepare('INSERT INTO planner_diary_history (id,client_id,date,revision,snapshot,actor,created_at) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_diaries WHERE client_id=?2 AND date=?3 AND revision=?4 AND snapshot=?5) ON CONFLICT(client_id,date,revision) DO NOTHING').bind(uid(),id,date,day.revision,snapshot,actor,stamp)
   ]);if(!result[0].results?.length)fail('planner_conflict',409);return getDay(env,id,date);
  }
- async function week(env,id,start,end){
-  const dates=validate(()=>dateRange(start,end)),rows=(await db(env).prepare('SELECT date,snapshot,revision FROM planner_diaries WHERE client_id=?1 AND date>=?2 AND date<=?3 ORDER BY date').bind(id,start,end).all()).results||[],days=[];
+ async function week(env,id,start,end,{maxDays=62}={}){
+  const dates=validate(()=>dateRange(start,end,maxDays)),rows=(await db(env).prepare('SELECT date,snapshot,revision FROM planner_diaries WHERE client_id=?1 AND date>=?2 AND date<=?3 ORDER BY date').bind(id,start,end).all()).results||[],days=[];
   for(const date of dates){const row=rows.find(row=>row.date===date),day=row?{...JSON.parse(row.snapshot),revision:row.revision}:null,version=day?null:await baseForDate(env,id,date);days.push({date,status:day?.meals?.length?'with-entries':'unlogged',targets:day?.targets||version?.plan.targets||{},day,totals:day?.meals?.length?diaryTotals(day):null});}
   const completed=days.filter(day=>day.status==='with-entries'),averages={};
   for(const key of Object.keys(NUTRIENTS)){const totals=completed.map(day=>day.totals[key]);averages[key]={value:completed.length&&totals.every(t=>t.value!==null)?totals.reduce((sum,t)=>sum+t.value,0)/completed.length:null,partial:totals.some(t=>t.partial),days:completed.length};}

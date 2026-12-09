@@ -157,6 +157,28 @@ test("an uncertain provider creation never repeats the POST or deletes the old a
   assert.equal((await f.api("/api/book",{name:"Test Guest",email:"CLIENT@example.com",message:"",website:"",...f.future(6)})).body.code,"booking_in_progress");
 });
 
+test('uncertain changes expire only after both dates and a provider check, without replaying creation',async()=>{
+ const f=bookingFixture(),seed=await f.book();f.options.uncertainCreate=true;
+ const result=await f.api(guestPath,{token:seed.guestToken,...f.future()});assert.equal(result.body.uncertain,true);
+ const created=bookingsCreated(f);f.setNow(f.now+40*86400000);
+ // A moved appointment still blocks recovery even after the original dates pass.
+ f.events.get('event-2').when={start_time:f.now/1000+3600,end_time:f.now/1000+5100};
+ await f.handle.retryBookingChanges(f.env);assert.equal((await f.env.ANALYTICS_DB.prepare('SELECT status FROM booking_change_operations').first()).status,'uncertain');
+ f.events.clear();f.bookings.clear();f.options.uncertainCreate=false;f.fresh();await f.handle.retryBookingChanges(f.env);
+ assert.equal((await f.env.ANALYTICS_DB.prepare('SELECT stage FROM booking_change_operations').first()).stage,'resolved');assert.equal(bookingsCreated(f),created);
+ assert.equal((await f.api('/api/book',{name:'Test Guest',email:'client@example.com',message:'',website:'',...f.future(4)})).status,201);
+});
+
+test('password-protected owner recovery verifies provider state and preserves its resolution note',async()=>{
+ const f=bookingFixture(),seed=await f.book();f.options.uncertainCreate=true;
+ const result=await f.api(guestPath,{token:seed.guestToken,...f.future()}),body={token:seed.ownerToken,password:f.env.BOOKING_ADMIN_PASSWORD,recoveryResolution:true,operationId:result.body.operationId,note:'Checked Nylas and removed both meetings and Zoom rooms.'};
+ assert.equal((await f.api('/api/booking/admin',{...body,password:'incorrect'})).status,401);
+ const view=await f.api('/api/booking/admin',{token:seed.ownerToken,password:f.env.BOOKING_ADMIN_PASSWORD});assert.equal(view.body.recovery.operationId,result.body.operationId);
+ assert.equal((await f.api('/api/booking/admin',body)).body.code,'booking_recovery_events_remain');
+ f.events.clear();f.bookings.clear();f.rooms.clear();assert.equal((await f.api('/api/booking/admin',body)).body.recovered,true);
+ const stored=await f.env.ANALYTICS_DB.prepare('SELECT result FROM booking_change_operations').first();assert.equal(JSON.parse(stored.result).note,body.note);assert.equal(bookingsCreated(f),2);
+});
+
 test("missing setup, inadequate Zoom scopes and shared rooms fail before changing either appointment",async()=>{
   for(const configure of [f=>delete f.env.ZOOM_CLIENT_SECRET,f=>f.options.zoomScopes="meeting:read:meeting:admin",f=>f.rooms.get("90000000001").type=3,f=>f.options.zoomUnknown=true]){
     const f=bookingFixture(),seed=await f.book();configure(f);

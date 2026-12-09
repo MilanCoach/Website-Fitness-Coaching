@@ -36,6 +36,23 @@ export function createBillingSync({now=()=>Date.now(),fetch=globalThis.fetch,mai
   const key='stripe-global-'+stripeMode(env),last=await env.ONBOARDING_DB.prepare('SELECT value FROM coaching_settings WHERE key=?1').bind(key).first();if(!force&&last&&Number(last.value)>now()-3600000)return;const stripe=client(env,fetch),start=from||Math.floor(now()/1000)-32*86400,end=to||Math.floor(now()/1000),created={gte:start,lt:end};
   for(const [kind,list]of [['payout',()=>stripe.payouts.list({limit:100,created})],['balance_transaction',()=>stripe.balanceTransactions.list({limit:100,created})],['refund',()=>stripe.refunds.list({limit:100,created})]])for(const item of await collect(list(),10000))await storeSnapshot(env,kind,item,null,now());await env.ONBOARDING_DB.prepare('INSERT INTO coaching_settings (key,value,updated_at) VALUES (?1,?2,?3) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(key,String(now()),now()).run();
  }
- async function periodic(env){if(!env.STRIPE_SECRET_KEY||!env.ONBOARDING_DB)return;if(!await env.ONBOARDING_DB.prepare('SELECT client_id FROM billing_accounts WHERE mode=?1 AND customer_id IS NOT NULL LIMIT 1').bind(stripeMode(env)).first())return;const rows=(await env.ONBOARDING_DB.prepare('SELECT client_id FROM billing_accounts WHERE mode=?1 AND customer_id IS NOT NULL AND COALESCE(last_reconciled_at,0)<?2 AND lease_until<=?3 ORDER BY COALESCE(last_reconciled_at,0) LIMIT 4').bind(stripeMode(env),now()-15*60000,now()).all()).results||[];for(const row of rows)await reconcile(env,row.client_id).catch(()=>{});await global(env).catch(()=>{});}
- return {reconcile,periodic,global};
+ async function progress(env){
+  return env.ONBOARDING_DB.prepare('SELECT COUNT(*) AS pending,MIN(requested_at) AS oldestRequestedAt FROM billing_reconcile_jobs WHERE mode=?1').bind(stripeMode(env)).first();
+ }
+ async function periodic(env,{force=false}={}){
+  if(!env.STRIPE_SECRET_KEY||!env.ONBOARDING_DB)return;
+  const mode=stripeMode(env),timestamp=now();
+  await env.ONBOARDING_DB.prepare('INSERT INTO billing_reconcile_jobs (client_id,mode,requested_at) SELECT client_id,mode,?1 FROM billing_accounts WHERE mode=?2 AND customer_id IS NOT NULL AND (?3 OR COALESCE(last_reconciled_at,0)<?4) ON CONFLICT(client_id,mode) DO NOTHING').bind(timestamp,mode,force?1:0,timestamp-15*60000).run();
+  const jobs=(await env.ONBOARDING_DB.prepare('SELECT j.* FROM billing_reconcile_jobs j JOIN billing_accounts a ON a.client_id=j.client_id AND a.mode=j.mode WHERE j.mode=?1 AND j.next_attempt_at<=?2 AND a.lease_until<=?2 ORDER BY j.requested_at,j.client_id LIMIT 50').bind(mode,timestamp).all()).results||[];
+  let processed=0,failed=0,index=0;
+  await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{
+   while(index<jobs.length){const job=jobs[index++];try{
+    await reconcile(env,job.client_id);
+    await env.ONBOARDING_DB.prepare('DELETE FROM billing_reconcile_jobs WHERE client_id=?1 AND mode=?2 AND requested_at=?3').bind(job.client_id,mode,job.requested_at).run();processed++;
+   }catch(error){failed++;await env.ONBOARDING_DB.prepare('UPDATE billing_reconcile_jobs SET attempts=attempts+1,next_attempt_at=?1,last_error=?2 WHERE client_id=?3 AND mode=?4 AND requested_at=?5').bind(now()+Math.min(3600000,60000*2**Math.min(job.attempts,6)),error.code||'reconciliation_failed',job.client_id,mode,job.requested_at).run();}}
+  }));
+  if(jobs.length)await global(env).catch(()=>{});
+  return {processed,failed,...await progress(env)};
+ }
+ return {reconcile,periodic,global,progress};
 }

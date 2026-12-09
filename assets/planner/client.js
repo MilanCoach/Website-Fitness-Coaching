@@ -23,11 +23,12 @@ async function login(){
  box.append(action,p('Lost access? Contact your coach to verify your identity and arrange recovery.','muted'));root.append(box);
  if(setupToken){action.disabled=true;try{const context=await api('setup-context',{setupToken});action.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null));action.disabled=false;}catch(error){action.before(p(error.message,'notice error'));}}
 }
-async function loadData({initial=false}={}){
- const generation=++loadGeneration,previous=data,next=await api('bootstrap');if(generation!==loadGeneration)return false;
+async function loadData({initial=false,background=false}={}){
+ const generation=++loadGeneration,previous=data,editRevision=revision,next=await api('bootstrap');
+ if(generation!==loadGeneration||background&&(dirty||saving||saveFailure||revision!==editRevision||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))return false;
  for(const kind of ['nutrition','training'])if(initial||!selected[kind]||selected[kind].id===previous?.current[kind]?.id)selected[kind]=next.current[kind];
  data=next;personal=data.personalPlan;ownPlan=data.ownPlan||null;if(initial)ownSelected=!!ownPlan;
- if(ownSelected&&!ownPlan)ownSelected=false;daily=null;document.documentElement.lang=lang();return true;
+ if(ownSelected&&!ownPlan)ownSelected=false;if(!background)daily=null;document.documentElement.lang=lang();return true;
 }
 async function open(){try{await loadData({initial:true});view='home';nutritionTab='plan';render();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
 async function setView(next){
@@ -143,7 +144,7 @@ function settings(content){
 }
 async function refreshOnReturn(){
  if(!data||document.hidden||refreshing||dirty||saving||saveFailure||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
- refreshing=true;try{const before=JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary]);await loadData();if(before!==JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary]))render();}catch(error){if(error.code==='client_sign_in_required'){data=null;await login();}else showError(error);}finally{refreshing=false;}
+ refreshing=true;try{const before=JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary]);if(!await loadData({background:true}))return;if(before!==JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary])){daily=null;render();}}catch(error){if(error.code==='client_sign_in_required'&&!dirty&&!saving&&!saveFailure){data=null;await login();}else showError(error);}finally{refreshing=false;}
 }
 window.addEventListener('focus',refreshOnReturn);document.addEventListener('visibilitychange',refreshOnReturn);
 window.addEventListener('beforeunload',event=>{if(dirty||saving||saveFailure){event.preventDefault();event.returnValue='';}});

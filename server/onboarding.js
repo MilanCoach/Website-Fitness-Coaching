@@ -1,5 +1,6 @@
 import {createCoachingPlanner} from './coaching-planner.js';
 import {syncStatus,confirmSync} from './coaching-sync.js';
+import {syncPage} from './sync-page.js';
 import {createBankPayments} from './coaching-bank-payments.js';
 import {whatsappMode} from './whatsapp-mode.js';
 import {keyedToken} from './onboarding-downloads.js';
@@ -34,7 +35,7 @@ const pageHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no
 export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=makePDF,turnstileVerify=verifyTurnstile,sanitize=sanitizeUpload,stripeFactory}={}){
  const mail=createIntakeMail({now,fetch}),payments=createIntakePayments({now,fetch,mail,...(stripeFactory?{client:stripeFactory}:{})});
  const getJSON=async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();};
- const putJSON=(env,key,value)=>env.ONBOARDING_FILES.put(key,JSON.stringify(value),{httpMetadata:{contentType:'application/json'}});
+ const putJSON=async(env,key,value,{syncChanged=true}={})=>{await env.ONBOARDING_FILES.put(key,JSON.stringify(value),{httpMetadata:{contentType:'application/json'}});const match=/^submissions\/([^/]+)\/(?:record|manifest)\.json$/.exec(key);if(syncChanged&&match)await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET sync_revision=sync_revision+1 WHERE id=?1').bind(match[1]).run();};
  const planner=createCoachingPlanner({now,mail});
  const proofs=submissionProofs({now,fetch,verify:turnstileVerify}),uploader=createUploadPipeline({now,proofs,sanitize});
  const bankPayments=createBankPayments({now,mail,getJSON}),downloads=createDownloads({now,fetch,getJSON}),cancellations=createCancellations({now,mail,payments}),billingRequests=createBillingRequests({now,mail,payments});
@@ -74,7 +75,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   if(['questionnaire','checkin'].includes(invite.kind)){
    const {row,record}=await contractRecord(env,invite.client_id);
    if(!row.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);
-   result.identity=record.data.identity;result.permissions=record.data.consents;const client=await env.ONBOARDING_DB.prepare('SELECT preferred_channel FROM coaching_clients WHERE id=?1').bind(invite.client_id).first();result.preferredChannel=client?.preferred_channel||'email';
+   result.identity=record.data.identity;result.permissions=record.data.consents;const client=await env.ONBOARDING_DB.prepare('SELECT preferred_channel FROM coaching_clients WHERE id=?1').bind(invite.client_id).first();result.preferredChannel=client?.preferred_channel?.startsWith('whatsapp')?'whatsapp':'email';
   }
   if(invite.kind==='guardian'){
    const {record}=await contractRecord(env,invite.client_id);
@@ -268,12 +269,12 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const isAdmin=path.startsWith('/api/onboarding/admin'),isSync=path.startsWith('/api/onboarding/sync');
    let owner;if(isAdmin||isSync)owner=await adminIdentity(request,env,{sync:isSync,now:now()});
    if(isSync&&request.method==='GET'){
-    if(path.endsWith('/status'))return json({...await syncStatus(env),plans:true});
+    if(path.endsWith('/status'))return json({...await syncStatus(env),plans:true,manifestCache:true,archiveId:(await env.ONBOARDING_DB.prepare("SELECT value FROM coaching_settings WHERE key='mac-sync-archive-id'").first())?.value});
     if(['/plan-list','/plan-manifest','/plan-file'].some(ending=>path.endsWith(ending)))return await planner.store.sync(env,path.split('/').at(-1),Object.fromEntries(url.searchParams));
     const id=url.searchParams.get('submission');
-    if(path.endsWith('/list'))return json({submissions:(await env.ONBOARDING_DB.prepare('SELECT id,client_id,kind,name,created_at,manifest_key,current,archive_requested_at,archived_at FROM onboarding_submissions WHERE current=1 OR (archive_requested_at IS NOT NULL AND superseded_at IS NULL) ORDER BY created_at,id').all()).results||[]});
+    if(path.endsWith('/list'))return json(await syncPage(env,'submissions',Object.fromEntries(url.searchParams)));
     const row=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions WHERE id=?1').bind(id).first();if(!row)fail('not_found',404);
-    if(path.endsWith('/manifest')){const manifest=row.archive_manifest?JSON.parse(row.archive_manifest):await getJSON(env,row.manifest_key);if(!row.archive_manifest){for(const file of manifest.files.filter(file=>file.id==='record'||!file.sha256)){const bytes=new Uint8Array(await new Response((await env.ONBOARDING_FILES.get(file.key)).body).arrayBuffer());file.sha256=await hashBytes(bytes);file.size=bytes.length;}await putJSON(env,row.manifest_key,manifest);}return json({...manifest,current:!!row.current,archiveRequestedAt:row.archive_requested_at,files:manifest.files.map(file=>({...file,syncEligible:attachmentDownloadAllowed(env,file)})),archiveDigest:await archiveDigest(manifest)});}
+    if(path.endsWith('/manifest')){const manifest=row.archive_manifest?JSON.parse(row.archive_manifest):await getJSON(env,row.manifest_key);if(!row.archive_manifest){for(const file of manifest.files.filter(file=>file.id==='record'||!file.sha256)){const bytes=new Uint8Array(await new Response((await env.ONBOARDING_FILES.get(file.key)).body).arrayBuffer());file.sha256=await hashBytes(bytes);file.size=bytes.length;}await putJSON(env,row.manifest_key,manifest,{syncChanged:false});}return json({...manifest,current:!!row.current,archiveRequestedAt:row.archive_requested_at,files:manifest.files.map(file=>({...file,syncEligible:attachmentDownloadAllowed(env,file)})),archiveDigest:await archiveDigest(manifest)});}
     if(path.endsWith('/file'))return await download(env,row,url.searchParams.get('file'),true);
     fail('not_found',404);
    }
@@ -386,7 +387,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const record=await getJSON(env,`submissions/${row.id}/record.json`),result=await getJSON(env,row.result_key);
    const origin=env.ONBOARDING_ORIGIN;if(origin){if(row.kind==='guardian')await reconcileGuardians(env,row.client_id,origin);else if(record.data.minor)await ensureGuardianInvitation(env,record,origin);await notifySubmission(env,record,result,origin);}
   }
-  await env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='left',updated_at=?1 WHERE id IN (SELECT client_id FROM coaching_cancellations WHERE status='processed' AND calculated_end<?2)").bind(now(),new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})).run();
+  await env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='left',updated_at=?1 WHERE id IN (SELECT c.client_id FROM coaching_cancellations c JOIN onboarding_submissions s ON s.id=c.contract_id AND s.client_id=c.client_id AND s.kind='contract' AND s.current=1 WHERE c.status='processed' AND c.calculated_end<?2)").bind(now(),new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})).run();
   await bankPayments.cleanup(env);await payments.cleanup(env);
   await checkins.schedule(env);
   await mail.drain(env);

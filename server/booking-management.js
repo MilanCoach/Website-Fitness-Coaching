@@ -45,21 +45,23 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     ]);
     return { id, version: 0, rescheduleUrl: links.rescheduleUrl, cancelUrl: links.cancelUrl };
   }
-  async function authenticate(env, token, role) {
+  async function authenticate(env, token, role, {recovery=false}={}) {
     if (!tokenValid(token)) fail("invalid_booking_link", 404);
     const db = await database(env);
     const column = role === "owner" ? "owner_token_hash" : "guest_token_hash";
     const row = await db.prepare(`SELECT * FROM managed_bookings WHERE ${column} = ?1`).bind(await digest(token)).first();
-    if (!row || row.expires_at <= now()) fail("invalid_booking_link", 404);
+    if (!row || row.expires_at <= now() && !(recovery && role === 'owner' && row.operation_id)) fail("invalid_booking_link", 404);
     return row;
   }
   async function view(env, token, role) {
-    const row = await authenticate(env, token, role);
+    const row = await authenticate(env, token, role, {recovery:true});
+    const operation = row.operation_id ? await loadOperation(env,row.operation_id) : null;
     const count = await env.ANALYTICS_DB.prepare("SELECT reschedules FROM booking_reschedule_counts WHERE email_hash = ?1").bind(row.email_hash).first();
     const remaining = Math.max(0, MAX_RESCHEDULES - (count?.reschedules || 0));
     return { ok: true, state: row.operation_id ? "processing" : row.status === "cancelled_closed" ? "closed" : role === "guest" && remaining === 0 ? "limited" : row.status, remaining,
       booking: { name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone },
       contactEmail: env.MAIL_TO,
+      ...(role === 'owner' && operation?.status === 'uncertain' ? {recovery:{operationId:operation.id,requestedStart:operation.desired_start ? new Date(operation.desired_start*1000).toISOString() : null}} : {}),
       ...(role === "owner" ? { defaultReason: DEFAULT_CANCELLATION_REASON, defaultClosedReason: DEFAULT_CLOSED_CANCELLATION_REASON, inviteToReschedule: true } : {}) };
   }
   async function current(env, reference) {
@@ -91,6 +93,34 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     return { ok: true, pending: true, operationId: operation.id, uncertain: operation.status === "uncertain" };
   }
   async function loadOperation(env, id) { return env.ANALYTICS_DB.prepare("SELECT * FROM booking_change_operations WHERE id = ?1").bind(id).first(); }
+  async function recoverUncertain(env,id,{automatic=false,note=''}={}) {
+    const db=await database(env),operation=await loadOperation(env,id);
+    if(!operation||operation.status!=='uncertain')return false;
+    const source=JSON.parse(operation.source),lastEnd=Math.max(source.end_seconds,(operation.desired_start||0)+BOOKING_MINUTES*60);
+    // A provider POST with an unknown outcome is never replayed. Automatic recovery
+    // waits until both appointments have passed and verifies there is no future event.
+    if(automatic&&now()<lastEnd*1000+DAY)return false;
+    if(!automatic&&(typeof note!=='string'||!note.trim()||note.length>2000))fail('booking_recovery_note_required',400);
+    const lease=crypto.randomUUID(),claimed=await db.prepare("UPDATE booking_change_operations SET lease_id=?1,lease_until=?2 WHERE id=?3 AND status='uncertain' AND lease_until<=?4 RETURNING id").bind(lease,now()+300000,id,now()).first();
+    if(!claimed)return false;
+    try{
+      const event=await scheduler.event(env,source.event_id,source.calendar_id);
+      const future=event&&event.status!=='cancelled'&&(!Number.isSafeInteger(event.when?.end_time)||event.when.end_time>now()/1000);
+      if(future||await scheduler.upcoming(env,{calendarId:source.calendar_id},source.email,Math.floor(now()/1000))){if(!automatic)fail('booking_recovery_events_remain',409);return false;}
+      const resolution={at:now(),automatic,note:automatic?'Both appointment times passed; provider confirmed no future appointment.':note.trim()};
+      await db.batch([
+        db.prepare("UPDATE managed_bookings SET operation_id=NULL,status='cancelled_closed',version=version+1 WHERE id=?1 AND operation_id=?2 AND EXISTS(SELECT 1 FROM booking_change_operations WHERE id=?2 AND lease_id=?3)").bind(source.id,id,lease),
+        db.prepare("UPDATE booking_change_operations SET status='failed',stage='resolved',error_code='booking_recovered',result=?1,updated_at=?2 WHERE id=?3 AND lease_id=?4 AND status='uncertain'").bind(JSON.stringify(resolution),now(),id,lease)
+      ]);
+      return true;
+    }finally{await db.prepare('UPDATE booking_change_operations SET lease_id=NULL,lease_until=0,updated_at=?1 WHERE id=?2 AND lease_id=?3').bind(now(),id,lease).run();}
+  }
+  async function resolveUncertain(env,token,{operationId,note}) {
+    const row=await authenticate(env,token,'owner',{recovery:true});
+    if(row.operation_id!==operationId)fail('booking_changed',409);
+    if(!await recoverUncertain(env,operationId,{note}))fail('booking_in_progress',409);
+    return {ok:true,recovered:true};
+  }
   async function process(env, id) {
     const db = await database(env);
     const lease = crypto.randomUUID();
@@ -233,10 +263,10 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
   }
   async function retry(env) {
     const db = await database(env);
-    const {results} = await db.prepare("SELECT id FROM booking_change_operations WHERE (status='pending' AND lease_until<=?1) OR (status='complete' AND notifications IS NOT NULL) ORDER BY updated_at LIMIT 2").bind(now()).all();
+    const {results} = await db.prepare("SELECT id FROM booking_change_operations WHERE (status IN ('pending','uncertain') AND lease_until<=?1) OR (status='complete' AND notifications IS NOT NULL) ORDER BY updated_at LIMIT 2").bind(now()).all();
     for (const row of results) {
       const operation = await loadOperation(env,row.id);
-      try { if (operation.status === "complete") await flush(env,operation); else await process(env,row.id); }
+      try { if (operation.status === "complete") await flush(env,operation); else if(operation.status==='uncertain'){await recoverUncertain(env,row.id,{automatic:true});await db.prepare("UPDATE booking_change_operations SET updated_at=?1 WHERE id=?2 AND status='uncertain'").bind(now(),row.id).run();}else await process(env,row.id); }
       catch { console.error("Booking change retry deferred"); }
     }
     await db.batch([
@@ -244,5 +274,5 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       db.prepare("DELETE FROM managed_bookings WHERE expires_at<?1 AND operation_id IS NULL").bind(now()-30*DAY)
     ]);
   }
-  return {register,view,current,rememberZoom,assertCanBook,change,poll,retry};
+  return {register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain};
 }

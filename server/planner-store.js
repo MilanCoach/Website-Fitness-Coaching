@@ -2,6 +2,7 @@ import {hashBytes,json,fail,clean} from './onboarding-core.js';
 import {archiveDigest} from './onboarding-replacements.js';
 import {normalisePlan,clone,uid} from '../assets/planner/model.js';
 import {makePlanExcel,makePlanPDF} from './planner-exports.js';
+import {syncPage} from './sync-page.js';
 export const versionRow=row=>row?{id:row.id,clientId:row.client_id,kind:row.kind,sequence:row.sequence,title:row.title,author:row.author,publishedAt:row.published_at,baseVersionId:row.base_version_id,reviewId:row.review_id,plan:JSON.parse(row.plan)}:null;
 export const validate=fn=>{try{return fn();}catch(error){fail('planner_invalid_input',400,clean(error.message,400));}};
 export const plannerEvent=(env,{clientId,subjectId=null,kind,actor,at,detail={}})=>env.ONBOARDING_DB.prepare('INSERT INTO planner_events (id,client_id,subject_id,kind,actor,created_at,detail) VALUES (?1,?2,?3,?4,?5,?6,?7)').bind(uid(),clientId,subjectId,kind,actor,at,JSON.stringify(detail));
@@ -41,7 +42,7 @@ export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
  async function manifest(env,id,clientId){const row=await db(env).prepare('SELECT manifest_key FROM planner_versions WHERE id=?1 AND client_id=?2').bind(id,clientId).first();if(!row)fail('plan_not_found',404);const object=await env.ONBOARDING_FILES.get(row.manifest_key);if(!object)fail('plan_file_unavailable',503);return object.json();}
  async function file(env,input){const m=await manifest(env,input.id,input.clientId),entry=m.files.find(file=>file.id===input.file);if(!entry)fail('file_not_found',404);const object=await env.ONBOARDING_FILES.get(entry.key);if(!object)fail('file_not_found',404);return new Response(object.body,{headers:{'Content-Type':entry.mime,'Content-Disposition':'attachment; filename="'+entry.name+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});}
  async function sync(env,action,input){
-  if(action==='plan-list')return json({plans:(await db(env).prepare('SELECT v.id,v.client_id,v.kind,v.published_at,s.completed_at FROM planner_versions v LEFT JOIN planner_sync_receipts s ON s.version_id=v.id ORDER BY v.published_at,v.id').all()).results||[]});
+  if(action==='plan-list')return json(await syncPage(env,'plans',input));
   const row=await db(env).prepare('SELECT client_id FROM planner_versions WHERE id=?1').bind(input.version||input.id).first();if(!row)fail('plan_not_found',404);const body={...input,id:input.version||input.id,clientId:row.client_id};
   if(action==='plan-file')return file(env,body);const m=await manifest(env,body.id,body.clientId);
   if(action==='plan-manifest')return json(m);

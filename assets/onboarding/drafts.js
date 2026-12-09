@@ -18,6 +18,22 @@ export async function sweepExpired(){
 export async function clearDraft(id){
  const rows=await transaction('readonly',s=>s.getAllKeys());for(const key of rows)if(key===id||String(key).startsWith(id+':'))await transaction('readwrite',s=>s.delete(key));
 }
+export const checkinDraftId=inviteId=>invitationHash('checkin:'+inviteId);
+export async function checkinDraftStore(inviteId,keyHex,expiresAt){
+ const id=await checkinDraftId(inviteId),store=await draftStore(id,keyHex,expiresAt);
+ if(await store.load())return store;
+ // Earlier versions keyed drafts by a rotating access token. Recover only a draft
+ // that authenticates with this invitation's AES key, then re-encrypt its files.
+ const rows=await transaction('readonly',s=>s.getAll());
+ for(const row of rows.filter(row=>/^[a-f0-9]{64}$/.test(row.id)&&row.id!==id&&row.expiresAt>Date.now())){
+  const previous=await draftStore(row.id,keyHex,expiresAt);let saved;
+  try{saved=await previous.load();}catch{continue;}
+  if(!saved)continue;
+  for(const meta of saved.files||[]){const file=await previous.loadFile(meta);if(!file)throw new Error('A saved draft attachment is missing.');await store.saveFile(meta.id,file);}
+  await store.save(saved);await previous.clear();break;
+ }
+ return store;
+}
 export async function draftStore(id,keyHex,expiresAt){
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(keyHex.match(/../g),b=>parseInt(b,16)),'AES-GCM',false,['encrypt','decrypt']);
  let closed=false;

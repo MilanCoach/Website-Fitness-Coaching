@@ -41,3 +41,25 @@ test('a website confirmation outage is reported separately from successful local
  const f=await fixture(),root=await mkdtemp(path.join(os.tmpdir(),'coaching-ack-'));try{const request=(endpoint,...args)=>endpoint==='complete'?Promise.reject(new Error('HTTP 503')):f.request(endpoint,...args),first=await syncSubmissions({destination:root,request});assert.equal(first.failed,0);assert.equal(first.confirmationPending,3);assert.equal((await walk(root)).filter(file=>file.endsWith('.pdf')).length,3);const count=(await walk(root)).length,retry=await syncSubmissions({destination:root,request:f.request});assert.equal(retry.copied,0);assert.equal(retry.confirmationPending,0);assert.equal(retry.acknowledged,3);assert.equal((await walk(root)).length,count);}finally{await rm(root,{recursive:true,force:true});}
 });
 test('a missing sync migration is diagnosed before files are processed',async()=>{const f=await fixture();f.env.ONBOARDING_DB.sqlite.exec('DROP TABLE coaching_sync_receipts');await assert.rejects(f.request('status'),/database needs updating/);});
+
+test('unchanged syncs use cached manifests, while local changes and requested full checks are verified',async()=>{
+ const f=await fixture(),root=await mkdtemp(path.join(os.tmpdir(),'coaching-cache-')),calls=[];
+ const request=(endpoint,...args)=>{calls.push(endpoint);return f.request(endpoint,...args);};
+ try{
+  assert.equal((await syncSubmissions({destination:root,request})).failed,0);calls.length=0;
+  const second=await syncSubmissions({destination:root,request});assert.equal(second.failed,0);assert.equal(calls.filter(action=>['manifest','complete','plan-manifest','plan-complete','file'].includes(action)).length,0);
+  const pdf=(await walk(root)).find(file=>file.endsWith('.pdf'));await writeFile(pdf,'My local modification');calls.length=0;
+  const repaired=await syncSubmissions({destination:root,request});assert.equal(repaired.failed,0);assert.equal(repaired.copied,1);assert.equal(await readFile(pdf,'utf8'),'My local modification');assert.ok(calls.includes('manifest'));
+  calls.length=0;assert.equal((await syncSubmissions({destination:root,request,verifyAll:true})).failed,0);assert.equal(calls.filter(action=>action==='manifest').length,3);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('sync list pagination handles equal timestamps without skipping or duplicating documents',async()=>{
+ const f=await fixture();const ids=[];
+ for(let i=0;i<205;i++){
+  const id='pagination-'+String(i).padStart(3,'0');ids.push(id);
+  await f.env.ONBOARDING_DB.prepare("INSERT INTO onboarding_submissions(id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key) VALUES(?1,?1,'client','checkin','Client','client@example.com',?2,'manifest',?1,?2,?1,'result')").bind(id,f.now).run();
+ }
+ const rows=[];let cursor='';do{const page=await(await f.request('list',{limit:100,...(cursor?{cursor}:{})})).json();assert.ok(page.submissions.length<=100);rows.push(...page.submissions);cursor=page.nextCursor;}while(cursor);
+ assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);assert.equal(rows.filter(row=>ids.includes(row.id)).length,205);
+});

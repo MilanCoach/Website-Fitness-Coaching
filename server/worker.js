@@ -559,6 +559,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     if (!capabilities(env).calendar) fail("service_unavailable",503);
     const role = path === "/api/booking/admin" || path === "/api/booking/cancel" || path === "/api/booking/change-status" && body.role === "owner" ? "owner" : "guest";
     if (role === "owner") await verifyOwnerPassword(request,env,body.password);
+    if(path==='/api/booking/admin'&&body.recoveryResolution===true)return json(await management.resolveUncertain(env,body.token,body));
     if (["/api/booking/manage","/api/booking/admin"].includes(path)) return json(await management.view(env,body.token,role));
     if (path === "/api/booking/change-status") {
       const progress = await management.poll(env,body.token,role,body.operationId);

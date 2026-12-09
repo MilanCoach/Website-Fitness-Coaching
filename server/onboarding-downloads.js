@@ -86,7 +86,7 @@ export function createDownloads({now=()=>Date.now(),fetch=globalThis.fetch,getJS
  async function bundle(env,token,context){
   const {grant,row}=await resolve(env,token,{verified:true}),manifest=await getJSON(env,row.manifest_key),files=manifest.files.filter(file=>!file.ownerOnly);
   let changed=false;for(const file of files){const source=await env.ONBOARDING_FILES.get(file.key);if(!source)fail('document_not_available',404);const secured=await secureAttachment(env,file,source,fetch);changed=changed||secured.changed;await secured.object.body.cancel();}
-  if(changed)await env.ONBOARDING_FILES.put(row.manifest_key,JSON.stringify(manifest),{httpMetadata:{contentType:'application/json'}});
+  if(changed){await env.ONBOARDING_FILES.put(row.manifest_key,JSON.stringify(manifest),{httpMetadata:{contentType:'application/json'}});await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET sync_revision=sync_revision+1 WHERE id=?1').bind(row.id).run();}
   const consumed=await env.ONBOARDING_DB.prepare('UPDATE onboarding_downloads SET used_at=?1,otp_hash=NULL WHERE id=?2 AND used_at IS NULL AND revoked_at IS NULL AND expires_at>?1 RETURNING id').bind(now(),grant.id).first();if(!consumed)fail('download_unavailable',410);
   const zip=zipFiles(files,file=>env.ONBOARDING_FILES.get(file.key));if(context?.waitUntil)context.waitUntil(zip.completion);
   return new Response(zip.body,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="${row.kind}-documents.zip"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});

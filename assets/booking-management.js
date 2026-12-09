@@ -65,7 +65,17 @@
     booking = result.booking; contactEmail=result.contactEmail || contactEmail;
     if (result.state === "limited") { limited(); return; }
     if (result.state === "closed") { showStatus("This call has been cancelled.","Please email me if you need further help."); return; }
-    if (result.state === "processing") { showStatus("Your booking is being updated.","Please check your email shortly. If you have not received an update, contact me."); return; }
+    if (result.state === "processing") {
+      showStatus("Your booking is being updated.","Please check your email shortly. If you have not received an update, contact me.");
+      if(owner&&result.recovery){
+        const note=document.createElement('textarea'),label=document.createElement('label'),recover=document.createElement('button');
+        label.textContent='After checking Nylas and Zoom, remove any old or replacement appointment before resolving this change. Record what you checked:';
+        note.maxLength=2000;label.append(note);recover.type='button';recover.className='button';recover.textContent='Verify calendar and resolve';
+        recover.addEventListener('click',async()=>{if(!note.value.trim()){note.focus();return;}recover.disabled=true;try{await api('/api/booking/admin',{recoveryResolution:true,operationId:result.recovery.operationId,note:note.value});showStatus('Booking change resolved.','The guest can make a new booking.');label.remove();recover.remove();}catch(error){element('booking-status-note').textContent=error.message;}finally{recover.disabled=false;}});
+        status.append(label,recover);
+      }
+      return;
+    }
     if (owner && result.state !== "active") { showStatus("This call has been cancelled.","The guest has been invited to choose another time."); return; }
     status.hidden=true; unlock.hidden=true; editor.hidden=false;
     element("booking-person").textContent=`${booking.name} · ${booking.email}`;
