@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {emptyPlan,normalisePlan} from '../assets/planner/model.js';
 async function until(predicate){for(let i=0;i<200;i++){if(predicate())return;await new Promise(setImmediate);}assert.fail('Expected diary state did not appear');}
+const clock=Date.now;
 const findButton=(root,text)=>[...root.querySelectorAll('button')].find(button=>button.textContent===text);
 async function fixture(suffix){
  const dom=new JSDOM('<!doctype html><main id="portal"></main>',{url:'https://coaching.example/client',pretendToBeVisual:true});
@@ -22,14 +23,14 @@ async function fixture(suffix){
 }
 test('returning to an unchanged diary preserves its date, revision and working save controls',async()=>{
  const f=await fixture('unchanged-diary'),before=f.requests.filter(row=>row.action==='bootstrap').length;
- f.dom.window.dispatchEvent(new f.dom.window.Event('focus'));await until(()=>f.requests.filter(row=>row.action==='bootstrap').length>before);await new Promise(setImmediate);
+ Date.now=()=>clock()+31000;f.dom.window.dispatchEvent(new f.dom.window.Event('focus'));await until(()=>f.requests.filter(row=>row.action==='bootstrap').length>before);await new Promise(setImmediate);
  f.change(120);findButton(f.root,'Home').click();await until(()=>/^Welcome/.test(f.root.querySelector('h1')?.textContent||''));
- const saved=f.requests.find(row=>row.action==='day-save').body.day;assert.match(saved.date,/^\d{4}-\d{2}-\d{2}$/);assert.equal(saved.revision,0);assert.equal(saved.meals[0].ingredients[0].quantity,120);f.dom.window.close();
+ const saved=f.requests.find(row=>row.action==='day-save').body.day;assert.match(saved.date,/^\d{4}-\d{2}-\d{2}$/);assert.equal(saved.revision,0);assert.equal(saved.meals[0].ingredients[0].quantity,120);f.dom.window.close();Date.now=clock;
 });
 test('edits made while the focus refresh is waiting are retained and saved',async()=>{
  const f=await fixture('in-flight-diary');let release;f.state.gate=new Promise(resolve=>{release=resolve;});
- f.dom.window.dispatchEvent(new f.dom.window.Event('focus'));f.change(135);release();await new Promise(setImmediate);
+ Date.now=()=>clock()+31000;f.dom.window.dispatchEvent(new f.dom.window.Event('focus'));f.change(135);release();await new Promise(setImmediate);
  assert.equal(f.root.querySelector('input[aria-label="Quantity of Oats"]').value,'135');
  f.state.gate=null;findButton(f.root,'Home').click();await until(()=>/^Welcome/.test(f.root.querySelector('h1')?.textContent||''));
- assert.equal(f.requests.find(row=>row.action==='day-save').body.day.meals[0].ingredients[0].quantity,135);f.dom.window.close();
+ assert.equal(f.requests.find(row=>row.action==='day-save').body.day.meals[0].ingredients[0].quantity,135);f.dom.window.close();Date.now=clock;
 });

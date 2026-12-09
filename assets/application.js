@@ -402,7 +402,7 @@
     const dialog = document.createElement("dialog");
     dialog.className = "application-leave-dialog";
     const title = document.createElement("h2"); title.textContent = "Leave this application?";
-    const message = document.createElement("p"); message.textContent = "Your details stay in this browser tab for 10 minutes after your last edit. You can return and continue during that time.";
+    const message = document.createElement("p"); message.textContent = "Your details stay here for 10 minutes unless you refresh. You can return and continue during that time.";
     const actions = document.createElement("div"); actions.className = "application-actions";
     const stay = document.createElement("button"); stay.type = "button"; stay.className = "button button-secondary"; stay.textContent = "Stay here";
     const leave = document.createElement("button"); leave.type = "button"; leave.className = "button button-primary"; leave.textContent = "Leave application";
@@ -411,6 +411,7 @@
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     actions.append(stay, leave); dialog.append(title, message, actions); document.body.append(dialog); dialog.showModal(); stay.focus();
   }, true);
+  if (performance.getEntriesByType("navigation")[0]?.type === "reload") clearApplicationDraft();
   restoreApplicationDraft();
   window.addEventListener("pagehide", () => { saveApplicationDraft(false); resetApplication(); });
   window.addEventListener("pageshow", event => { if (event.persisted) { resetApplication(); restoreApplicationDraft(); } });

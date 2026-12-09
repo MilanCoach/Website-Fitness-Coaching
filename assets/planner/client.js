@@ -1,3 +1,4 @@
+import {mealPlanDifferences} from './changes.js';
 import {e,button,p,field,selectField,panel,safe,showError,analysis,ringSummary,nutrientStrip,askText,askQuantity,confirm,downloadBlob,validateFields} from './ui.js';
 import {mealCard,newMeal,trainingView} from './meals.js';
 import {clone,uid,normalisePlan,quantity,portionMeal,foodName,planChanges,emptyPlan} from './model.js';
@@ -12,10 +13,11 @@ export async function api(action,body={}){
  if(!response.ok){const error=new Error(result.code==='planner_invalid_input'?result.field:messages[result.code]||'The request could not be completed. Please try again or contact Milan.');error.code=result.code;throw error;}return result;
 }
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+let lastRefresh=0;
 let data,view='home',selected={},daily=null,personal=null,ownPlan=null,editPlan=null,baseVersionId=null,editSource='adjustments',ownSelected=false,nutritionTab='plan',dayDate=today(),revision=0,dirty=false,saving=false,saveFailure=false,saveTimer,savePromise=null,saveStatus,refreshing=false,nutritionRender=0,loadGeneration=0,firstVisit=false,lastActivity=Date.now(),lastHeartbeat=0,signingOut=false;
 const lang=()=>data?.profile.preferences.language||'en',t=key=>translate(lang(),key),foodLanguage=()=>data?.profile.preferences.foodLanguage||'en';
 async function webauthn(){if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use a current browser or contact your coach.');return import('/assets/vendor/simplewebauthn/index.js');}
-function brand(){return e('a',{href:'/',class:'portal-wordmark'},e('span',{class:'monogram','aria-hidden':'true'}),'Milan Grubor');}
+function brand(){return e('a',{href:'/client',class:'portal-wordmark'},e('span',{class:'monogram','aria-hidden':'true'}),'Milan Grubor');}
 function headerControls({signedIn=false}={}){
  const theme=button('◐',()=>{},'quiet');theme.dataset.themeToggle='true';theme.setAttribute('aria-label','Change theme');
  const language=e('select',{'aria-label':'Portal language',class:'portal-language'},[['en','EN'],['de','DE'],['fr','FR'],['sr','SR']].map(([value,label])=>e('option',{value,disabled:!signedIn&&value!=='en'},label)));
@@ -27,16 +29,19 @@ async function login({expired=false}={}){
  clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup'),box=e('section',{class:'portal-login'},e('div',{class:'portal-header'},brand(),headerControls()),e('h1',{},setupToken?'Set up your passkey':'Your portal'),p(setupToken?'Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.':'Use your device PIN, Face ID, fingerprint or security key to sign in.','muted'));
  if(expired)box.append(p('Logged out due to inactivity. Sign in again to continue.','notice'));
  let setupCode='';const code=setupToken?field('Setup code','',value=>setupCode=value,{placeholder:'e.g. 1A2B3-4C5D6',required:true}):null;
+ let signingIn=false;
  const action=button(setupToken?'Create passkey':'Sign in with a passkey',safe(async()=>{
+  if(signingIn)return;
+  box.querySelector('[data-portal-error]')?.remove();
   if(setupToken&&!setupCode.trim())throw new Error('Enter the separate setup code Milan sent you.');
-  action.disabled=true;try{const client=await webauthn(),options=await api(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await client.startAuthentication({optionsJSON:options.options});await api(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});history.replaceState(null,'','/client');lastActivity=Date.now();await open();}catch(error){if(['NotAllowedError','AbortError'].includes(error.name))throw new Error('Sign-in was cancelled or timed out. Try again when you are ready.');throw error;}finally{action.disabled=false;}
+  signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await api(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await client.startAuthentication({optionsJSON:options.options});await api(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});history.replaceState(null,'','/client');lastActivity=Date.now();await open();}catch(error){if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error('Sign-in was not completed. Tap Sign in to try again, or choose another device that has your passkey.');throw error;}finally{signingIn=false;action.disabled=false;}
  }),'');
  if(code){box.append(code);code.querySelector('input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();action.click();}});}
- box.append(action,p(e('span',{},'Lost access? ',e('a',{href:'mailto:info@milangrubor.com?subject=Portal%20access%20recovery'},'Contact me'),' to get back in.'),'muted'),p('Send your request from your registered email address. I’ll verify your identity before issuing a replacement setup link and a separate code.','portal-recovery-note'),e('nav',{class:'portal-login-footer','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary'},'Cancel contract'),e('a',{href:'/cancel#withdraw',class:'button secondary'},'Withdraw from contract')));root.append(box);
+ box.append(action,p(e('span',{},'Lost access? ',e('a',{href:'mailto:info@milangrubor.com?subject=Portal%20access%20recovery'},'Contact me'),' to get back in.'),'muted'),e('nav',{class:'portal-login-footer','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary'},'Cancel contract'),e('a',{href:'/cancel#withdraw',class:'button secondary'},'Withdraw from contract')));root.append(box);
  if(setupToken){action.disabled=true;try{const context=await api('setup-context',{setupToken});action.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null));action.disabled=false;}catch(error){action.before(p(error.message,'notice error'));}}
 }
 async function loadData({initial=false,background=false}={}){
- const generation=++loadGeneration,previous=data,editRevision=revision,next=await api('bootstrap');
+ const generation=++loadGeneration,previous=data,editRevision=revision,next=await api('bootstrap');lastRefresh=Date.now();
  if(generation!==loadGeneration||background&&(dirty||saving||saveFailure||revision!==editRevision||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))return false;
  for(const kind of ['nutrition','training'])if(initial||!selected[kind]||selected[kind].id===previous?.current[kind]?.id)selected[kind]=next.current[kind];
  if(initial)firstVisit=next.firstVisit;data=next;personal=data.personalPlan;ownPlan=data.ownPlan||null;if(initial)ownSelected=!!ownPlan;
@@ -103,9 +108,15 @@ async function nutritionPage(content){
   content.append(p(ownSelected?'My own plan · saved separately from your coach plan.':'Coach plan v'+active.sequence+(personalForVersion?' · Personal adjustments':''),'planner-source-context'));
   if(personalForVersion&&active.id!==data.current.nutrition.id)content.append(p('These adjustments belong to an earlier coach version. Your latest coach plan is v'+data.current.nutrition.sequence+'.','planner-warning'));
  }
- const editable=!data.departure&&(diary||ownSelected||active.id===data.current.nutrition.id||!!personalForVersion),summary=e('div'),meals=e('div'),status=e('div',{class:'portal-status',role:'status'});saveStatus=status;
+ const editable=!data.departure&&(diary||ownSelected||active.id===data.current.nutrition.id||!!personalForVersion),summary=e('div'),meals=e('div'),changeNotes=e('section',{class:'client-change-notes'}),status=e('div',{class:'portal-status',role:'status'});saveStatus=status;
  const updateSummary=()=>{summary.replaceChildren(ringSummary(editPlan.meals,editPlan.targets,{onAnalysis:()=>analysis(editPlan)}),nutrientStrip(editPlan.meals,editPlan.displayNutrients,tab=>analysis(editPlan,editPlan.meals,{tab})));if(!diary&&!ownSelected&&planChanges(active.plan,editPlan).clientChanges)summary.append(p('Personal adjustments · your coach plan is kept separately.','planner-changes'));};
- const changed=()=>{dirty=true;saveFailure=false;revision++;if(diary)daily.meals=editPlan.meals;updateSummary();status.textContent=diary?'Saving food diary…':'Saving your personal changes…';clearTimeout(saveTimer);saveTimer=setTimeout(()=>safe(flush)(),700);};
+ const changed=(source)=>{dirty=true;saveFailure=false;revision++;if(diary)daily.meals=editPlan.meals;updateSummary();if(source!=='notes')renderChangeNotes();status.textContent=diary?'Saving food diary…':'Saving your personal changes…';clearTimeout(saveTimer);saveTimer=setTimeout(()=>safe(flush)(),700);};
+ const renderChangeNotes=()=>{
+  changeNotes.replaceChildren();if(!editable||diary)return;
+  const changes=mealPlanDifferences(active.plan,editPlan);if(!changes.length)return;
+  changeNotes.append(e('h2',{},'Notes for your changes'));
+  for(const change of changes){const input=field('Note for '+change.meal+' · '+change.item,change.note,value=>{editPlan.changeNotes||={};editPlan.changeNotes[change.key]=value;changed('notes');},{multiline:true,placeholder:'Why would you like this change? (optional)'});input.querySelector('textarea').maxLength=2000;changeNotes.append(e('div',{class:'client-change-note'},e('strong',{},change.meal+' · '+change.item),p(change.before+' → '+change.after,'muted'),input));}
+ };
  const renderMeals=()=>{meals.replaceChildren();for(const [index,meal]of editPlan.meals.entries())meals.append(mealCard(meal,{api,language:foodLanguage(),editable,preferredUnit:data.profile.preferences.massUnit,open:index===0,changed,remove:editable?()=>{editPlan.meals=editPlan.meals.filter(item=>item!==meal);changed();renderMeals();}:null,saveMeal:editable?saveMeal:null}));};
  content.append(summary);if(!diary&&editPlan.instructions)content.append(e('details',{class:'planner-note'},e('summary',{},t('instructions')),p(editPlan.instructions,'planner-prose')));content.append(status,meals);
  if(editable)content.append(e('div',{class:'planner-actions'},button('+ '+t('addMeal'),()=>{editPlan.meals.push(newMeal());changed();renderMeals();},'quiet'),button(t('saved'),safe(()=>useSavedMeal(changed,renderMeals)),'quiet'),...(diary?[button(t('copy'),()=>copyDay(changed,renderMeals),'quiet'),button('Log from meal plan',safe(()=>logFromPlan(changed,renderMeals)),'quiet')]:[])));
@@ -114,7 +125,7 @@ async function nutritionPage(content){
  if(editable&&!diary&&!ownSelected){
   actions.prepend(button(t('review'),safe(async()=>{await flush();const note=await askText('Ask for a plan change','Note for your coach','',{multiline:true});if(note===null)return;await api('review',{baseVersionId,plan:normalisePlan(editPlan),note});status.textContent='Your coach can now review your changes.';})),button(t('restore'),safe(async()=>{if(!await confirm('Restore coach plan','Restore this coach version in your personal copy?'))return;await flush();await api('personal-restore');personal=null;await nutritionPage(content); }),'quiet'));
  }
- content.append(actions);updateSummary();renderMeals();
+ content.append(changeNotes,actions);updateSummary();renderMeals();renderChangeNotes();
 }
 async function flush(){
  clearTimeout(saveTimer);if(savePromise){await savePromise;if(dirty)return flush();return;}if(!dirty)return;
@@ -169,7 +180,7 @@ function settings(content){
 }
 async function refreshOnReturn(){
  if(data&&Date.now()-lastActivity>=600000){await signOut(true);return;}
- if(!data||document.hidden||refreshing||dirty||saving||saveFailure||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
+ if(!data||document.hidden||refreshing||Date.now()-lastRefresh<30000||dirty||saving||saveFailure||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
  refreshing=true;try{const before=JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary]);if(!await loadData({background:true}))return;if(before!==JSON.stringify([data.current,data.personalPlan,data.ownPlan,data.checkins,data.checkinSummary])){daily=null;render();}}catch(error){if(error.code==='client_sign_in_required'&&!dirty&&!saving&&!saveFailure){data=null;await login();}else showError(error);}finally{refreshing=false;}
 }
 async function markSeen(kind){

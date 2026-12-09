@@ -19,7 +19,7 @@
     booking_changed:"This call has changed. Please contact me before changing it again.",
     booking_in_progress:"A change to this booking is already being processed. Please check your email shortly.",
     same_booking_time:"Please choose a different time.",
-    reschedule_limit:"You've rescheduled 3 times already, please E-Mail or message me at +49 152 04380224 on WhatsApp for further rescheduling.",
+    reschedule_limit:"You've rescheduled 3 times already, please E-Mail or message me at +49 1520 4380224 on WhatsApp for further rescheduling.",
     admin_setup_required:"The cancellation password has not been configured yet.",
     zoom_setup_required:"Meeting changes are temporarily unavailable. Please contact me to arrange the change.",
     zoom_credentials_missing:owner ? "Zoom cleanup credentials are missing from this Worker. Add ZOOM_ACCOUNT_ID, ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET as Cloudflare secrets." : "Meeting changes are temporarily unavailable. Please contact me to arrange the change.",

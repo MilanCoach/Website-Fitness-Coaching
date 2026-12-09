@@ -1,6 +1,9 @@
 import {el as e,button,paragraph as p,downloadBlob} from './ui.js';
-const back=()=>e('a',{href:'/client',class:'button secondary'},'Return to client login');
+let listening=false;
+const back=()=>e('a',{href:'/client',class:'button secondary'},'Return');
 export function startCancellation({app,api}){
+ if(!listening){listening=true;window.addEventListener('hashchange',()=>startCancellation({app,api}));}
+ document.body.classList.add('cancellation-page');const brand=document.querySelector('.topbar .brand');if(brand){brand.href='/client';brand.setAttribute('aria-label','Return to client login');}
  const verification=new URLSearchParams(location.hash.slice(1)).get('verify');
  if(verification){
   document.title='Confirm your notice | Milan Grubor';const error=p('','notice error');error.hidden=true;
@@ -12,7 +15,8 @@ export function startCancellation({app,api}){
  app.replaceChildren(e('div',{class:'opening'},heading,p('Your notice is received when you submit it. You can save the receipt immediately and will receive an email confirmation.','lead')),form,e('div',{class:'actions'},back()));form.append(fields);
  const add=(name,label,attrs={})=>{const input=e(attrs.multiline?'textarea':'input',{name,id:'cancel-'+name,required:true,...attrs});fields.append(e('div',{class:'field'},e('label',{for:'cancel-'+name},label),input));return input;};
  add('name','Full name',{placeholder:'e.g. Milan Grubor',autocomplete:'name'});add('email','Registered email',{type:'email',placeholder:'e.g. info@milangrubor.com',autocomplete:'email'});add('reference','Contract reference or description',{placeholder:'Your contract reference or “1:1 fitness coaching”'});
- const type=e('select',{name:'type',id:'cancel-type'},e('option',{value:'ordinary'},'Ordinary cancellation'),e('option',{value:'extraordinary'},'Extraordinary cancellation'),e('option',{value:'withdrawal'},'Withdraw from contract'));type.value=withdrawing?'withdrawal':'ordinary';fields.append(e('div',{class:'field'},e('label',{for:'cancel-type'},'Notice type'),type));
+ const type=e('input',{type:'hidden',name:'type',id:'cancel-type',value:withdrawing?'withdrawal':'ordinary'});fields.append(type);
+ if(!withdrawing){const choices=e('fieldset',{class:'cancellation-type'},e('legend',{},'Notice type')),pill=e('div',{class:'salutation-pill'});for(const [value,label]of [['ordinary','Ordinary'],['extraordinary','Extraordinary']]){const radio=e('input',{type:'radio',name:'cancellation-kind',value,checked:value==='ordinary',onchange:()=>{type.value=value;update();}});pill.append(e('label',{},radio,e('span',{},label)));}choices.append(pill);fields.append(choices);}
  const reason=add('reason','Reason for extraordinary cancellation',{multiline:true,maxlength:4000,placeholder:'Explain the reason for the earlier ending',required:false}),end=add('endDate','Requested final date',{type:'date',required:false}),dateNote=p('Leave the date blank to cancel at the earliest possible date under your contract.','field-note'),noResumption=e('input',{type:'checkbox',name:'noResumption'}),pause=e('label',{class:'choice'},noResumption,e('span',{},'If the remaining period is covered by an agreed pause, I confirm that I will not resume coaching.'));
  fields.append(dateNote,pause);const error=e('p',{class:'notice error',hidden:true,role:'alert'}),submit=e('button',{type:'submit',class:'button'},'Cancel now');
  const update=()=>{const withdrawal=type.value==='withdrawal';heading.textContent=withdrawal?'Withdraw from contract':'Cancel coaching';reason.parentElement.hidden=type.value!=='extraordinary';reason.required=type.value==='extraordinary';end.parentElement.hidden=withdrawal;end.disabled=withdrawal;dateNote.hidden=withdrawal;pause.hidden=withdrawal;submit.textContent=withdrawal?'Withdraw now':'Cancel now';};type.addEventListener('change',update);update();

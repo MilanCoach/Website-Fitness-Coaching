@@ -47,7 +47,7 @@ export async function renderClientPlans(ctx,client,root,{kind='nutrition',source
   body.append(e('h3',{},'Changed items'));
   if(original){
    const changes=mealPlanDifferences(original.plan,item.plan);if(!changes.length)body.append(p('No ingredient or instruction changes.','muted'));
-   else{const rows=e('tbody');for(const change of changes)rows.append(e('tr',{},e('td',{},e('strong',{},change.meal),p(change.item)),e('td',{},change.before),e('td',{},change.after)));const table=e('table',{class:'planner-table'}),head=e('thead',{},e('tr',{},['Item','Coach plan','Requested'].map(label=>e('th',{},label))));table.append(head,rows);body.append(e('div',{class:'planner-table-scroll'},table));}
+   else{const rows=e('tbody');for(const change of changes)rows.append(e('tr',{},e('td',{},e('strong',{},change.meal),p(change.item)),e('td',{},change.before),e('td',{},change.after),e('td',{},change.note||'—')));const table=e('table',{class:'planner-table'}),head=e('thead',{},e('tr',{},['Item','Coach plan','Requested','Client note'].map(label=>e('th',{},label))));table.append(head,rows);body.append(e('div',{class:'planner-table-scroll'},table));}
    body.append(e('h3',{class:'planner-note'},'Total differences'));for(const total of changedNutritionTotals(original.plan,item.plan))body.append(p(NUTRIENTS[total.key].label+': '+total.before+' → '+total.after+' '+NUTRIENTS[total.key].unit+' · change '+(typeof total.difference==='number'&&total.difference>0?'+':'')+total.difference));
    body.append(full('Inspect full coach-issued original',original.plan));
   }else body.append(p('The original version is unavailable. Inspect the requested plan below.','notice'));

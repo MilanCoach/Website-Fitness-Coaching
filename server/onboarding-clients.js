@@ -7,6 +7,7 @@ export async function listClients(env,now){
  const replacements=(await env.ONBOARDING_DB.prepare("SELECT client_id,status FROM onboarding_replacements WHERE status<>'complete'").all()).results||[];
  const syncReceipts=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_sync_receipts').all()).results||[];
  const metadata=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients').all()).results||[];
+ const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT client_id,kind,MAX(published_at) AS published_at FROM planner_versions GROUP BY client_id,kind').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
  const get=(id,name,email)=>{if(!clients.has(id))clients.set(id,{id,name,email,invites:[],submissions:[],events:[],downloads:[],archivePending:false});return clients.get(id);};
@@ -19,6 +20,8 @@ export async function listClients(env,now){
   const meta=metadata.find(item=>item.id===client.id);if(meta)Object.assign(client,{...meta,id:client.id,name:client.name,email:client.email,lifecycle:meta.status});else client.lifecycle='onboarding';client.billing=billing.find(item=>item.client_id===client.id)||null;
   client.contract=client.submissions.findLast(row=>row.kind==='contract'&&row.current===1)||null;
   client.questionnaire=client.submissions.findLast(row=>row.kind==='questionnaire'&&row.current===1)||null;
+  client.publishedPlanKinds=publishedPlans.filter(row=>row.client_id===client.id).map(row=>row.kind);
+  client.reviewedDocumentIds=client.events.filter(event=>event.kind==='document_reviewed').map(event=>event.subject_id);
   client.contractInvite=client.invites.findLast(row=>row.kind==='contract')||null;
   client.questionnaireInvite=client.invites.findLast(row=>row.kind==='questionnaire')||null;
   client.lastAt=Math.max(...client.invites.map(row=>row.created_at),...client.submissions.map(row=>row.created_at),0);

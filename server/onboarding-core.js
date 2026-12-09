@@ -49,6 +49,7 @@ export async function verifyAdminAccessJWT(request,env,{now=Date.now(),keySet}={
 export async function adminIdentity(request,env,{sync=false,login=false,now=Date.now()}={}){
  const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
  if(sync){if(await secretMatches(bearer,env.ONBOARDING_SYNC_TOKEN))return 'Mac sync';fail('unauthorised',401);}
+ if(env.ONBOARDING_REQUIRE_ACCESS==='true'&&!accessConfigured(env))fail('admin_setup_required',503);
  const accessOwner=accessConfigured(env)?await verifyAdminAccessJWT(request,env,{now}):null;
  if(!login){
   const token=request.headers.get('Cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith('mg_admin='))?.slice(9);

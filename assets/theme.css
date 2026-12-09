@@ -1,4 +1,4 @@
-.theme-toggle{display:inline-grid;place-items:center;min-width:36px;width:36px;height:36px;border:1px solid var(--divider,var(--border));border-radius:8px;background:transparent;color:inherit;padding:0;font:20px/1 Arial,sans-serif;cursor:pointer}
+.theme-toggle{display:inline-grid;place-items:center;min-width:36px;width:36px;height:36px;border:1px solid var(--divider,var(--border));border-radius:8px;background:transparent;color:inherit;padding:0;font:21.6px/1 Arial,sans-serif;cursor:pointer}
 :root[data-theme=dark]{color-scheme:dark;--page:#111;--bg:#111;--surface:#1b1b1b;--paper:#1b1b1b;--glass:rgb(22 22 22 / 95%);--quiet:#242424;--field:#222;--text:#eee;--supporting:#c0c0c0;--muted:#b0b0b0;--outline:#787878;--divider:#414141;--border:#414141;--blue:#8eb8ff;--blue-hover:#a9c8ff;--blue-pressed:#77a5f1;--blue-pale:#282c32;--pale:#282c32;--error:#ffb4ab;--red:#ffb4ab;--error-pale:#342322;--red-bg:#342322;--success:#86d3a4;--green:#86d3a4;--success-pale:#203027;--shadow:0 6px 26px rgb(0 0 0 / 18%)}
 :root[data-theme=dark] body{background:var(--page);color:var(--text)}
 :root[data-theme=dark] input,:root[data-theme=dark] textarea,:root[data-theme=dark] select{background:var(--field);color:var(--text);border-color:var(--border)}
@@ -11,7 +11,7 @@
 :root[data-theme=dark] .unit-pill>button[aria-pressed=true]{background:#406faa;color:#fff}
 :root[data-theme=dark] .inline-field.has-value input:not(:focus),:root[data-theme=dark] .inline-field.has-value .country-combobox input:not(:focus){background:transparent}
 :root[data-theme=dark] .contact-overlay{background:rgb(0 0 0 / 55%)}
-@media(max-width:700px){.header-actions{gap:10px!important}.header-actions .theme-toggle{width:30px;min-width:30px;height:34px}.header-actions .button{padding-inline:13px}.brand-name{font-size:15px}.header-inner{gap:12px}}
+@media(max-width:700px){.header-actions{gap:10px!important}.header-actions .theme-toggle{width:30px;min-width:30px;height:34px}.header-actions .button{padding-inline:13px}.brand-name{font-size:16.2px}.header-inner{gap:12px}}
 @media print{.theme-toggle{display:none}:root[data-theme=dark]{--page:#fff;--bg:#fff;--paper:#fff;--surface:#fff;--text:#111;--muted:#555;--border:#ccc;--divider:#ccc;--field:#fff}}
 
 .theme-floating{position:fixed;right:20px;top:20px;z-index:200;background:var(--surface)}

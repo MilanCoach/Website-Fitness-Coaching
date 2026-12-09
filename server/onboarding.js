@@ -1,3 +1,4 @@
+import {reviewDocument,reviewEarlierDocuments} from './document-review.js';
 import {activateReadyClients,notifyDepartures,changeClientStatus} from './client-lifecycle.js';
 import {createCoachingPlanner} from './coaching-planner.js';
 import {syncStatus,confirmSync} from './coaching-sync.js';
@@ -32,7 +33,7 @@ import { DAY, IntakeError, fail, json, allowedTestEmail, random, hash, hashBytes
 const binaryHeaders=(name,mime='application/octet-stream')=>({'Content-Type':mime,'Content-Disposition':`attachment; filename="${name.replace(/[^\x20-\x7e]|["\\/]/g,'_')}"; filename*=UTF-8''${encodeURIComponent(name)}`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
 const safeName=value=>clean(value,180).replace(/[\\/<>:"|?*\x00-\x1f]/g,'_').replace(/^\.+/,'').trim()||'attachment';
 const shortName=identity=>identity.name.normalize('NFKD').replace(/[^a-zA-Z0-9 -]/g,'').trim().replace(/\s+/g,'-').slice(0,70)||'Client';
-const pageHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com"};
+const pageHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com"};
 export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=makePDF,turnstileVerify=verifyTurnstile,sanitize=sanitizeUpload,stripeFactory}={}){
  const mail=createIntakeMail({now,fetch}),payments=createIntakePayments({now,fetch,mail,...(stripeFactory?{client:stripeFactory}:{})});
  const getJSON=async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();};
@@ -64,6 +65,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   await env.ONBOARDING_DB.prepare('UPDATE onboarding_invites SET delivery_channel=?1,share_key=?2 WHERE id=?3').bind(deliveryChannel,deliveryChannel==='whatsapp_manual'?'manual-v1':null,id).run();
   if(kind==='checkin'&&deliveryChannel==='whatsapp_manual'){await mail.enqueue(env,'manual-checkin-'+id,'manualMessageReady',env.MAIL_TO,{actionUrl:origin+'/admin#view=client&id='+invite.clientId+'&tab=checkins'});}else if(kind==='checkin'&&deliveryChannel==='whatsapp'){const {record}=await contractRecord(env,invite.clientId);await checkins.enqueueWhatsApp(env,invite,actionUrl,stored.checkinWeek,record.data.identity.whatsappPhone||record.data.identity.phone);}else await mail.enqueue(env,'invite-'+id,kind==='contract'?'contractInvitation':kind==='guardian'?'guardianInvitation':kind==='checkin'?'checkinInvitation':'questionnaireInvitation',invite.email,{actionUrl,weekText:stored.checkinWeek?stored.checkinWeek.start+' – '+stored.checkinWeek.end:''});
   await recordEvent(env,{clientId:invite.clientId,subjectId:id,kind:'invitation_issued',at:now(),actor:approvedBy,detail:kind,key:'issued:'+id});
+  if(!occurrenceKey)await reviewEarlierDocuments(env,invite.clientId,kind,approvedBy,now());
   return deliveryChannel==='whatsapp_manual'?{...invite,manualDelivery:await checkins.manualMessage(env,id,origin)}:invite;
  }
  async function contractRecord(env,clientId){
@@ -86,12 +88,14 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   return result;
  }
  async function receiptRow(env,receipt){return (await downloads.resolve(env,receipt,{verified:true})).row;}
- async function download(env,row,fileId,owner=false){
+ async function download(env,row,fileId,owner=false,inline=false){
   const manifest=await getJSON(env,row.manifest_key),file=manifest.files.find(f=>f.id===fileId&&(owner||!f.ownerOnly));
   if(!file)fail('document_not_available',404);
   const source=await env.ONBOARDING_FILES.get(file.key);if(!source)fail('document_not_available',404);
   const secured=await secureAttachment(env,file,source,fetch);if(secured.changed)await putJSON(env,row.manifest_key,manifest);
-  return new Response(secured.object.body,{headers:binaryHeaders(file.name,file.mime||(file.name.endsWith('.pdf')?'application/pdf':'application/octet-stream'))});
+  const headers=binaryHeaders(file.name,file.mime||(file.name.endsWith('.pdf')?'application/pdf':'application/octet-stream'));
+  if(inline&&owner&&file.name.endsWith('.pdf'))headers['Content-Disposition']=headers['Content-Disposition'].replace(/^attachment/,'inline');
+  return new Response(secured.object.body,{headers});
  }
  const manifestPublic=manifest=>({...manifest,files:manifest.files.filter(f=>!f.ownerOnly).map(({key,...f})=>f)});
  async function upload(request,env){
@@ -257,7 +261,9 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers:pageHeaders});
    }
    services(env);
-   if(env.REQUEST_LIMITER?.limit&&!(path.startsWith('/api/onboarding/sync/')&&await secretMatches(request.headers.get('Authorization')?.replace(/^Bearer /,''),env.ONBOARDING_SYNC_TOKEN))){const rate=await env.REQUEST_LIMITER.limit({key:'intake:'+await hash(request.headers.get('CF-Connecting-IP')||'local')});if(!rate.success)fail('rate_limited',429);}
+   const isAdmin=path.startsWith('/api/onboarding/admin/'),isSync=path.startsWith('/api/onboarding/sync/'),loginPath=path==='/api/onboarding/admin/login'||path==='/api/onboarding/admin/logout';
+   let owner;if((isAdmin&&!loginPath)||isSync)owner=await adminIdentity(request,env,{sync:isSync,now:now()});
+   if(env.REQUEST_LIMITER?.limit&&!owner){const rate=await env.REQUEST_LIMITER.limit({key:'intake:'+await hash(request.headers.get('CF-Connecting-IP')||'local')});if(!rate.success)fail('rate_limited',429);}
    if(path==='/api/onboarding/stripe-webhook'){
     if(request.method!=='POST')fail('invalid_request',405);
     return await payments.webhook(request,env,mail,url.origin);
@@ -267,8 +273,6 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     if(path.endsWith('/logout'))return await logoutAdmin(request,env);
     const body=await readJSON(request);return await loginAdmin(request,env,body.password,now());
    }
-   const isAdmin=path.startsWith('/api/onboarding/admin'),isSync=path.startsWith('/api/onboarding/sync');
-   let owner;if(isAdmin||isSync)owner=await adminIdentity(request,env,{sync:isSync,now:now()});
    if(isSync&&request.method==='GET'){
     if(path.endsWith('/status'))return json({...await syncStatus(env),plans:true,manifestCache:true,archiveId:(await env.ONBOARDING_DB.prepare("SELECT value FROM coaching_settings WHERE key='mac-sync-archive-id'").first())?.value});
     if(['/plan-list','/plan-manifest','/plan-file'].some(ending=>path.endsWith(ending)))return await planner.store.sync(env,path.split('/').at(-1),Object.fromEntries(url.searchParams));
@@ -328,6 +332,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    }
    if(path==='/api/onboarding/admin/status')return json({owner,missing:readiness(env),whatsappReady:checkins.whatsappReady(env),whatsappMode:whatsappMode(env),version:(await snapshot(env,new Date(now()).toISOString().slice(0,10),owner,now())).version,sessionExpiresAt:sessionToken(request)?(await env.ONBOARDING_DB.prepare('SELECT expires_at FROM onboarding_admin_sessions WHERE token_hash=?1').bind(await hash(sessionToken(request))).first())?.expires_at:null,serverNow:now(),securityDiagnostic:JSON.parse((await env.ONBOARDING_DB.prepare("SELECT value FROM coaching_settings WHERE key='turnstile_last_error'").first())?.value||'null')});
    if(path==='/api/onboarding/admin/client'){const {row,record}=await contractRecord(env,body.clientId).catch(error=>{if(error.code==='contract_required')return {row:null,record:null};throw error;}),account=await accountFor(env,body.clientId),changes=(await env.ONBOARDING_DB.prepare("SELECT * FROM billing_price_changes WHERE client_id=?1 AND mode=?2 AND state<>'cancelled'").bind(body.clientId,stripeMode(env)).all()).results||[];const invite=!record?await env.ONBOARDING_DB.prepare("SELECT snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='contract' ORDER BY created_at DESC LIMIT 1").bind(body.clientId).first():null;return json({identity:record?.data.identity||null,snapshot:record?.snapshot||(invite?JSON.parse(invite.snapshot):null),bank:row?.payment_route==='bank_transfer'?await bankPayments.detail(env,body.clientId):null,currentMonthlyFee:account?feeAt(account,changes,new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})):null});}
+   if(path==='/api/onboarding/admin/document-reviewed')return json(await reviewDocument(env,body.id,owner,now()));
    if(path==='/api/onboarding/admin/list'){await activateReadyClients(env,now());return json(await listClients(env,now()));}
    if(path==='/api/onboarding/admin/client-status'){const result=await changeClientStatus(env,body,owner,now());await notifyDepartures(env,mail,now(),url.origin);return json(result);}
    if(path==='/api/onboarding/admin/invite'){
@@ -353,6 +358,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     const record=await getJSON(env,`submissions/${row.id}/record.json`),identity=row.kind==='guardian'?record.approval:record.data.identity;
     const grant=await downloads.issue(env,{submissionId:row.id,email:row.email,phone:identity?.whatsappPhone||identity?.phone});
     await mail.enqueue(env,'copy-'+row.id+'-'+crypto.randomUUID(),'submissionClient',row.email,{documentName:row.kind==='questionnaire'?'questionnaire':'contract document',statusText:row.contract_state==='guardian_pending'?'Guardian approval is pending.':'',actionUrl:url.origin+'/onboarding/download#receipt='+grant.token});
+    if(['contract','questionnaire'].includes(row.kind))await reviewDocument(env,row.id,owner,now(),'Reviewed when forwarding document');
     await recordEvent(env,{clientId:row.client_id,subjectId:row.id,kind:'download_link_sent',at:now(),actor:owner,key:'download-sent:'+grant.id});return json({ok:true});
    }
    if(path==='/api/onboarding/admin/revoke-download'){
@@ -360,7 +366,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    }
    if(path==='/api/onboarding/admin/manifest'||path==='/api/onboarding/admin/file'){
     const row=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions WHERE id=?1 AND current=1').bind(body.id).first();if(!row)fail('not_found',404);
-    return path.endsWith('/file')?await download(env,row,body.file,true):json(await getJSON(env,row.manifest_key));
+    return path.endsWith('/file')?await download(env,row,body.file,true,body.inline===true):json(await getJSON(env,row.manifest_key));
    }
    if(path==='/api/onboarding/admin/guardian-verified'){
     if(body.verified!==true)fail('verification_required');const verified=await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET contract_state='complete_verified' WHERE id=?1 AND contract_state='complete' AND EXISTS(SELECT 1 FROM onboarding_invites WHERE client_id=onboarding_submissions.client_id AND kind='guardian') RETURNING client_id").bind(body.id).first();if(verified)await recordEvent(env,{clientId:verified.client_id,subjectId:body.id,kind:'guardian_authority_verified',at:now(),actor:owner,key:'guardian-authority:'+body.id});return json({ok:true});

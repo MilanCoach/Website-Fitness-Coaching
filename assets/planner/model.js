@@ -81,6 +81,7 @@ export function normalisePlan(value){
  if(!value||!['nutrition','training'].includes(value.kind))problem('Select a nutrition or training plan.');
  const plan=emptyPlan(value.kind);plan.title=text(value.title,200)||plan.title;plan.language=['en','de','fr','sr'].includes(value.language)?value.language:'en';
  plan.instructions=text(value.instructions,40000);
+ if(value.changeNotes!==undefined){if(!value.changeNotes||typeof value.changeNotes!=='object'||Array.isArray(value.changeNotes)||Object.keys(value.changeNotes).length>300)problem('Use at most 300 change notes.');plan.changeNotes=Object.fromEntries(Object.entries(value.changeNotes).filter(([key,note])=>key.length<=320&&typeof note==='string'&&note.trim()).map(([key,note])=>[key,text(note,2000)]));}
  for(const key of Object.keys(plan.guides))plan.guides[key]=text(value.guides?.[key],20000);
  if(value.kind==='nutrition'){
   if(!['meal-plan','targets'].includes(value.mode))problem('Select meal-plan or targets mode.');plan.mode=value.mode;
@@ -112,7 +113,7 @@ export function dateRange(start,end,max=62){const valid=value=>/^\d{4}-\d{2}-\d{
 export const metricQuantity=(ingredient)=>Number(grams(selectedIngredient(ingredient)).toFixed(2))+' g';
 export const csvCell=value=>{let text=String(value??'');if(/^[\s]*[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';};
 export function planChanges(base,personal){
- const clean=plan=>{const value=clone(plan);for(const meal of value.meals||[])for(const ingredient of meal.ingredients||[])delete ingredient.selectedSwap;return value;};
+ const clean=plan=>{const value=clone(plan);delete value.changeNotes;for(const meal of value.meals||[])for(const ingredient of meal.ingredients||[])delete ingredient.selectedSwap;return value;};
  const clientChanges=JSON.stringify(clean(base))!==JSON.stringify(clean(personal)),approvedSwaps=[];
  for(const meal of personal.meals||[])for(const ingredient of meal.ingredients||[]){const original=base.meals?.find(m=>m.id===meal.id)?.ingredients.find(i=>i.id===ingredient.id);if(!original||!ingredient.selectedSwap)continue;const a=clone(original),b=clone(ingredient);delete a.selectedSwap;delete b.selectedSwap;if(JSON.stringify(a)===JSON.stringify(b)&&original.swaps?.some(s=>s.id===ingredient.selectedSwap))approvedSwaps.push(ingredient.id);}
  return {clientChanges,approvedSwaps};

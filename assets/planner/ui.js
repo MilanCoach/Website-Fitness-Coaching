@@ -5,8 +5,8 @@ export {e,button,p,downloadBlob};
 export const safe=fn=>async(...args)=>{try{return await fn(...args);}catch(error){showError(error);}};
 export function showError(error){
  const target=document.querySelector('dialog[open]')||document.querySelector('.portal-login')||document.querySelector('.portal-content');
- if(target){target.querySelector('[data-portal-error]')?.remove();const box=e('div',{class:'notice error',role:'alert','data-portal-error':true},p(error.message||String(error)),button('Dismiss',()=>box.remove(),'quiet'));target.append(box);return;}
- const box=e('div',{class:'planner-toast',role:'alert'},error.message||String(error),button('Close',()=>box.remove(),'quiet'));document.body.append(box);
+ if(target){target.querySelector('[data-portal-error]')?.remove();const box=e('div',{class:'notice error',role:'alert','data-portal-error':true},p(error.message||String(error)));target.append(box);setTimeout(()=>box.remove(),30000);return;}
+ const box=e('div',{class:'planner-toast',role:'alert'},error.message||String(error));document.body.append(box);setTimeout(()=>box.remove(),30000);
 }
 export function field(label,value,onChange,{type='text',multiline=false,placeholder='',min,step,required=false,path}={}){
  const input=e(multiline?'textarea':'input',{type:multiline?null:type,value:multiline?null:value??'',placeholder,min,step,required,'aria-label':label,'data-plan-path':path}),error=e('small',{class:'planner-field-error',hidden:true});

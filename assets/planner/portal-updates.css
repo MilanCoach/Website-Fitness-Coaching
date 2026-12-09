@@ -1,49 +1,71 @@
-.client-portal,.portal-login{font-size:16px}
+.client-portal,.portal-login{font-size:17.28px}
 .client-portal{max-width:980px}
 .portal-header{flex-wrap:wrap;row-gap:12px}
-.portal-wordmark{font-size:21px;white-space:nowrap;gap:8px}
+.portal-wordmark{font-size:22.68px;white-space:nowrap;gap:8px}
 .portal-header-actions{display:flex;align-items:center;gap:10px}
-.planner .portal-header-actions .button{border:1px solid var(--pl-line);min-height:44px;background:var(--pl-surface);padding:8px 13px;font-size:15px}
-.planner .portal-language{width:66px;min-height:44px;background:var(--pl-surface);font-size:15px;padding:8px}
+.planner .portal-header-actions .button{border:1px solid var(--pl-line);min-height:44px;background:var(--pl-surface);padding:8px 13px;font-size:16.2px}
+.planner .portal-language{width:66px;min-height:44px;background:var(--pl-surface);font-size:16.2px;padding:8px}
 .portal-login{max-width:540px;margin:50px auto;padding:24px}
 .portal-login .portal-header{margin-bottom:28px}
-.portal-login h1{font-size:32px}
-.portal-login .planner-field{margin:20px 0;font-size:16px}
-.portal-login .planner-field>span{font-size:15px}
-.portal-login input{min-height:48px;font-size:18px}
-.portal-login>.button{min-height:50px;font-size:18px}
-.portal-recovery-note{font-size:15px;line-height:1.55}
+.portal-login h1{font-size:34.56px}
+.portal-login .planner-field{margin:20px 0;font-size:17.28px}
+.portal-login .planner-field>span{font-size:16.2px}
+.portal-login input{min-height:48px;font-size:19.44px}
+.portal-login>.button{min-height:50px;font-size:19.44px}
+.portal-recovery-note{font-size:16.2px;line-height:1.55}
 .portal-login-footer{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--pl-line);margin-top:28px;padding-top:20px}
-.planner .portal-login-footer .button{min-height:46px;font-size:16px;background:var(--pl-surface);border:1px solid var(--pl-line)}
+.planner .portal-login-footer .button{min-height:46px;font-size:17.28px;background:var(--pl-surface);border:1px solid var(--pl-line)}
 .portal-nav{padding:8px 6px max(8px,env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0001}
-.portal-nav button,.portal-nav a{position:relative;display:flex;justify-content:center;align-items:center;flex:1;min-width:0;max-width:180px;min-height:62px;padding:12px 5px;border:0;border-radius:0;text-align:center;background:transparent;color:var(--pl-muted);font-size:16px;text-decoration:none}
+.portal-nav button,.portal-nav a{position:relative;display:flex;justify-content:center;align-items:center;flex:1;min-width:0;max-width:180px;min-height:62px;padding:12px 5px;border:0;border-radius:0;text-align:center;background:transparent;color:var(--pl-muted);font-size:17.28px;text-decoration:none}
 .portal-nav>:not(:first-child){border-left:1px solid var(--pl-line)}
 .portal-nav button[aria-current=page]{background:var(--pl-surface);color:var(--pl-text);box-shadow:inset 0 3px currentColor}
 .portal-ping{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c83232;margin-left:5px;vertical-align:middle;box-shadow:0 0 0 2px var(--pl-bg)}
 .planner .portal-card{display:block;width:100%;text-align:left;color:var(--pl-text);background:var(--pl-bg);cursor:pointer;font:inherit;transition:border-color 150ms,background 150ms}
 .planner .portal-card:hover{border-color:var(--pl-muted);background:var(--pl-surface)}
-.planner .portal-card h2{font-size:22px;margin-bottom:8px}
-.planner .portal-card p{font-size:16px;margin-bottom:5px}
-.planner .portal-content>.planner-home-card .button,.planner .portal-content>.button,.planner .portal-content>.planner-grid+.button,.planner .portal-content>.saved-plan-row .button,.planner .portal-content>.planner-actions .button{min-height:46px;border:1px solid var(--pl-muted);font-size:16px;padding:10px 16px}
+.planner .portal-card h2{font-size:23.76px;margin-bottom:8px}
+.planner .portal-card p{font-size:17.28px;margin-bottom:5px}
+.planner .portal-content>.planner-home-card .button,.planner .portal-content>.button,.planner .portal-content>.planner-grid+.button,.planner .portal-content>.saved-plan-row .button,.planner .portal-content>.planner-actions .button{min-height:46px;border:1px solid var(--pl-muted);font-size:17.28px;padding:10px 16px}
 .planner .portal-content>.saved-plan-row .planner-actions{width:100%}
 .planner .portal-content>.saved-plan-row .button{border-color:#a34a43;color:#a34a43}
 .planner .portal-content>.button:last-child{margin-top:14px}
-.portal-login .notice.error,.client-portal .notice.error,.planner-dialog .notice.error{display:block;border:1px solid var(--red,#b42318);border-radius:8px;padding:13px 15px;font-size:16px;line-height:1.5;overflow-wrap:anywhere;white-space:normal;margin:14px 0}
-.planner-toast{bottom:100px;align-items:flex-start;font-size:16px;line-height:1.5;overflow-wrap:anywhere;width:max-content;max-width:min(560px,calc(100vw - 32px));white-space:normal}
+.portal-login .notice.error,.client-portal .notice.error,.planner-dialog .notice.error{display:block;border:1px solid var(--red,#b42318);border-radius:8px;padding:13px 15px;font-size:17.28px;line-height:1.5;overflow-wrap:anywhere;white-space:normal;margin:14px 0}
+.planner-toast{bottom:100px;align-items:flex-start;font-size:17.28px;line-height:1.5;overflow-wrap:anywhere;width:max-content;max-width:min(560px,calc(100vw - 32px));white-space:normal}
 .planner-toast .button{flex:none;color:#fff;border:1px solid #fff9;min-height:44px}
-.portal-departure{font-size:17px;border-color:var(--pl-muted);line-height:1.5}
-.portal-departure .button{min-height:44px;font-size:16px;border:1px solid var(--pl-muted)!important}
+.portal-departure{font-size:18.36px;border-color:var(--pl-muted);line-height:1.5}
+.portal-departure .button{min-height:44px;font-size:17.28px;border:1px solid var(--pl-muted)!important}
 .workout-preview-session{border:1px solid var(--pl-line);padding:18px;margin:16px 0;border-radius:8px}
 .workout-preview-heading{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-bottom:16px}
-.workout-preview-heading h3{margin:0;font-size:21px}
-.workout-preview-heading time{font-size:15px;color:var(--pl-muted);text-align:right}
+.workout-preview-heading h3{margin:0;font-size:22.68px}
+.workout-preview-heading time{font-size:16.2px;color:var(--pl-muted);text-align:right}
 .workout-preview-exercise{padding:12px 0;border-top:1px solid var(--pl-line)}
-.workout-preview-exercise strong{display:block;font-size:17px;margin-bottom:7px}
+.workout-preview-exercise strong{display:block;font-size:18.36px;margin-bottom:7px}
 .workout-preview-sets{display:flex;gap:8px;flex-wrap:wrap}
-.workout-preview-sets span{display:inline-block;padding:6px 10px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:5px;white-space:nowrap;font-size:16px}
+.workout-preview-sets span{display:inline-block;padding:6px 10px;background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:5px;white-space:nowrap;font-size:17.28px}
 .workout-import-source{margin:16px 0;display:flex;gap:12px;flex-wrap:wrap}
-.workout-import-source .button,.workout-import-actions .button{min-height:46px!important;font-size:16px!important;border:1px solid var(--pl-muted)!important}
-.workout-import-file{max-width:100%;font-size:15px}
-@media(max-width:560px){.portal-nav button,.portal-nav a{font-size:16px;min-height:64px}.portal-wordmark{font-size:18px}.portal-header-actions{gap:7px}.portal-login{padding:20px;margin-top:24px}.portal-login .portal-wordmark{font-size:19px}.portal-header-actions .button{padding-inline:10px!important}.workout-preview-heading{flex-wrap:wrap;gap:4px}.workout-preview-heading time{text-align:left}.planner .portal-content h1{font-size:28px}}
+.workout-import-source .button,.workout-import-actions .button{min-height:46px!important;font-size:17.28px!important;border:1px solid var(--pl-muted)!important}
+.workout-import-file{max-width:100%;font-size:16.2px}
+@media(max-width:560px){.portal-nav button,.portal-nav a{font-size:17.28px;min-height:64px}.portal-wordmark{font-size:19.44px}.portal-header-actions{gap:7px}.portal-login{padding:20px;margin-top:24px}.portal-login .portal-wordmark{font-size:20.52px}.portal-header-actions .button{padding-inline:10px!important}.workout-preview-heading{flex-wrap:wrap;gap:4px}.workout-preview-heading time{text-align:left}.planner .portal-content h1{font-size:30.24px}}
 
-@media(max-width:360px){.portal-nav button,.portal-nav a{font-size:15px;padding-inline:3px}}
+@media(max-width:360px){.portal-nav button,.portal-nav a{font-size:16.2px;padding-inline:3px}}
+
+.portal-login h1,.portal-login>p{text-align:center}
+.portal-login{display:flex;flex-direction:column;min-height:min(700px,calc(100dvh - 100px))}
+.portal-login-footer{margin-top:auto;justify-content:center;align-items:center;padding-top:22px}
+.planner .portal-login-footer a.button{background:transparent!important;border:0!important;border-radius:0;padding:4px 12px;font-size:17.28px;box-shadow:none;text-decoration:none}
+.portal-login-footer a+a{border-left:1px solid var(--pl-line)!important}
+.portal-login>.button{flex:none}
+.portal-login>.muted{margin-bottom:28px}
+@media(max-width:600px){
+ .portal-login{min-height:calc(100dvh - 64px);padding:10px 0 16px;margin:24px 18px 0}
+ .portal-header{justify-content:center}
+ .portal-header-actions{margin-left:auto}
+ .portal-login h1{margin-top:42px}
+ .planner .planner-home-card,.planner .plan-instructions,.planner .planner-routine-editor,.planner .workout-preview-session{border:0;border-radius:0;padding-left:0;padding-right:0}
+ .planner .portal-login-footer a.button{padding-inline:10px;font-size:16.2px}
+ .portal-login-footer{gap:0;flex-wrap:nowrap}
+}
+.client-change-notes{margin-top:24px}
+.client-change-note{padding:18px 0;border-top:1px solid var(--pl-line)}
+.client-change-note>.muted{margin:8px 0;font-size:15.12px;overflow-wrap:anywhere}
+.client-change-note textarea{min-height:75px}
+.planner .portal-login-footer a.button+a.button{border-left:1px solid var(--pl-line)!important}

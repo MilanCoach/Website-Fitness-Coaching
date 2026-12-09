@@ -48,9 +48,9 @@
           <h1 id="hero-heading">Adapted<br>to you</h1>
           <p class="hero-service">1:1 Fitness Coaching</p>
           <p class="hero-tagline">Every single plan, instruction and adjustment.</p>
-          <a class="hero-section-peek" href="#who-i-coach" data-scroll="who-i-coach" aria-label="Scroll to Who I coach"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 9 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
       </div>
+      <div class="hero-peek-clip"><a class="hero-section-peek" href="#who-i-coach" data-scroll="who-i-coach" aria-label="Scroll to Who I coach"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 9 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
       <button id="video-toggle" class="video-toggle" type="button" hidden>Pause video</button>
     </section>
 
@@ -152,13 +152,15 @@
       <div class="closing-inner">
         <h2 id="closing-heading">Interested?<br>Let's get in touch.</h2>
         <p>We can go over your goals and you can ask me any questions you'd like.<br>There's no pressure to sign up!</p>
-        <div class="coaching-pricing" aria-label="Coaching price and commitment">
-          <div class="coaching-price"><strong>€180</strong><span>per month for the first 10 clients<br>Ongoing launch rate · regular price €200/month</span></div>
-          <div class="coaching-commitment"><p>continues monthly until cancelled</p></div>
+        <div class="coaching-pricing" aria-label="Launch price: 180 euros per month. Regular price: 200 euros per month.">
+          <div class="regular-price" aria-label="Regular price"><s>€200</s><span>month</span></div>
+          <div class="launch-price"><h3>Launch Client Discount</h3><div class="launch-rate"><strong>€180</strong><span>month</span></div></div>
         </div>
+        <p class="launch-terms"><span>For the first 10 clients · ongoing launch rate</span><span>Continues monthly until cancelled</span></p>
         <a class="button button-primary button-large" href="application.html">Apply</a>
         <p class="closing-note">We can hop onto a video/audio call or, if you prefer, we can chat back and forth. To ask a question first, use the Contact me button.</p>
-        <p class="referral-note">Know someone who might be interested in coaching? Feel free to share this website with them. <button class="inline-contact-button" id="share-website" type="button">Share</button></p><p id="share-status" role="status" class="sr-only"></p>
+        <p class="referral-note">Know someone who might be interested in coaching?</p>
+        <div class="referral-actions"><button class="button button-primary share-button" id="share-website" type="button"><span class="share-label">Share</span><span class="share-confirmation" aria-hidden="true">Link copied!</span></button><p>If you refer someone, both you and they get a €25 signing bonus!</p></div><p id="share-status" role="status" class="sr-only"></p>
       </div>
     </section>
   </main>

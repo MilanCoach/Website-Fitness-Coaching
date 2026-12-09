@@ -1,0 +1,16 @@
+import {el as e,button,paragraph as p} from '../coaching/ui.js';
+
+export async function previewDocument(ctx,row) {
+ const dialog=e('dialog',{class:'document-preview-dialog admin-dialog'}),content=e('div',{class:'document-preview-content'},p('Opening document…','muted')),close=button('Close',()=>dialog.close(),'secondary');
+ dialog.setAttribute('aria-label','Review '+(row.kind==='contract'?'contract':'questionnaire'));dialog.append(e('div',{class:'workspace-section-heading'},e('h2',{},row.kind==='contract'?'Contract':'Questionnaire'),close),content);document.body.append(dialog);
+ let objectURL;dialog.addEventListener('close',()=>{if(objectURL)URL.revokeObjectURL(objectURL);dialog.remove();},{once:true});dialog.showModal();
+ try {
+  const manifest=await ctx.api('admin/manifest',{id:row.id}),entry=manifest.files.findLast(file=>file.id==='contract-final')||manifest.files.find(file=>file.id==='document');
+  if(!entry)throw new Error('This document is unavailable.');
+  const response=await fetch('/api/onboarding/admin/file',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:row.id,file:entry.id,inline:true})});
+  if(!response.ok)throw new Error('The document could not be opened. Check your session and try again.');
+  const blob=await response.blob();if(!dialog.isConnected||!dialog.open)return;
+  objectURL=URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));
+  content.replaceChildren(e('iframe',{src:objectURL,title:entry.name,class:'document-preview-frame'}),e('div',{class:'heading-actions'},button('Mark reviewed',async()=>{try{await ctx.mutate('admin/document-reviewed',{id:row.id},'Document marked as reviewed.');dialog.close();}catch{}},''),button('Download',()=>ctx.download(row),'secondary'),e('a',{href:objectURL,target:'_blank',rel:'noopener',class:'button secondary'},'Open in a new tab')));
+ }catch(error){if(dialog.open)content.replaceChildren(p(error.message,'notice error'));}
+}

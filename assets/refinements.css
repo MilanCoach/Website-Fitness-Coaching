@@ -59,7 +59,7 @@ html[data-page-arriving]::before {
   width: 74px;
   height: 74px;
   border-color: currentColor;
-  font-size: 24px;
+  font-size: 25.92px;
   animation: page-logo-in 280ms 250ms ease-out both;
 }
 @keyframes page-cover-in { from { opacity: 0; } to { opacity: 1; } }
@@ -71,7 +71,7 @@ html[data-page-arriving]::before {
 .hero.has-poster { background-image: none; }
 .hero-inner.wide-container { width: 100%; margin: 0; padding-left: var(--headline-inset); padding-right: var(--baseline-inset); }
 .hero-copy { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; max-width: 100%; }
-.hero-tagline { margin-top: 21px; font-size: clamp(17px, 1.65vw, 24px); line-height: 1.4; }
+.hero-tagline { margin-top: 21px; font-size: clamp(18.36px, 1.65vw, 25.92px); line-height: 1.4; }
 .hero-media-window { position: absolute; z-index: -2; inset: 0; background-color: #151515; background-image: var(--hero-poster, none); background-size: cover; background-position: var(--hero-media-position); -webkit-mask-image: radial-gradient(ellipse var(--hero-opening-width) var(--hero-opening-height) at 100% 100%, #000 0%, #000 var(--hero-opening-solid), transparent 100%); mask-image: radial-gradient(ellipse var(--hero-opening-width) var(--hero-opening-height) at 100% 100%, #000 0%, #000 var(--hero-opening-solid), transparent 100%); }
 .hero-media-window .hero-video { z-index: 0; object-position: var(--hero-media-position); }
 .hero-media-window .hero-video-placeholder { left: auto; top: auto; right: 12%; bottom: 22%; transform: none; color: rgb(255 255 255 / 45%); }
@@ -125,9 +125,9 @@ html[data-page-arriving]::before {
 .newsletter-form.is-confirming { --newsletter-transition-duration: .8s; }
 .newsletter-row { display: flex; gap: 0; align-items: start; }
 .newsletter-field-wrap { position: relative; min-width: 0; flex: 1; height: 46px; }
-.newsletter-field-wrap input { margin: 0; font-size: 16px; transition: opacity var(--newsletter-transition-duration) ease; }
-.newsletter-field-wrap input::placeholder { font-size: 16px; font-style: italic; }
-.newsletter-confirmation { position: absolute; inset: 0; display: flex; align-items: center; color: #FFFFFF; font-size: 18px; opacity: 0; pointer-events: none; transition: opacity var(--newsletter-transition-duration) ease; }
+.newsletter-field-wrap input { margin: 0; font-size: 17.28px; transition: opacity var(--newsletter-transition-duration) ease; }
+.newsletter-field-wrap input::placeholder { font-size: 17.28px; font-style: italic; }
+.newsletter-confirmation { position: absolute; inset: 0; display: flex; align-items: center; color: #FFFFFF; font-size: 19.44px; opacity: 0; pointer-events: none; transition: opacity var(--newsletter-transition-duration) ease; }
 .newsletter-form .newsletter-submit { position: relative; width: var(--newsletter-button-width); min-width: 46px; height: 46px; min-height: 46px; padding: 0; overflow: hidden; flex-shrink: 0; transition: width var(--newsletter-transition-duration) ease, background-color 140ms; }
 .newsletter-button-label { opacity: 1; transition: opacity var(--newsletter-transition-duration) ease; white-space: nowrap; }
 .newsletter-button-check { position: absolute; width: 24px; height: 24px; opacity: 0; transition: opacity var(--newsletter-transition-duration) ease; }
@@ -136,11 +136,11 @@ html[data-page-arriving]::before {
 .newsletter-form.is-confirming .newsletter-button-label, .newsletter-form.is-confirming .newsletter-field-wrap input { opacity: 0; }
 .newsletter-form.is-confirming .newsletter-button-check, .newsletter-form.is-confirming .newsletter-confirmation { opacity: 1; }
 .newsletter-form.is-confirming .newsletter-field-wrap input { pointer-events: none; }
-.newsletter-error { min-height: 0; margin: 0; color: #FF9B91; font-size: 14px; line-height: 1.6; overflow: hidden; }
+.newsletter-error { min-height: 0; margin: 0; color: #FF9B91; font-size: 15.12px; line-height: 1.6; overflow: hidden; }
 .newsletter-field-wrap input[aria-invalid="true"] { border-color: var(--error); outline: 1px solid var(--error); outline-offset: 0; }
 .newsletter-description { margin-top: 6px; }
 .bot-field { position: absolute !important; width: 1px !important; height: 1px !important; left: -10000px !important; opacity: 0 !important; overflow: hidden; }
-.contact-feedback, .application-feedback { min-height: 20px; margin-top: 10px; color: var(--supporting); font-size: 13px; line-height: 1.6; }
+.contact-feedback, .application-feedback { min-height: 20px; margin-top: 10px; color: var(--supporting); font-size: 14.04px; line-height: 1.6; }
 .contact-feedback[data-kind="error"], .application-feedback[data-kind="error"] { color: var(--error); }
 .contact-feedback[data-kind="success"] { color: #137F3A; }
 .contact-overlay, .application-page .contact-overlay { inset: 0; display: block; padding: 0; }
@@ -151,32 +151,32 @@ html[data-page-arriving]::before {
 @keyframes contact-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes centred-contact-in { from { opacity: 0; transform: translate(-50%, 7px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-.faq-page .legal-introduction { max-width: 620px; font-size: 17px; }
+.faq-page .legal-introduction { max-width: 620px; font-size: 18.36px; }
 .faq-page .faq-toolbar { margin-top: 30px; margin-bottom: 10px; }
 .faq-page .privacy-accordions { margin-top: 0; }
 .faq-page .accordion-content a { color: var(--blue); }
 .faq-contact { margin-top: 56px; padding-top: 35px; border-top: 1px solid var(--divider); }
-.faq-contact h2 { font-size: 28px; letter-spacing: -.025em; }
-.faq-contact p { margin-top: 12px; color: var(--supporting); font-size: 16px; }
+.faq-contact h2 { font-size: 30.24px; letter-spacing: -.025em; }
+.faq-contact p { margin-top: 12px; color: var(--supporting); font-size: 17.28px; }
 .faq-contact .button { margin-top: 24px; }
 .faq-page .legal-closing { margin-top: 38px; }
 .live-calendar { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 18px; }
 .live-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
-.calendar-month-title { font-size: 15px; font-weight: 500; }
-.calendar-month-arrow { width: 30px; height: 30px; padding: 0; border: 1px solid var(--divider); background: #FFFFFF; font-size: 21px; line-height: 1; }
+.calendar-month-title { font-size: 16.2px; font-weight: 500; }
+.calendar-month-arrow { width: 30px; height: 30px; padding: 0; border: 1px solid var(--divider); background: #FFFFFF; font-size: 22.68px; line-height: 1; }
 .live-calendar-weekdays, .live-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.live-calendar-weekdays span { text-align: center; color: var(--muted); font-size: 11px; }
+.live-calendar-weekdays span { text-align: center; color: var(--muted); font-size: 11.88px; }
 .live-calendar-days { margin-top: 7px; }
-.calendar-day { aspect-ratio: 1; max-height: 34px; min-height: 28px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: #FFFFFF; font-size: 12px; }
+.calendar-day { aspect-ratio: 1; max-height: 34px; min-height: 28px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: #FFFFFF; font-size: 12.96px; }
 .calendar-day:not(:disabled):hover { background: var(--blue-pale); }
 .calendar-day.is-selected { background: var(--blue); color: #FFFFFF; }
 .calendar-day:disabled { color: var(--muted); background: var(--quiet); opacity: .65; cursor: default; }
 .calendar-times { max-height: 250px; overflow-y: auto; }
-.calendar-times-title { margin-bottom: 9px; font-size: 13px; }
-.calendar-time-button { display: block; width: 100%; padding: 7px 10px; margin-bottom: 6px; border: 1px solid var(--outline); background: #FFFFFF; font-size: 12px; }
+.calendar-times-title { margin-bottom: 9px; font-size: 14.04px; }
+.calendar-time-button { display: block; width: 100%; padding: 7px 10px; margin-bottom: 6px; border: 1px solid var(--outline); background: #FFFFFF; font-size: 12.96px; }
 .calendar-time-button.is-selected { border-color: var(--blue); background: var(--blue-pale); color: var(--blue); }
-.calendar-status { color: var(--supporting); font-size: 12px; line-height: 1.6; }
-.calendar-timezone { margin-top: 12px; font-size: 11px; color: var(--muted); }
+.calendar-status { color: var(--supporting); font-size: 12.96px; line-height: 1.6; }
+.calendar-timezone { margin-top: 12px; font-size: 11.88px; color: var(--muted); }
 
 @media (max-width: 1100px) { .desktop-navigation { gap: 20px; } }
 @media (max-width: 900px) { .desktop-navigation { display: none; } }
@@ -184,16 +184,16 @@ html[data-page-arriving]::before {
   :root { --hero-opening-width: 90%; --hero-opening-height: 70%; --hero-media-position: 80% 50%; }
   .hero-inner.wide-container { padding-right: 24px; }
   .hero-copy { justify-content: start; }
-  .hero-tagline { margin-top: 16px; font-size: clamp(12px, 3.75vw, 17px); }
+  .hero-tagline { margin-top: 16px; font-size: clamp(12.96px, 3.75vw, 18.36px); }
   .hero-section-peek { width: 142px; height: 25px; }
   .hero-media-window .hero-video-placeholder { right: 10%; bottom: 13%; }
   .footer-inner.wide-container { padding-right: 24px; padding-left: 24px; }
-  .newsletter-confirmation { font-size: 17px; }
+  .newsletter-confirmation { font-size: 18.36px; }
   .newsletter-row { gap: 9px; }
   .newsletter-cue { width: 94px; height: 117px; }
   .closing-section { padding-bottom: 150px; }
   .faq-contact { margin-top: 42px; padding-top: 28px; }
-  .faq-contact h2 { font-size: 25px; }
+  .faq-contact h2 { font-size: 27px; }
   .contact-panel, .application-page .contact-panel { width: calc(100% - 28px); }
   .live-calendar { grid-template-columns: 1fr; }
   .calendar-times { max-height: 145px; }
@@ -204,7 +204,7 @@ html[data-page-arriving]::before {
   .contact-overlay, .contact-panel, .application-page .contact-overlay, .application-page .contact-panel { animation: none !important; }
 }
 .application-intro-heading { margin-bottom: 10px; }
-.application-intro { margin-bottom: 26px; color: var(--supporting); font-size: 15px; line-height: 1.6; }
+.application-intro { margin-bottom: 26px; color: var(--supporting); font-size: 16.2px; line-height: 1.6; }
 .application-details-form { min-height: 0; flex: 1; }
 .application-fields .contact-field textarea { min-height: 100px; height: clamp(100px, 15vh, 140px); }
 .booking-dots { display: inline-block; width: 1.5em; text-align: left; }
@@ -218,12 +218,12 @@ html[data-page-arriving]::before {
 .has-booking-details .confirmation-icon { width: 64px; height: 64px; }
 .confirmation-details { width: 100%; margin: 18px 0 0; padding: 15px 17px; border-radius: 8px; background: var(--quiet); }
 .confirmation-details > div + div { margin-top: 11px; }
-.confirmation-details dt { color: var(--supporting); font-size: 13px; line-height: 1.4; }
-.confirmation-details dd { margin: 3px 0 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.confirmation-details dt { color: var(--supporting); font-size: 14.04px; line-height: 1.4; }
+.confirmation-details dd { margin: 3px 0 0; font-size: 16.2px; line-height: 1.45; overflow-wrap: anywhere; }
 .confirmation-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .confirmation-actions .confirmation-return { margin-top: 0; }
-.confirmation-actions .button { min-height: 38px; padding: 9px 13px; font-size: 13px; }
-.referral-note { max-width: 620px; margin: 24px auto 0; padding-inline: 20px; color: var(--supporting); font-size: 15px; line-height: 1.7; }
+.confirmation-actions .button { min-height: 38px; padding: 9px 13px; font-size: 14.04px; }
+.referral-note { max-width: 620px; margin: 24px auto 0; padding-inline: 20px; color: var(--supporting); font-size: 16.2px; line-height: 1.7; }
 @media (max-width: 760px) {
   .application-card.is-confirmed.has-booking-details { height: auto; max-height: none; }
 }

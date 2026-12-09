@@ -16,7 +16,7 @@
   const languageControl = () => `<label class="language-control"><span class="sr-only">Website language</span><select class="language-select" aria-label="Website language"><option value="en">EN</option><option value="fr" disabled>FR · coming soon</option><option value="de" disabled>DE · coming soon</option><option value="sr" disabled>SR · coming soon</option></select><svg viewBox="0 0 10 7" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></label>`;
   header.innerHTML = `\n    <div class="header-inner wide-container">\n      <a class="brand" href="${homeHref}" data-scroll="home" aria-label="Home">\n        <span class="brand-mark" data-brand-initials></span>\n        <span class="brand-name" data-brand-name></span>\n      </a>\n      <nav class="desktop-navigation" aria-label="Main navigation">\n        <a class="text-control" href="${methodHref}" data-scroll="about-me">About me</a>\n        <a class="text-control" href="faq.html">FAQ</a>\n        <button class="text-control" type="button" data-open-contact>Contact me</button>\n        <a class="text-control" href="#newsletter" data-scroll="newsletter">Newsletter</a>\n      </nav>\n      <div class="header-actions">\n        ${languageControl()}\n        <a class="button button-primary" href="application.html">Apply</a>\n        <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-navigation">\n          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>\n        </button>\n      </div>\n    </div>\n    <nav class="mobile-navigation" id="mobile-navigation" aria-label="Mobile navigation" hidden>\n      <a class="text-control" href="${methodHref}" data-scroll="about-me">About me</a>\n      <a class="text-control" href="faq.html">FAQ</a>\n      <button class="text-control" type="button" data-open-contact>Contact me</button>\n      <a class="text-control" href="#newsletter" data-scroll="newsletter">Newsletter</a>\n    </nav>`;
   const externalIcon = `<svg class="external-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M6 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  footer.innerHTML = `\n    <span class="newsletter-cue" id="newsletter-cue" aria-hidden="true" hidden>\n      <svg viewBox="0 0 116 144" fill="none">\n        <path d="M14 8C54 14 91 47 84 84C80 106 66 119 52 135" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>\n        <path d="M11 12C51 18 85 46 81 82C79 104 63 122 52 134M48 112Q47 127 50 136Q64 132 75 125" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>\n        <path d="M51 111Q47 128 51 136Q65 133 77 124" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>\n      </svg>\n    </span>\n    <div class="footer-inner wide-container">\n      <div class="footer-details">\n        <p class="copyright" data-copyright></p>\n        <div class="footer-links-and-socials">\n          <nav class="footer-navigation" aria-label="Footer navigation">\n            <a href="${homeHref}" data-scroll="home">Home</a>\n            <a href="faq.html">FAQ</a>\n            <button class="text-control" type="button" data-open-contact>Contact me</button>\n            <a href="legal-notice.html">Legal notice</a>\n            <a href="privacy-policy.html">Privacy policy</a>\n            <a href="/client">Client login</a>\n            \n            \n            <a class="footer-phone" href="tel:+4915204380224">+49 152 04380224</a>\n          </nav>\n          <div class="social-links" aria-label="Social media">\n            <a class="social-link" data-social="youtube" aria-label="YouTube — link not added yet" aria-disabled="true" title="YouTube">\n              <svg class="social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>${externalIcon}\n            </a>\n            <a class="social-link" data-social="instagram" aria-label="Instagram — link not added yet" aria-disabled="true" title="Instagram">\n              <svg class="social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>${externalIcon}\n            </a>\n            <a class="social-link" data-social="tiktok" aria-label="TikTok — link not added yet" aria-disabled="true" title="TikTok">\n              <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2c.3 2.5 1.7 4.1 4.1 4.3v3.3a9.5 9.5 0 0 1-4.1-1.1v7.7a6.1 6.1 0 1 1-6.3-6.1h1v3.4a2.9 2.9 0 1 0 2 2.7V2h3.3Z" fill="currentColor"/></svg>${externalIcon}\n            </a>\n          </div>\n        </div>\n      </div>\n      <section class="newsletter" id="newsletter" aria-labelledby="newsletter-heading" tabindex="-1">\n        <h2 id="newsletter-heading">Newsletter</h2>\n        <form class="newsletter-form" id="newsletter-form" novalidate data-state="idle">\n          <div class="newsletter-row">\n            <div class="newsletter-field-wrap">\n              <label class="sr-only" for="newsletter-email">Your E-Mail</label>\n              <input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" aria-describedby="newsletter-error newsletter-description">\n              <span class="newsletter-confirmation" id="newsletter-confirmation" aria-hidden="true">Check your E-Mail!</span>\n            </div>\n            <button class="button button-primary newsletter-submit" id="newsletter-submit" type="submit"><span class="newsletter-button-label">Sign Up</span><svg class="newsletter-button-check" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4 10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>\n          </div>\n          <div class="newsletter-error-track"><p class="newsletter-error" id="newsletter-error" role="alert"></p></div><p class="newsletter-description" id="newsletter-description">I frequently send extra articles, examples and guides via my newsletter for topics that don't make it into videos.</p>\n          <input class="bot-field" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">\n          <span class="sr-only" id="newsletter-status" role="status"></span>\n        </form>\n        \n      </section>\n    </div>`;
+  footer.innerHTML = `\n    <span class="newsletter-cue" id="newsletter-cue" aria-hidden="true" hidden>\n      <svg viewBox="0 0 116 144" fill="none">\n        <path d="M14 8C54 14 91 47 84 84C80 106 66 119 52 135" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>\n        <path d="M51 111Q47 128 51 136Q65 133 77 124" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>\n      </svg>\n    </span>\n    <div class="footer-inner wide-container">\n      <div class="footer-details">\n        <p class="copyright" data-copyright></p>\n        <div class="footer-links-and-socials">\n          <nav class="footer-navigation" aria-label="Footer navigation">\n            <a href="${homeHref}" data-scroll="home">Home</a>\n            <a href="faq.html">FAQ</a>\n            <button class="text-control" type="button" data-open-contact>Contact me</button>\n            <a href="legal-notice.html">Legal notice</a>\n            <a href="privacy-policy.html">Privacy policy</a>\n            <a href="/client">Client login</a>\n            \n            \n            <a class="footer-phone" href="tel:+4915204380224">+49 1520 4380224</a>\n          </nav>\n          <div class="social-links" aria-label="Social media">\n            <a class="social-link" data-social="youtube" aria-label="YouTube — link not added yet" aria-disabled="true" title="YouTube">\n              <svg class="social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" stroke="currentColor" stroke-width="1.5"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>${externalIcon}\n            </a>\n            <a class="social-link" data-social="instagram" aria-label="Instagram — link not added yet" aria-disabled="true" title="Instagram">\n              <svg class="social-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>${externalIcon}\n            </a>\n            <a class="social-link" data-social="tiktok" aria-label="TikTok — link not added yet" aria-disabled="true" title="TikTok">\n              <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 2c.3 2.5 1.7 4.1 4.1 4.3v3.3a9.5 9.5 0 0 1-4.1-1.1v7.7a6.1 6.1 0 1 1-6.3-6.1h1v3.4a2.9 2.9 0 1 0 2 2.7V2h3.3Z" fill="currentColor"/></svg>${externalIcon}\n            </a>\n          </div>\n        </div>\n      </div>\n      <section class="newsletter" id="newsletter" aria-labelledby="newsletter-heading" tabindex="-1">\n        <h2 id="newsletter-heading">Newsletter</h2>\n        <form class="newsletter-form" id="newsletter-form" novalidate data-state="idle">\n          <div class="newsletter-row">\n            <div class="newsletter-field-wrap">\n              <label class="sr-only" for="newsletter-email">Your E-Mail</label>\n              <input id="newsletter-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="info@milangrubor.com" aria-describedby="newsletter-error newsletter-description">\n              <span class="newsletter-confirmation" id="newsletter-confirmation" aria-hidden="true">Check your E-Mail!</span>\n            </div>\n            <button class="button button-primary newsletter-submit" id="newsletter-submit" type="submit"><span class="newsletter-button-label">Sign Up</span><svg class="newsletter-button-check" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4 10-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>\n          </div>\n          <div class="newsletter-error-track"><p class="newsletter-error" id="newsletter-error" role="alert"></p></div><p class="newsletter-description" id="newsletter-description">I frequently send extra articles, examples and guides via my newsletter for topics that don't make it into videos.</p>\n          <input class="bot-field" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">\n          <span class="sr-only" id="newsletter-status" role="status"></span>\n        </form>\n        \n      </section>\n    </div>`;
   if (isApplication) {
     header.innerHTML = `\n      <div class="application-header-inner">\n        <a class="brand" href="index.html#home" aria-label="Home"><span class="brand-mark" data-brand-initials></span><span class="brand-name" data-brand-name></span></a>\n        <a class="text-control application-return" href="index.html#home">Return</a>\n        <div class="header-actions">${languageControl()}</div>\n      </div>`;
     footer.innerHTML = `<nav class="application-footer-nav" aria-label="Application footer"><a href="legal-notice.html">Legal notice</a><a href="privacy-policy.html" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">Privacy policy</a><button class="text-control" type="button" data-open-contact>Contact me</button></nav>`;
@@ -51,11 +51,12 @@
           </div>
           <div class="contact-field"><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" autocomplete="email" inputmode="email" required data-field-limit="email" data-field-label="Email" placeholder="e.g. info@milangrubor.com"></div>
           <div class="contact-field"><label for="contact-message">Your message</label><textarea id="contact-message" name="message" required aria-describedby="contact-privacy" data-field-limit="message" data-field-label="Your message" placeholder="I'd like help building muscle and making my training more consistent."></textarea></div>
-          <p class="contact-privacy form-privacy-disclosure" id="contact-privacy">You can read how your information is handled in the <a href="privacy-policy.html" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">privacy policy</a>.<br>(Please do not send sensitive data via this form)</p>
+          <p class="contact-privacy form-privacy-disclosure" id="contact-privacy">You can read how your information is handled in the <a href="privacy-policy.html" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">privacy policy</a>.<br><em>(Please do not send sensitive data via this form)</em></p>
           <p class="contact-feedback" id="contact-feedback" role="status"></p>
           <input class="bot-field" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="contact-bottom"><p class="contact-response-note">I’ll reply to the email address you enter here.</p><div class="contact-actions"><button class="button button-secondary" id="delete-contact" type="button">Delete</button><button class="button button-primary" id="contact-send" type="submit">Send</button></div></div>
         </form>
+        <div class="contact-confirmation" id="contact-confirmation" role="status" tabindex="-1" hidden><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2"/><path d="m18 32 9 9 19-20" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Message sent!</h3></div>
       </section>
     </div>`;
   const menuToggle = header.querySelector(".menu-toggle");
@@ -99,12 +100,22 @@
     header.inert = fullyHidden;
     if (fullyHidden) header.setAttribute("aria-hidden", "true"); else header.removeAttribute("aria-hidden");
   }
+  function updateHeroPeek() {
+    const clip = document.querySelector(".hero-peek-clip"), peek = clip?.querySelector("a");
+    if (!peek) return;
+    const shift = Math.min(clip.offsetHeight, Math.max(0, window.scrollY));
+    clip.style.setProperty("--hero-peek-shift", shift + "px");
+    peek.tabIndex = shift >= clip.offsetHeight ? -1 : 0;
+  }
+  updateHeroPeek();
   let headerFrame = 0;
   window.addEventListener("scroll", () => {
     if (headerFrame) return;
     headerFrame = requestAnimationFrame(() => {
       headerFrame = 0;
       updateHeader();
+      updateHeroPeek();
+      positionContactDialog();
     });
   }, {
     passive: true
@@ -143,6 +154,10 @@
     draftExpiresAt = 0;
     previousFocus = document.activeElement;
     closeMenu();
+    contactForm.hidden = false;
+    document.getElementById("contact-confirmation").hidden = true;
+    contactPanel.classList.remove("is-confirmed");
+    contactPanel.querySelector("h2").hidden = false;
     contactIsOpen = true;
     contactOverlay.hidden = false;
     document.body.classList.add("contact-is-open");
@@ -158,6 +173,7 @@
   function closeContact(discard = false, restoreFocus = true, fromChrome = false) {
     if (!contactIsOpen || contactIsClosing) return;
     contactIsClosing = true;
+    clearTimeout(confirmationTimer);
     const animations = [];
     function finish() {
       contactIsOpen = false;
@@ -220,7 +236,21 @@
   });
   document.addEventListener("visibilitychange", expireDraftIfNeeded);
   window.addEventListener("pageshow", expireDraftIfNeeded);
-  window.addEventListener("coaching:contact-sent", clearContactDraft);
+  let confirmationTimer;
+  window.addEventListener("coaching:contact-sent", () => {
+    clearContactDraft();
+    if (!contactIsOpen) return;
+    contactForm.hidden = true;
+    contactPanel.querySelector("h2").hidden = true;
+    contactPanel.classList.add("is-confirmed");
+    const confirmation = document.getElementById("contact-confirmation");
+    confirmation.hidden = false;
+    confirmation.focus({preventScroll: true});
+    if (!reducedMotion.matches) confirmation.animate([{opacity: 0, transform: "scale(.97)"}, {opacity: 1, transform: "scale(1)"}], {duration: 280, easing: "ease-out"});
+    positionContactDialog();
+    clearTimeout(confirmationTimer);
+    confirmationTimer = setTimeout(() => closeContact(true), 2200);
+  });
   document.addEventListener("click", event => {
     if (!contactIsOpen || !(event.target instanceof Element)) return;
     const control = event.target.closest("a, button, input");
@@ -282,10 +312,8 @@
   newsletterCue?.addEventListener("animationend", hideNewsletterCue);
   function positionContactDialog() {
     if (!contactIsOpen) return;
-    const footerBounds = footer.getBoundingClientRect();
-    const footerVisible = Math.max(0, Math.min(window.innerHeight, footerBounds.bottom) - Math.max(0, footerBounds.top));
-    const safeTop = header.offsetHeight + 16;
-    const safeBottom = window.innerHeight - footerVisible - 16;
+    const safeTop = header.inert ? 16 : header.getBoundingClientRect().bottom + 16;
+    const safeBottom = Math.max(safeTop + 180, window.innerHeight - 16);
     const maximum = Math.max(180, safeBottom - safeTop);
     contactOverlay.style.setProperty("--contact-max-height", `${maximum}px`);
     const height = contactPanel.getBoundingClientRect().height;
@@ -470,13 +498,21 @@
     updateHeader: updateHeader
   };
 
-  document.getElementById("share-website")?.addEventListener("click", async () => {
+  let shareTimer;
+  document.getElementById("share-website")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
     const url = new URL("/", location.href).href, status = document.getElementById("share-status");
     if (navigator.share) {
       try { await navigator.share({title: "Milan Grubor · Fitness coaching", url}); return; }
       catch (error) { if (error.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); status.classList.remove("sr-only"); status.textContent = "Link copied."; }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.classList.add("sr-only"); status.textContent = "Link copied!";
+      clearTimeout(shareTimer); button.classList.add("is-copied");
+      button.setAttribute("aria-label", "Link copied!");
+      shareTimer = setTimeout(() => {button.classList.remove("is-copied"); button.removeAttribute("aria-label"); status.textContent = "";}, 3000);
+    }
     catch {
       status.classList.remove("sr-only"); status.textContent = "Copy this link: ";
       const input = document.createElement("input"); input.value = url; input.readOnly = true; input.setAttribute("aria-label", "Website link"); status.append(input); input.focus(); input.select();

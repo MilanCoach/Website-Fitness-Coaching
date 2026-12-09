@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node server/dev-server.mjs",
     "dev:worker": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "node scripts/deploy-all.mjs",
     "test": "node --test tests/*.test.mjs",
     "update:phone": "node scripts/update-phone.mjs",
     "setup:email-retries": "node scripts/setup-email-retries.mjs",
@@ -17,7 +17,7 @@
     "setup:security": "node scripts/setup-cloudflare-security.mjs",
     "setup:test": "node scripts/setup-test-environment.mjs",
     "setup:mac-sync": "node scripts/setup-mac-sync.mjs",
-    "deploy:test": "npm run build && wrangler deploy --config wrangler.test.jsonc",
+    "deploy:test": "npm run build && wrangler d1 migrations apply ONBOARDING_DB --remote --config wrangler.test.jsonc && wrangler deploy --config wrangler.test.jsonc",
     "setup:private-storage": "node scripts/setup-private-storage.mjs",
     "setup:whatsapp": "node scripts/setup-whatsapp.mjs",
     "sync:mac": "node scripts/mac-sync.mjs",
@@ -26,7 +26,10 @@
     "test:audit-browser": "npm run build && node tests/audit-browser.mjs",
     "setup:portal": "node scripts/repair-client-portal.mjs",
     "check:portal": "node scripts/check-client-portal.mjs",
-    "test:public-browser": "npm run build && node tests/public-updates-browser.mjs"
+    "test:public-browser": "npm run build && node tests/public-updates-browser.mjs",
+    "deploy:live": "npm run build && wrangler d1 migrations apply ONBOARDING_DB --remote --config wrangler.jsonc && wrangler deploy --config wrangler.jsonc",
+    "setup:security:both": "node scripts/setup-security-both.mjs",
+    "test:launch-browser": "npm run build && node tests/launch-refinements-browser.mjs"
   },
   "devDependencies": {
     "jsdom": "31.0.1",

@@ -47,7 +47,7 @@
       const result = await window.CoachAPI.contact(data, requestId);
       if (submittedVersion !== resetVersion) return;
       const unchanged = [ "name", "salutation", "email", "message" ].every(key => form.elements[key].value.trim() === data[key]);
-      if (!result.preview && unchanged) window.dispatchEvent(new CustomEvent("coaching:contact-sent"));
+      if (!result.preview && unchanged) { window.dispatchEvent(new CustomEvent("coaching:contact-sent")); return; }
       if (!unchanged) requestId = null;
       if (result.preview) {
         feedback.dataset.kind = "success";

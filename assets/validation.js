@@ -82,7 +82,7 @@
     invalid_salutation: "Please choose Mr, Ms or None.",
     invalid_email: "You've entered an invalid E-Mail address.",
     invalid_message: "Please enter a message within the character limit.",
-    invalid_phone: "Enter a valid phone number with its country code, for example +49 151 23456789.",
+    invalid_phone: "Enter a valid number with country code.",
     invalid_goals: "Please keep your goals within the character limit.",
     invalid_obstacles: "Please keep your obstacle within the character limit."
   });

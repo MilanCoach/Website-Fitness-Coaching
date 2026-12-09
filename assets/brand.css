@@ -6,7 +6,20 @@ body,body *{font-family:"MG Garamond",Garamond,serif!important}
 .brand-mark{font-size:0!important}
 .brand,.portal-wordmark,.management-brand{display:inline-flex;align-items:center;gap:12px}
 .portal-wordmark .monogram,.management-brand .monogram{width:53px;height:38px}
-.copyright{display:flex;align-items:center;gap:10px;font-size:15px!important;flex-wrap:wrap}
+.copyright{display:flex;align-items:center;gap:10px;font-size:16.2px!important;flex-wrap:wrap}
 .copyright .monogram{width:59px;height:42px}
 .page-transition .brand-mark{width:106px;height:74px}
 @media(max-width:640px){.brand-mark{width:48px;height:36px}.portal-wordmark .monogram{width:42px;height:32px}}
+
+/* Shared segmented choice control, including logged-out contract notices. */
+.salutation-pill{display:flex;width:fit-content;max-width:100%;border:1px solid var(--outline,#787878);border-radius:999px;overflow:hidden;min-height:46px;background:var(--surface);isolation:isolate}
+.salutation-pill label{position:relative;display:grid;place-items:center;min-width:48px;min-height:44px;padding:0 12px;font-size:17.28px;cursor:pointer;margin:0!important;font-weight:400;transform:skewX(-20deg);isolation:isolate}
+.salutation-pill label>span{transform:skewX(20deg)}
+.salutation-pill label:first-child{margin-left:-9px!important;padding-left:21px}
+.salutation-pill label:last-child{margin-right:-9px!important;padding-right:21px}
+.salutation-pill label+label:before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:1px solid var(--outline,#787878)}
+.salutation-pill input{position:absolute;opacity:0;width:1px!important;height:1px!important;min-height:0!important;pointer-events:none}
+.salutation-pill label:has(input:checked){background:var(--blue-pale);color:var(--blue)}
+.salutation-pill label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:-4px}
+
+.brand-mark,.monogram{position:relative;left:2px}

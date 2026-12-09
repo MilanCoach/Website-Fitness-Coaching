@@ -8,12 +8,18 @@
   const confirmation = document.getElementById("newsletter-confirmation");
   const status = document.getElementById("newsletter-status");
   const description = document.getElementById("newsletter-description");
+  const idleDescription = description.textContent;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let busy = false;
   let requestId = null;
   let timers = [];
   let generation = 0;
   const after = (milliseconds, action) => timers.push(setTimeout(action, milliseconds));
+  function describe(message) {
+    description.getAnimations().forEach(animation => animation.cancel());
+    description.textContent = message;
+    if (!reduced.matches) description.animate([{opacity: 0, transform: "translateY(3px)"}, {opacity: 1, transform: "translateY(0)"}], {duration: 240, easing: "ease-out"});
+  }
   function clearError() {
     error.textContent = "";
     input.removeAttribute("aria-invalid");
@@ -22,6 +28,7 @@
     input.value = "";
     form.dataset.state = "restoring";
     form.classList.remove("is-confirming");
+    describe(idleDescription);
     confirmation.setAttribute("aria-hidden", "true");
     input.removeAttribute("aria-hidden");
     after(reduced.matches ? 0 : 1600, () => {
@@ -76,7 +83,7 @@
       confirmation.setAttribute("aria-hidden", "false");
       button.setAttribute("aria-label", "Confirmation E-Mail requested");
       status.textContent = "Please check your E-Mail to confirm your subscription.";
-      description.textContent = "You just need to confirm via the link you received. Thanks for signing up.";
+      describe("You just need to confirm via the link you received. Thanks for signing up.");
       form.classList.add("is-confirming");
       after(reduced.matches ? 0 : 800, () => {
         form.dataset.state = "success";
@@ -98,6 +105,7 @@
     timers.forEach(clearTimeout);
     timers = [];
     form.classList.remove("is-confirming");
+    description.textContent = idleDescription;
     form.dataset.state = "idle";
     form.removeAttribute("aria-busy");
     confirmation.setAttribute("aria-hidden", "true");
