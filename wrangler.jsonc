@@ -80,7 +80,12 @@
     "NYLAS_GRANT_ID": "88501d7f-e483-4043-956a-c6e35a51236e",
     "ONBOARDING_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
     "CLIENT_PORTAL_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
-    "ONBOARDING_REQUIRE_ACCESS": "true"
+    "ONBOARDING_REQUIRE_ACCESS": "true",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn7l8rQ3RzoQCVz",
+    "TURNSTILE_HOSTNAME": "milan-grubor-test.gruborigor55.workers.dev",
+    "ONBOARDING_ACCESS_ISSUER": "https://tight-band-0ed1.cloudflareaccess.com",
+    "ONBOARDING_ACCESS_AUD": "982280fd5835c837d61c438827aa0a94c596319bc38d8041970ad348f9d183c3",
+    "ONBOARDING_ADMIN_EMAILS": "milan@milangrubor.com"
 	},
 	"previews": {
 		"vars": {
