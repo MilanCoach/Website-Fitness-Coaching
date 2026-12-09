@@ -6,6 +6,7 @@
       this.onSelect = onSelect;
       this.original = host.innerHTML;
       this.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      this.dayFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:this.timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
       this.month = new Date((new Date).getFullYear(), (new Date).getMonth(), 1);
       this.offset = 0;
       this.slots = [];
@@ -13,6 +14,13 @@
       this.selectedDay = null;
       this.generation = 0;
       this.ready = false;
+      this.ownerToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
+      this.holdToken = '';
+      this.holdExpiresAt = 0;
+      this.holdTimer = 0;
+      this.selectionGeneration = 0;
+      this.holdQueue = Promise.resolve();
+      this.holding = false;
     }
     async load(force = false) {
       if (window.CoachAPI.preview || this.ready && !force) return;
@@ -30,7 +38,8 @@
         this.render("Loading availability…");
         const start = new Date(this.month.getFullYear(), this.month.getMonth(), 1).toISOString();
         const end = new Date(this.month.getFullYear(), this.month.getMonth() + 1, 1).toISOString();
-        const result = await window.CoachAPI.availability(start, end, this.timeZone);
+        const result = await window.CoachAPI.availability(start, end, this.timeZone, this.holdToken);
+        this.rangeStart=result.windowStart||start;this.rangeEnd=result.windowEnd||end;
         if (generation !== this.generation) return;
         this.slots = result.slots;
         if (!this.slots.includes(this.selected)) {
@@ -50,7 +59,36 @@
     }
     dayKey(value) {
       const date = new Date(value);
-      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const parts=Object.fromEntries(this.dayFormatter.formatToParts(date).map(part=>[part.type,part.value]));
+      return parts.year+'-'+parts.month+'-'+parts.day;
+    }
+    releaseSelection() {
+      this.selectionGeneration++;
+      clearTimeout(this.holdTimer);
+      const token=this.holdToken;
+      this.holdToken='';this.holdExpiresAt=0;this.selected=null;this.holding=false;
+      this.onSelect(null);
+      if(token)window.CoachAPI.releaseHold({holdToken:token}).catch(()=>{});
+    }
+    select(slot) {
+      const generation=++this.selectionGeneration;
+      this.selected=slot;this.holding=true;this.onSelect(null);this.render();
+      this.holdQueue=this.holdQueue.catch(()=>{}).then(async()=>{
+        if(generation!==this.selectionGeneration)return;
+        try{
+          const result=await window.CoachAPI.hold({start:slot,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd,ownerToken:this.ownerToken,holdToken:this.holdToken});
+          if(generation!==this.selectionGeneration){if(result.holdToken)window.CoachAPI.releaseHold({holdToken:result.holdToken}).catch(()=>{});return;}
+          this.holdToken=result.holdToken;this.holdExpiresAt=result.expiresAt;this.holding=false;
+          this.onSelect({start:slot,timeZone:this.timeZone,holdToken:this.holdToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
+          clearTimeout(this.holdTimer);
+          this.holdTimer=setTimeout(()=>{this.releaseSelection();this.load(true);},Math.max(1,this.holdExpiresAt-Date.now()));
+          this.render();
+          this.host.querySelector('.calendar-time-button.is-selected')?.focus({preventScroll:true});
+        }catch(error){
+          if(generation!==this.selectionGeneration)return;
+          this.releaseSelection();this.render(error.message||'This time could not be reserved. Please try again.',true);
+        }
+      });
     }
     render(message = "", retry = false) {
       this.host.innerHTML = "<div class=\"live-calendar\"><div><div class=\"live-calendar-toolbar\"><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Previous month\">‹</button><span class=\"calendar-month-title\"></span><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Next month\">›</button></div><div class=\"live-calendar-weekdays\" aria-hidden=\"true\"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class=\"live-calendar-days\" aria-label=\"Available dates\"></div></div><div class=\"calendar-times\" aria-live=\"polite\"></div></div><p class=\"calendar-timezone\"></p>";
@@ -65,7 +103,7 @@
       arrows.forEach((button, index) => button.addEventListener("click", () => {
         this.offset += index === 0 ? -1 : 1;
         this.month.setMonth(this.month.getMonth() + (index === 0 ? -1 : 1));
-        this.selected = null;
+        this.releaseSelection();
         this.selectedDay = null;
         this.slots = [];
         this.onSelect(null);
@@ -126,26 +164,21 @@
           button.className = "calendar-time-button";
           button.textContent = new Date(slot).toLocaleTimeString("en-GB", {
             hour: "2-digit",
-            minute: "2-digit"
+            minute: "2-digit",
+            timeZone: this.timeZone
           });
           button.setAttribute("aria-pressed", String(slot === this.selected));
           button.classList.toggle("is-selected", slot === this.selected);
           button.addEventListener("click", () => {
-            this.selected = slot;
-            this.onSelect({
-              start: slot,
-              timeZone: this.timeZone
-            });
-            this.render();
-            [ ...this.host.querySelectorAll(".calendar-time-button") ].find(item => item.getAttribute("aria-pressed") === "true")?.focus({
-              preventScroll: true
-            });
+            this.select(slot);
           });
           times.append(button);
         });
       }
+      if(this.holding||this.holdToken){const status=document.createElement('p');status.className='slot-hold-status';status.setAttribute('role','status');status.textContent=this.holding?'Reserving this time…':'This time is reserved for you for 15 minutes.';this.host.append(status);}
     }
     reset() {
+      this.releaseSelection();
       this.generation++;
       this.ready = false;
       this.selected = null;

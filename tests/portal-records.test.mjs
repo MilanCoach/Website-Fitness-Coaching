@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {intakeFixture} from './onboarding-fixture.mjs';
 import {random,hash} from '../server/onboarding-core.js';
 import {activateReadyClients} from '../server/client-lifecycle.js';
-async function profile(f,id){await f.env.ONBOARDING_DB.prepare("INSERT INTO planner_profiles(client_id,enabled,preferences,guides,updated_at,updated_by) VALUES (?1,1,'{}','{}',?2,'Coach')").bind(id,f.now).run();}
+async function profile(f,id){await f.env.ONBOARDING_DB.prepare("INSERT OR IGNORE INTO planner_profiles(client_id,enabled,preferences,guides,updated_at,updated_by) VALUES (?1,1,'{}','{}',?2,'Coach')").bind(id,f.now).run();}
 async function session(f,id){const token=random();await f.env.ONBOARDING_DB.prepare('INSERT INTO planner_sessions(token_hash,client_id,created_at,expires_at,last_activity_at) VALUES (?1,?2,?3,?4,?3)').bind(await hash(token),id,f.now,f.now+10*86400000).run();return {Cookie:'mg_client='+token};}
 test('past documents stay scoped to the signed-in client and departure allows downloads for exactly seven days',async()=>{
  const f=intakeFixture(),inv=await f.invite();await f.api('submit',f.contract(inv.token));await profile(f,inv.invite.clientId);

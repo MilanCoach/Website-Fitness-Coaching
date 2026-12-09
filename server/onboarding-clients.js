@@ -10,6 +10,8 @@ export async function listClients(env,now){
  const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT client_id,kind,MAX(published_at) AS published_at FROM planner_versions GROUP BY client_id,kind').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
+ const applicants=(await env.ONBOARDING_DB.prepare("SELECT * FROM coaching_applicants WHERE status='applicant' AND expires_at>?1 ORDER BY created_at DESC").bind(now).all()).results||[];
+ const portalSetups=(await env.ONBOARDING_DB.prepare('SELECT id,client_id,created_at,expires_at,code_requested_at,code_expires_at,used_at,revoked_at FROM planner_enrolments WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at>?1').bind(now).all()).results||[];
  const get=(id,name,email)=>{if(!clients.has(id))clients.set(id,{id,name,email,invites:[],submissions:[],events:[],downloads:[],archivePending:false});return clients.get(id);};
  for(const invite of invites){const client=get(invite.client_id,invite.name,invite.email);client.invites.push({...invite,status:invite.status==='active'&&invite.expires_at<=now?'expired':invite.status});if(invite.kind==='contract'){client.name=invite.name;client.email=invite.email;}}
  for(const row of submissions){const client=get(row.client_id,row.name,row.email);client.submissions.push({...row,macSync:syncReceipts.find(receipt=>receipt.submission_id===row.id)||null});if(row.kind==='contract'){client.name=row.name;client.email=row.email;}}
@@ -19,6 +21,7 @@ export async function listClients(env,now){
  for(const client of clients.values()){
   const meta=metadata.find(item=>item.id===client.id);if(meta)Object.assign(client,{...meta,id:client.id,name:client.name,email:client.email,lifecycle:meta.status});else client.lifecycle='onboarding';client.billing=billing.find(item=>item.client_id===client.id)||null;
   client.contract=client.submissions.findLast(row=>row.kind==='contract'&&row.current===1)||null;
+  client.portalSetups=portalSetups.filter(row=>row.client_id===client.id);
   client.questionnaire=client.submissions.findLast(row=>row.kind==='questionnaire'&&row.current===1)||null;
   client.publishedPlanKinds=publishedPlans.filter(row=>row.client_id===client.id).map(row=>row.kind);
   client.reviewedDocumentIds=client.events.filter(event=>event.kind==='document_reviewed').map(event=>event.subject_id);
@@ -29,5 +32,5 @@ export async function listClients(env,now){
   for(const row of client.submissions)if(!client.events.some(event=>event.subject_id===row.id&&event.kind==='document_submitted'))client.events.push({subject_id:row.id,kind:'document_submitted',created_at:row.created_at,detail:row.kind});
   client.events.sort((a,b)=>a.created_at-b.created_at);
  }
- return {clients:[...clients.values()].sort((a,b)=>b.lastAt-a.lastAt)};
+ return {clients:[...clients.values()].sort((a,b)=>b.lastAt-a.lastAt),applicants};
 }

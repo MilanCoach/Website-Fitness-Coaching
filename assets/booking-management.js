@@ -79,7 +79,7 @@
     if (owner && result.state !== "active") { showStatus("This call has been cancelled.","The guest has been invited to choose another time."); return; }
     status.hidden=true; unlock.hidden=true; editor.hidden=false;
     element("booking-person").textContent=`${booking.name} · ${booking.email}`;
-    element("booking-current").textContent=result.state === "cancelled_invited" ? "Choose a new time for your 25-minute video call." : `Current call: ${dateText(booking.start,booking.timeZone)}`;
+    element("booking-current").textContent=result.state === "cancelled_invited" ? 'Choose a new time for your 25-minute '+(booking.contactMethod==='whatsapp_audio'?'WhatsApp audio':'video')+' call.' : `Current call: ${dateText(booking.start,booking.timeZone)}`;
     if (owner) {
       defaultReason=result.defaultReason; defaultClosedReason=result.defaultClosedReason;
       invite.checked=true; reason.value=defaultReason;
@@ -112,7 +112,7 @@
     element("booking-complete-heading").focus();
     password=""; reason.value="";
     if (!owner && window.CoachCalendarExport?.createFile) {
-      const file=window.CoachCalendarExport.createFile({bookingUid:result.bookingUid,start:result.start,coachName:window.COACHING_SITE?.name || "Milan Grubor"});
+      const file=window.CoachCalendarExport.createFile({bookingUid:result.bookingUid,start:result.start,coachName:window.COACHING_SITE?.name || "Milan Grubor",contactMethod:result.contactMethod||booking?.contactMethod});
       const url=URL.createObjectURL(new Blob([file],{type:"text/calendar;charset=utf-8"}));
       element("booking-calendar-download").href=url;element("booking-calendar-download").hidden=false;
       window.addEventListener("pagehide",()=>URL.revokeObjectURL(url),{once:true});

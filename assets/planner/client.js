@@ -6,7 +6,7 @@ import {shopping} from './shopping.js';
 import {workoutImport} from './workouts.js';
 import {translate} from './locale.js';
 const root=document.querySelector('#portal');
-const messages={service_unavailable:'The portal is temporarily unavailable. Try again, or contact Milan at info@milangrubor.com.',client_portal_setup_required:'Your portal is not ready yet. Please contact Milan at info@milangrubor.com.',portal_origin_mismatch:'Sign-in is configured for another website address. Contact Milan for the correct portal link.',setup_code_invalid:'That setup code is incorrect. Check the code Milan sent separately and try again.',client_downloads_only:'Your coaching has ended. Your portal remains available for downloads during the seven-day access window.',keep_at_least_one_passkey:'Keep at least one passkey so you can still sign in.',client_sign_in_required:'Sign in with your passkey to continue.',passkey_challenge_expired:'This sign-in attempt expired. Please try again.',passkey_verification_failed:'The passkey could not be verified.',setup_invitation_unavailable:'This setup invitation has expired or has already been used. Ask your coach for a new one.',planner_conflict:'This copy changed in another tab. Keep this page open and contact your coach before replacing your changes.',sign_in_again_to_add_passkey:'Sign out and sign in again before adding another passkey.',checkin_not_available:'This check-in is no longer available. Return to Check-ins to see its current status.'};
+const messages={verified_whatsapp_required:'Confirm your WhatsApp number using the separate link Milan sent there before requesting a setup code.',setup_code_expired:'Your setup code expired. Request a new code.',verification_rate_limited:'Please wait a minute before requesting another code.',service_unavailable:'The portal is temporarily unavailable. Try again, or contact Milan at info@milangrubor.com.',client_portal_setup_required:'Your portal is not ready yet. Please contact Milan at info@milangrubor.com.',portal_origin_mismatch:'Sign-in is configured for another website address. Contact Milan for the correct portal link.',setup_code_invalid:'That setup code is incorrect. Check the code Milan sent separately and try again.',client_downloads_only:'Your coaching has ended. Your portal remains available for downloads during the seven-day access window.',keep_at_least_one_passkey:'Keep at least one passkey so you can still sign in.',client_sign_in_required:'Sign in with your passkey to continue.',passkey_challenge_expired:'This sign-in attempt expired. Please try again.',passkey_verification_failed:'The passkey could not be verified.',setup_invitation_unavailable:'This setup invitation has expired or has already been used. Ask your coach for a new one.',planner_conflict:'This copy changed in another tab. Keep this page open and contact your coach before replacing your changes.',sign_in_again_to_add_passkey:'Sign out and sign in again before adding another passkey.',checkin_not_available:'This check-in is no longer available. Return to Check-ins to see its current status.'};
 export async function api(action,body={}){
  const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'same-origin'});
  let result;try{result=await response.json();}catch{throw new Error('The service is temporarily unavailable. Please try again.');}
@@ -38,7 +38,23 @@ async function login({expired=false}={}){
  }),'');
  if(code){box.append(code);code.querySelector('input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();action.click();}});}
  box.append(action,p(e('span',{},'Lost access? ',e('a',{href:'mailto:info@milangrubor.com?subject=Portal%20access%20recovery'},'Contact me'),' to get back in.'),'muted'),e('nav',{class:'portal-login-footer','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary'},'Cancel contract'),e('a',{href:'/cancel#withdraw',class:'button secondary'},'Withdraw from contract')));root.append(box);
- if(setupToken){action.disabled=true;try{const context=await api('setup-context',{setupToken});action.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null));action.disabled=false;}catch(error){action.before(p(error.message,'notice error'));}}
+ if(setupToken){
+  action.disabled=true;
+  const status=p('','portal-recovery-note'),requestCode=button('Request WhatsApp code',safe(async()=>{
+    requestCode.disabled=true;
+    try{const result=await api('request-setup-code',{setupToken});status.textContent=result.deliveryMode==='manual'?'Milan has been notified. He will send your setup code on your verified WhatsApp number.':'Your setup code has been sent to your verified WhatsApp number.';action.disabled=false;}
+    finally{setTimeout(()=>{if(requestCode.isConnected)requestCode.disabled=false;},60000);}
+  }),'secondary');
+  const refresh=async()=>{
+    const context=await api('setup-context',{setupToken});
+    status.textContent=context.whatsappVerified?(context.codeRequested?'Enter the setup code Milan sent on WhatsApp, or request a new one.':'Your WhatsApp number is verified. Request your separate setup code.'):'First confirm your WhatsApp number using the link Milan sends there. Then check verification here.';
+    requestCode.disabled=!context.whatsappVerified;action.disabled=!context.whatsappVerified||!context.codeRequested;
+    return context;
+  };
+  try{const context=await refresh();code.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null),status,e('div',{class:'planner-actions'},requestCode,button('Check number verification',safe(refresh),'quiet')));}
+  catch(error){action.before(p(error.message,'notice error'));}
+ }
+
 }
 async function loadData({initial=false,background=false}={}){
  const generation=++loadGeneration,previous=data,editRevision=revision,next=await api('bootstrap');lastRefresh=Date.now();

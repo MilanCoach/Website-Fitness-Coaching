@@ -22,12 +22,13 @@
     if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid calendar date");
     return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   }
-  function createFile({bookingUid: bookingUid, start: start, coachName: coachName = "Milan Grubor", durationMinutes: durationMinutes = 25, createdAt: createdAt = Date.now()}) {
+  function createFile({bookingUid: bookingUid, start: start, coachName: coachName = "Milan Grubor", durationMinutes: durationMinutes = 25, createdAt: createdAt = Date.now(), contactMethod='video'}) {
     if (typeof bookingUid !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(bookingUid)) throw new TypeError("Invalid booking reference");
     if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440) throw new TypeError("Invalid call duration");
     const begins = new Date(start).getTime();
     if (!Number.isFinite(begins)) throw new TypeError("Invalid calendar date");
-    const lines = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coaching Website//Bookings//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:" + bookingUid + "@coaching-website", "DTSTAMP:" + stamp(createdAt), "DTSTART:" + stamp(begins), "DTEND:" + stamp(begins + durationMinutes * 6e4), "SUMMARY:" + text("Coaching call with " + coachName), "DESCRIPTION:" + text("Your coaching call is confirmed. Use your confirmation email for the Zoom link. Reply to that email to change or cancel the call."), "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR" ];
+    const description=contactMethod==='whatsapp_audio'?coachName+' will call you on WhatsApp at the confirmed time. Use your confirmation email to reschedule.':"Your coaching call is confirmed. Use your confirmation email for the Zoom link. Reply to that email to change or cancel the call.";
+    const lines = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coaching Website//Bookings//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", "UID:" + bookingUid + "@coaching-website", "DTSTAMP:" + stamp(createdAt), "DTSTART:" + stamp(begins), "DTEND:" + stamp(begins + durationMinutes * 6e4), "SUMMARY:" + text("Coaching call with " + coachName), "DESCRIPTION:" + text(description), "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR" ];
     return lines.map(fold).join("\r\n") + "\r\n";
   }
   globalThis.CoachCalendarExport = Object.freeze({

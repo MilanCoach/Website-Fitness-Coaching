@@ -3,6 +3,12 @@
   const preview = location.protocol === "file:" || window.COACHING_SITE?.backend?.mode !== "live";
   let statusPromise = null;
   const messages = {
+    sneaky: 'Sneaky.',
+    slot_hold_required: 'Select a time before booking.',
+    slot_hold_expired: 'Your 15-minute reservation expired. Please choose a time again.',
+    booking_retry_expired: 'This retry link has expired. Please enter your details again.',
+    duplicate_message: 'This message has already been received. Please wait for a reply.',
+    message_filtered: 'Please remove scripts or excessive links from your message.',
     turnstile_setup_required: "The application security check is not ready. Please contact info@milangrubor.com.",
     turnstile_configuration_invalid: "The application security check needs attention. Please contact info@milangrubor.com.",
     turnstile_hostname_mismatch: "The security check is configured for another website address. Please contact info@milangrubor.com.",
@@ -45,6 +51,7 @@
       }
       if (!response.ok || data && result?.ok !== true) {
         const code = result?.code || "service_unavailable";
+        if(code==='sneaky')window.CoachUI?.notify('Sneaky.');
         const error = new Error(window.CoachValidation.messages[code] || messages[code] || messages.service_unavailable);
         error.code = code;
         error.field = result?.field;
@@ -87,11 +94,15 @@
     subscribe: (data, id) => submit("/api/newsletter", data, id),
     contact: (data, id) => submit("/api/contact", data, id),
     requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
-    availability: (start, end, timeZone) => request(`/api/availability?${new URLSearchParams({
+    availability: (start, end, timeZone, holdToken='') => request(`/api/availability?${new URLSearchParams({
       start: start,
       end: end,
-      timeZone: timeZone
+      timeZone: timeZone,
+      ...(holdToken?{holdToken}:{})
     })}`),
+    hold: async data => submit('/api/booking/hold',{...data,turnstileToken:await window.CoachingTurnstile.challenge('booking',document.querySelector('main'))}),
+    releaseHold: data => submit('/api/booking/release-hold',data),
+    retryBooking: token => request('/api/booking/retry',{token}),
     book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
     requestId: () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   });

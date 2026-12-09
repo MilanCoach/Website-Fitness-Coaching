@@ -100,10 +100,11 @@
     header.inert = fullyHidden;
     if (fullyHidden) header.setAttribute("aria-hidden", "true"); else header.removeAttribute("aria-hidden");
   }
+  let heroPeekShift = 0;
   function updateHeroPeek() {
     const clip = document.querySelector(".hero-peek-clip"), peek = clip?.querySelector("a");
     if (!peek) return;
-    const shift = Math.min(clip.offsetHeight, Math.max(0, window.scrollY));
+    const shift = heroPeekShift = Math.max(heroPeekShift, Math.min(clip.offsetHeight, Math.max(0, window.scrollY)));
     clip.style.setProperty("--hero-peek-shift", shift + "px");
     peek.tabIndex = shift >= clip.offsetHeight ? -1 : 0;
   }
@@ -157,6 +158,7 @@
     contactForm.hidden = false;
     document.getElementById("contact-confirmation").hidden = true;
     contactPanel.classList.remove("is-confirmed");
+    contactPanel.querySelector("[data-close-contact]").hidden = false;
     contactPanel.querySelector("h2").hidden = false;
     contactIsOpen = true;
     contactOverlay.hidden = false;
@@ -234,6 +236,9 @@
   contactOverlay.addEventListener("pointerdown", event => {
     if (event.target === contactOverlay) closeContact();
   });
+  document.addEventListener("pointerdown", event => {
+    if (contactIsOpen && contactPanel.classList.contains("is-confirmed") && !event.target.closest?.("#contact-confirmation svg")) closeContact(true);
+  });
   document.addEventListener("visibilitychange", expireDraftIfNeeded);
   window.addEventListener("pageshow", expireDraftIfNeeded);
   let confirmationTimer;
@@ -243,6 +248,7 @@
     contactForm.hidden = true;
     contactPanel.querySelector("h2").hidden = true;
     contactPanel.classList.add("is-confirmed");
+    contactPanel.querySelector("[data-close-contact]").hidden = true;
     const confirmation = document.getElementById("contact-confirmation");
     confirmation.hidden = false;
     confirmation.focus({preventScroll: true});
@@ -490,6 +496,20 @@
   });
   updateHeader();
   window.CoachUI = {
+    notify(message) {
+      let popup = document.getElementById("public-notification");
+      if (!popup) {
+        popup = document.createElement("div");
+        popup.id = "public-notification";
+        popup.className = "public-notification";
+        popup.setAttribute("role", "alert");
+        document.body.append(popup);
+      }
+      clearTimeout(popup.hideTimer);
+      popup.textContent = message;
+      popup.hidden = false;
+      popup.hideTimer = setTimeout(() => { popup.hidden = true; }, 4000);
+    },
     hideNewsletterCue() {
       activeScroll?.abort();
       activeScroll = null;

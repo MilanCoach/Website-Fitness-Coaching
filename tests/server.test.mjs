@@ -1,3 +1,5 @@
+import {onboardingDatabase} from './identity-fixture.mjs';
+import {verifiedBookingHandler} from './verified-booking-fixture.mjs';
 import test from "node:test";
 
 import assert from "node:assert/strict";
@@ -44,6 +46,7 @@ const env = () => ({
   NYLAS_CONFIGURATION_ID: "coaching-config",
   NYLAS_WEBHOOK_SECRET: "webhook-test-only",
   ANALYTICS_DB: memoryD1(),
+  ONBOARDING_DB: onboardingDatabase(),
   REQUEST_LIMITER: {
     limit: async () => ({
       success: true
@@ -81,10 +84,10 @@ const queued = () => okay({
 });
 
 function mockHandler(callback, clock = () => now) {
-  return createHandler({turnstileVerify:async()=>true,
+  return verifiedBookingHandler(createHandler({turnstileVerify:async()=>true,
     now: clock,
     fetch: callback
-  });
+  }), clock);
 }
 
 function providerGate() {
@@ -353,7 +356,7 @@ test("contact sends separate Plunk messages with distinct keys and escaped conte
   const response = await handle(request("contact", {
     ...details,
     salutation: "Ms.",
-    message: "<script>no<\/script> {{subscribeUrl}}"
+    message: "<b>no<\/b> {{subscribeUrl}}"
   }), env());
   assert.equal(response.status, 202);
   assert.deepEqual(await response.json(), {
@@ -365,7 +368,7 @@ test("contact sends separate Plunk messages with distinct keys and escaped conte
   assert.equal(notice.body.to, "owner@example.com");
   assert.equal(notice.body.reply, details.email);
   assert.equal(notice.body.template, EMAIL_TEMPLATES.enquiryOwner);
-  assert.match(notice.body.data.message.value, /&lt;script&gt;/);
+  assert.match(notice.body.data.message.value, /&lt;b&gt;/);
   assert.equal(notice.body.data.salutation.value, "Ms.");
   assert.equal(notice.body.data.applicantEmail.value, details.email);
   assert.equal(notice.body.data.message.value.includes("{{subscribeUrl}}"), false);
@@ -501,7 +504,9 @@ test("availability opens a private Nylas session and exposes only normalized 25-
   assert.deepEqual(await response.json(), {
     slots: [ start ],
     timeZone: "Europe/Berlin",
-    durationMinutes: 25
+    durationMinutes: 25,
+    windowStart: "2026-11-09T00:00:00.000Z",
+    windowEnd: "2026-11-10T00:00:00.000Z"
   });
   assert.match(calls[0].url, /^https:\/\/api\.eu\.nylas\.com\//);
   assert.equal(new URL(calls[1].url).searchParams.get("start_time"), String(Date.parse("2026-11-09T00:00:00.000Z") / 1e3));
@@ -562,6 +567,7 @@ test("booking responds after Nylas confirms without waiting for the Zoom lookup 
     assert.deepEqual(await result.response.json(), {
       ok: true,
       bookingUid: "booking-123",
+      start, timeZone: "Europe/Berlin", contactMethod: "video",
       confirmationEmailPending: true
     });
     assert.ok(background.length > 0);
@@ -602,6 +608,7 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   assert.deepEqual(await response.json(), {
     ok: true,
     bookingUid: "booking-123",
+      start, timeZone: "Europe/Berlin", contactMethod: "video",
     confirmationEmailPending: true
   });
   await analytics.flush();
@@ -609,7 +616,7 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   const detailsAt = calls.findIndex(({path: path}) => path === "/v3/grants/icloud-grant/events/event-123");
   assert.ok(bookedAt >= 2 && detailsAt > bookedAt);
   assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), false);
-  assert.match(response.headers.get("Server-Timing"), /nylas_booking;dur=\d+(?:\.\d+)?/);
+  assert.match(response.headers.get("Server-Timing"), /booking_total;dur=\d+(?:\.\d+)?/);
   const confirmation = sends.find(({to: to}) => to === details.email);
   assert.equal(confirmation.template, EMAIL_TEMPLATES.bookingConfirmation);
   assert.match(confirmation.data.meetingTime.value, /11:00/);
@@ -620,7 +627,7 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   assert.equal(owner.template, EMAIL_TEMPLATES.bookingOwner);
   assert.equal(owner.data.message.value, details.message);
   assert.equal(owner.data.bookingReference.value, "booking-123");
-  assert.deepEqual(analytics.writes, [ [ "2026-11-02", "booking_attempts_valid" ], [ "2026-11-02", "bookings_confirmed" ] ]);
+  assert.deepEqual(analytics.writes, [ [ "2026-11-02", "bookings_confirmed" ] ]);
 });
 
 test("a background confirmation failure is persisted without changing the confirmed booking", async t => {
@@ -639,6 +646,7 @@ test("a background confirmation failure is persisted without changing the confir
   assert.deepEqual(await response.json(), {
     ok: true,
     bookingUid: "booking-123",
+      start, timeZone: "Europe/Berlin", contactMethod: "video",
     confirmationEmailPending: true
   });
   await Promise.all(background);
@@ -660,6 +668,7 @@ test("confirmed booking survives confirmation email failure and returns private 
   assert.deepEqual(await response.json(), {
     ok: true,
     bookingUid: "booking-123",
+      start, timeZone: "Europe/Berlin", contactMethod: "video",
     confirmationEmail: false,
     contactEmail: "owner@example.com",
     zoomUrl: joinUrl
@@ -683,7 +692,7 @@ test("pending, taken or misconfigured bookings produce no confirmation email or 
     assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/bookings"), created);
     assert.equal(sends.length, 0);
     await analytics.flush();
-    assert.deepEqual(analytics.writes, [ [ "2026-11-02", "booking_attempts_valid" ] ]);
+    assert.deepEqual(analytics.writes, []);
   }
 });
 

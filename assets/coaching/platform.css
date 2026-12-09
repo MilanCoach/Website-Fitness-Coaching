@@ -60,3 +60,4 @@
 
 @media(max-width:600px){body:not(.management-body) .paper,body:not(.management-body) .result-card{border:0;box-shadow:none;border-radius:0}}
 @media(max-width:600px){body:not(.management-body) .paper,body:not(.management-body) .result-card{background:transparent}}
+.applicant-review .field{display:block;margin-bottom:16px}.applicant-review .field>label{display:block;margin-bottom:6px}.applicant-review .heading-actions{margin-top:20px}

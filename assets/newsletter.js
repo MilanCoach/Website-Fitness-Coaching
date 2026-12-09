@@ -55,6 +55,10 @@
     if (busy) return;
     clearError();
     input.value = input.value.trim();
+    if (window.CoachValidation.blockedEmail(input.value)) {
+      window.CoachUI?.notify("Sneaky.");
+      return;
+    }
     if (!window.CoachValidation.email(input.value)) {
       input.setAttribute("aria-invalid", "true");
       error.textContent = "You've entered an invalid E-Mail address.";
@@ -87,7 +91,7 @@
       form.classList.add("is-confirming");
       after(reduced.matches ? 0 : 800, () => {
         form.dataset.state = "success";
-        after(2500, restore);
+        after(8000, restore);
       });
     } catch (failure) {
       if (submittedGeneration !== generation) return;

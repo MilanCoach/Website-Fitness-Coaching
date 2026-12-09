@@ -13,7 +13,7 @@ function indexedDatabase(){
 test('dashboard links and the emailed link reopen the same encrypted draft, including legacy attachments',async()=>{
  const f=intakeFixture(),inv=await f.invite();await f.api('submit',f.contract(inv.token));await f.api('admin/checkins/send',{clientId:inv.invite.clientId,weekStart:'2026-11-30'},true);
  const original=(await f.api('view',{token:f.newestToken()})).body,session=random();
- await f.env.ONBOARDING_DB.prepare('INSERT INTO planner_profiles(client_id,enabled,preferences,guides,updated_at,updated_by) VALUES(?1,1,\'{}\',\'{}\',1,\'Coach\')').bind(inv.invite.clientId).run();
+ await f.env.ONBOARDING_DB.prepare('INSERT OR IGNORE INTO planner_profiles(client_id,enabled,preferences,guides,updated_at,updated_by) VALUES(?1,1,\'{}\',\'{}\',1,\'Coach\')').bind(inv.invite.clientId).run();
  await f.env.ONBOARDING_DB.prepare('INSERT INTO planner_sessions(token_hash,client_id,created_at,expires_at,last_activity_at) VALUES(?1,?2,?3,?4,?3)').bind(await hash(session),inv.invite.clientId,f.now,f.now+100000).run();
  const open=()=>f.api('client/checkin-link',{},false,{Cookie:'mg_client='+session});const a=await open(),b=await open();assert.notEqual(a.body.url,b.body.url);
  const token=url=>new URLSearchParams(new URL(url).hash.slice(1)).get('token'),views=await Promise.all([a,b].map(link=>f.api('view',{token:token(link.body.url)})));

@@ -17,7 +17,7 @@ const errorText={service_unavailable:'The service is temporarily unavailable. Pl
 async function api(action,body={},admin=false){
  const response=await fetch('/api/onboarding/'+action,{method:'POST',headers:{'Content-Type':'application/json',},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store',referrerPolicy:'same-origin',redirect:action.startsWith('admin/')?'manual':'follow'});
  let result;if(response.type==='opaqueredirect'||response.status===302||action.startsWith('admin/')&&response.status===401){const error=new Error('Your administrator session has ended.');error.code='unauthorised';throw error;}try{result=await response.json();}catch{result={code:'service_unavailable'};}
- if(!response.ok){const error=new Error(errorText[result.code]||result.code?.replace(/_/g,' ')||'The request could not be completed. Please try again.');error.code=result.code;error.field=result.field;error.missing=result.missing;error.requestId=result.requestId;throw error;}return result;
+ if(!response.ok){if(result.code==='sneaky'){const popup=document.createElement('div');popup.className='public-notification';popup.setAttribute('role','alert');popup.textContent='Sneaky.';document.body.append(popup);setTimeout(()=>popup.remove(),4000);}const error=new Error(result.code==='sneaky'?'Sneaky.':errorText[result.code]||result.code?.replace(/_/g,' ')||'The request could not be completed. Please try again.');error.code=result.code;error.field=result.field;error.missing=result.missing;error.requestId=result.requestId;throw error;}return result;
 }
 const opening=(title,lead)=>e('div',{class:'opening'},e('h1',{},title),lead?p(lead,'lead'):null);
 function showError(error,target){
@@ -408,6 +408,7 @@ async function init(){
  if(path==='/billing')return (await import('../coaching/billing-portal.js')).startPortal({app,api});
  if(path==='/check-in')return (await import('../check-in/app.js')).startCheckin({app,api,renderReceipt});
  const params=new URLSearchParams(location.hash.slice(1));
+ if(path==='/onboarding/verify-whatsapp')return (await import('./verify-whatsapp.js')).startWhatsAppVerification({app,api,token:params.get('token')});
  if(path==='/onboarding/payment')return renderPayment(params.get('payment'));
  if(path==='/onboarding/download'){const receipt=params.get('receipt');if(!receipt)throw new Error(errorText.download_unavailable);return renderReceipt(receipt);}
  token=params.get('token');if(!token)throw new Error(errorText.invitation_unavailable);

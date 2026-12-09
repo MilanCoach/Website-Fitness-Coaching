@@ -4,7 +4,7 @@
 .portal-wordmark{font-size:22.68px;white-space:nowrap;gap:8px}
 .portal-header-actions{display:flex;align-items:center;gap:10px}
 .planner .portal-header-actions .button{border:1px solid var(--pl-line);min-height:44px;background:var(--pl-surface);padding:8px 13px;font-size:16.2px}
-.planner .portal-language{width:66px;min-height:44px;background:var(--pl-surface);font-size:16.2px;padding:8px}
+.planner .portal-language{width:56px!important;min-width:56px;max-width:56px;flex:none;min-height:44px;background:var(--pl-surface);font-size:16.2px;padding:8px 5px}
 .portal-login{max-width:540px;margin:50px auto;padding:24px}
 .portal-login .portal-header{margin-bottom:28px}
 .portal-login h1{font-size:34.56px}

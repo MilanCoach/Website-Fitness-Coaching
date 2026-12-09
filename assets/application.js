@@ -6,7 +6,11 @@
   const detailsForm = document.getElementById("application-details");
   const whatsappForm = document.getElementById("whatsapp-request");
   const phone = document.getElementById("application-phone");
-  const tabs = [ ...card.querySelectorAll("[role='tab']") ];
+  const audioPhone = document.getElementById('application-audio-phone');
+  const tabs = [ ...card.querySelectorAll(".contact-method-tabs > [role='tab']") ];
+  const whatsappTabs=[...card.querySelectorAll('[data-whatsapp-method]')];
+  let whatsappMethod='messaging';
+  let retryToken='';
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let currentStage = "details";
   let selectedMethod = null;
@@ -37,6 +41,7 @@
     selectedSlot = slot;
     bookButton.disabled = !slot || submitting;
   });
+  const calendarHost=document.getElementById('call-calendar');
   const confirmationHeading = document.getElementById("confirmation-heading");
   const confirmationNote = card.querySelector(".confirmation-note");
   const confirmationDetails = document.getElementById("confirmation-details");
@@ -208,11 +213,32 @@
     document.getElementById("method-choice-intro").hidden = true;
     document.getElementById("call-panel").hidden = method !== "call";
     document.getElementById("whatsapp-panel").hidden = method !== "whatsapp";
-    document.getElementById("book-call").hidden = method !== "call";
-    document.getElementById("request-contact").hidden = method !== "whatsapp";
+    updateWhatsAppMethod();
     feedback.hidden = true;
     if (method === "call") calendarUI.load();
   }
+  function updateWhatsAppMethod() {
+    const audio=selectedMethod==='whatsapp'&&whatsappMethod==='audio';
+    document.getElementById('whatsapp-audio-panel').hidden=!audio;
+    whatsappForm.hidden=whatsappMethod!=='messaging';
+    document.getElementById('audio-calendar').append(calendarHost);
+    if(selectedMethod==='call')document.getElementById('call-panel').prepend(calendarHost);
+    bookButton.hidden=selectedMethod!=='call'&&!audio;
+    requestButton.hidden=selectedMethod!=='whatsapp'||audio;
+    whatsappTabs.forEach(tab=>{const selected=tab.dataset.whatsappMethod===whatsappMethod;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;});
+    if(audio||selectedMethod==='call')calendarUI.load();
+    else calendarUI.releaseSelection();
+  }
+  whatsappTabs.forEach((tab,index)=>{
+    const choose=()=>{
+      if(submitting)return;
+      const target=tab.dataset.whatsappMethod==='audio'?audioPhone:phone,source=target===audioPhone?phone:audioPhone;
+      if(!target.value.trim())target.value=source.value;
+      whatsappMethod=tab.dataset.whatsappMethod;updateWhatsAppMethod();
+    };
+    tab.addEventListener('click',choose);
+    tab.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?1:1-index;whatsappTabs[next].click();whatsappTabs[next].focus();}});
+  });
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => selectMethod(tab.dataset.method));
     tab.addEventListener("keydown", event => {
@@ -247,21 +273,27 @@
     requestButton.disabled = true;
     bookButton.disabled = true;
     document.getElementById("application-previous").disabled = true;
-    tabs.forEach(tab => {
+    [...tabs,...whatsappTabs].forEach(tab => {
       tab.disabled = true;
     });
     feedback.hidden = true;
-    if (method === "call") startBookingIndicator();
+    const isBooking=method==='call'||method==='audio';
+    if (isBooking) startBookingIndicator();
     requestId ||= API.requestId();
     try {
-      const result = await (method === "call" ? API.book(payload, requestId) : API.requestContact(payload, requestId));
+      const result = await (isBooking ? API.book({...payload,retryToken}, requestId) : API.requestContact(payload, requestId));
       if (generation !== submissionGeneration) return;
-      const isCall = method === "call";
-      if (isCall) showBookingDetails(payload, result); else clearCalendarDownload();
+      const isCall = isBooking;
+      if (isCall && !result.emailVerificationRequired) showBookingDetails(payload, result); else clearCalendarDownload();
       const emailFailed = result.confirmationEmail === false;
       confirmationHeading.textContent = isCall ? "Booking confirmed" : emailFailed ? "Request received" : "Check your email!";
       confirmationNote.hidden = !!result.preview;
       confirmationNote.textContent = isCall ? "Your booking email contains the call details." : "I will get in touch via WhatsApp.";
+      if(result.emailVerificationRequired){
+        confirmationHeading.textContent='Confirm your email';
+        confirmationNote.textContent='Your selected time is held for one hour. Use the confirmation link in your email to complete the booking.';
+        confirmationNote.hidden=false;
+      }
       if (isCall && result.confirmationEmailPending) {
         confirmationNote.textContent = "Your call is booked. Your confirmation email with the call details will follow shortly.";
       } else if (isCall && emailFailed) {
@@ -279,16 +311,17 @@
       feedback.dataset.kind = "error";
       feedback.hidden = false;
       if (error.field) {
-        const field = document.getElementById(`application-${error.field}`);
+        const field = method==='audio'&&error.field==='phone'?audioPhone:document.getElementById(`application-${error.field}`);
         if (field) {
           feedback.hidden = true;
           V.setFieldError(field, error.code);
           field.focus();
         }
       }
-      if (error.code === "slot_unavailable") {
+      if (["slot_unavailable","slot_hold_expired","slot_hold_required"].includes(error.code)) {
         selectedSlot = null;
         requestId = null;
+        calendarUI.releaseSelection();
         calendarUI.load(true);
       }
     } finally {
@@ -299,7 +332,7 @@
         requestButton.disabled = false;
         bookButton.disabled = !selectedSlot;
         document.getElementById("application-previous").disabled = false;
-        tabs.forEach(tab => {
+        [...tabs,...whatsappTabs].forEach(tab => {
           tab.disabled = false;
         });
       }
@@ -307,7 +340,7 @@
   }
   whatsappForm.addEventListener("submit", event => {
     event.preventDefault();
-    if (selectedMethod !== "whatsapp" || changingStage || submitting) return;
+    if (selectedMethod !== "whatsapp" || whatsappMethod!=='messaging' || changingStage || submitting) return;
     phone.setCustomValidity("");
     for (const field of whatsappForm.querySelectorAll("textarea")) field.value = field.value.trim();
     const payload = {
@@ -323,9 +356,13 @@
     submitRequest("whatsapp", payload);
   });
   bookButton.addEventListener("click", () => {
-    if (selectedMethod === "call" && selectedSlot && !submitting && !changingStage && detailsAreValid()) submitRequest("call", {
+    const audio=selectedMethod==='whatsapp'&&whatsappMethod==='audio';
+    if(audio&&!V.phone(audioPhone.value)){V.setFieldError(audioPhone,'invalid_phone');audioPhone.focus();return;}
+    if ((selectedMethod === "call" || audio) && selectedSlot && !submitting && !changingStage && detailsAreValid()) submitRequest(audio?'audio':"call", {
       ...details(),
-      ...selectedSlot
+      ...selectedSlot,
+      contactMethod:audio?'whatsapp_audio':'video',
+      ...(audio?{phone:V.phone(audioPhone.value)}:{})
     });
   });
   function resetApplication() {
@@ -369,7 +406,7 @@
   }
   const draftKey = "mg_application_draft", draftAge = 10 * 60000;
   let draftExpiresAt = 0, draftExpiryTimer;
-  const draftFields = ["name", "email", "message", "phone", "goals", "obstacles"];
+  const draftFields = ["name", "email", "message", "phone", "audio-phone", "goals", "obstacles"];
   function clearApplicationDraft() { clearTimeout(draftExpiryTimer); draftExpiresAt = 0; try { sessionStorage.removeItem(draftKey); } catch {} }
   function hasDraft() { return currentStage !== "complete" && draftFields.some(name => document.getElementById("application-" + name)?.value.trim()); }
   function saveApplicationDraft(edited = true) {
@@ -413,6 +450,20 @@
   }, true);
   if (performance.getEntriesByType("navigation")[0]?.type === "reload") clearApplicationDraft();
   restoreApplicationDraft();
+  async function restoreRetry(){
+    const value=new URLSearchParams(location.hash.slice(1)).get('retry');if(!value)return;
+    try{
+      const result=await API.retryBooking(value),saved=result.details;
+      clearApplicationDraft();
+      for(const key of ['name','email','message','phone','goals','obstacles'])if(typeof saved[key]==='string')document.getElementById('application-'+key).value=saved[key];
+      if(['','Mr.','Ms.'].includes(saved.salutation))detailsForm.elements.salutation.value=saved.salutation;
+      audioPhone.value=saved.phone||'';retryToken=value;
+      whatsappMethod=saved.contactMethod==='whatsapp_audio'?'audio':'messaging';
+      await changeStage('method');selectMethod(saved.contactMethod==='video'?'call':'whatsapp');
+      history.replaceState(null,'',location.pathname);
+    }catch(error){window.CoachUI?.notify(error.message);}
+  }
+  restoreRetry();
   window.addEventListener("pagehide", () => { saveApplicationDraft(false); resetApplication(); });
   window.addEventListener("pageshow", event => { if (event.persisted) { resetApplication(); restoreApplicationDraft(); } });
 })();

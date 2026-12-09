@@ -216,9 +216,9 @@ test("adding the missing Zoom credentials lets the same email link reschedule su
 });
 
 test("simultaneous changes cannot race the email allowance or create two replacements",async()=>{
-  const f=bookingFixture(),seed=await f.book();let release;f.options.createGate=new Promise(resolve=>{release=resolve;});
+  const f=bookingFixture(),seed=await f.book();let release,entered;f.options.createGate=new Promise(resolve=>{release=resolve;});const creating=new Promise(resolve=>{entered=resolve;});f.options.onCreate=entered;
   const first=f.api(guestPath,{token:seed.guestToken,...f.future()});
-  for(let index=0;index<30 && !f.calls.some(c=>c.path==="/oauth/token");index++) await new Promise(resolve=>setImmediate(resolve));
+  await creating;
   const second=await f.api(ownerPath,ownerBody(f,seed.ownerToken));assert.equal(second.status,409);assert.equal(second.body.code,"booking_in_progress");
   release();assert.equal((await first).status,200);assert.equal(bookingsCreated(f),2);assert.equal(count(f),1);
 });

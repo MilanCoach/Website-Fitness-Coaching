@@ -87,7 +87,7 @@ export function createScheduler(provider, fail) {
     if (start >= end) return [];
     return slots(env, await session(env), start, end);
   }
-  async function book(env, start, guest, {beforeCreate: beforeCreate, timings: timings = []} = {}) {
+  async function book(env, start, guest, {beforeCreate: beforeCreate, timings: timings = [], channel='video', phone='',availabilityRange} = {}) {
     async function measure(name, work) {
       const began = performance.now();
       try {
@@ -103,6 +103,18 @@ export function createScheduler(provider, fail) {
     const {calendarId: calendarId} = config;
     if (beforeCreate) await measure("booking_limit", () => beforeCreate(config));
     const end = start + durationSeconds;
+    if(channel==='whatsapp_audio'){
+      // Reuse the same availability and organizer calendar, with no conferencing request.
+      const available=await slots(env,token,availabilityRange?.start??start,availabilityRange?.end??end);
+      if(!available.includes(start))fail('slot_unavailable',409);
+      let created;
+      try{created=await request(env,`/grants/${env.NYLAS_GRANT_ID}/events?${new URLSearchParams({calendar_id:calendarId,notify_participants:'false'})}`,{body:{title:'WhatsApp audio call · '+guest.name,description:'Milan calls '+phone+' on WhatsApp.',location:'WhatsApp',busy:true,participants:[{name:guest.name,email:guest.email}],when:{start_time:start,end_time:end}},timeout:12000});}
+      catch{fail('booking_uncertain',503);}
+      if(created.response.status===409)fail('slot_unavailable',409);
+      if(created.response.status>=500||created.response.ok&&!id(created.data?.data?.id))fail('booking_uncertain',503);
+      if(!created.response.ok)fail('service_unavailable',503);
+      return {booking:{booking_id:'wa_'+crypto.randomUUID().replaceAll('-',''),event_id:created.data.data.id,status:'booked'},calendarId};
+    }
     let result;
     try {
       result = await measure("nylas_booking", () => request(env, "/scheduling/bookings", {
@@ -172,6 +184,11 @@ export function createScheduler(provider, fail) {
   }
   async function cancel(env, bookingId, reason, eventId, calendarId) {
     if (!id(bookingId)) fail("invalid_request", 400);
+    if(bookingId.startsWith('wa_')){
+      const response=await request(env,`/grants/${env.NYLAS_GRANT_ID}/events/${encodeURIComponent(eventId)}?${new URLSearchParams({calendar_id:calendarId,notify_participants:'false'})}`,{method:'DELETE'});
+      if(!response.response.ok&&![404,410].includes(response.response.status))fail('calendar_cleanup_pending',503);
+      return;
+    }
     const token = await session(env);
     let result;
     try {

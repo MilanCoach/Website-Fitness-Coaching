@@ -1,6 +1,7 @@
 import { reserveBooking } from "./booking-limit.js";
 import { BOOKING_MINUTES } from "./nylas.js";
 import { zoomMeetingId } from "./zoom-cleanup.js";
+import {keyedPublicHash} from './public-privacy.js';
 
 export const MAX_RESCHEDULES = 3;
 export const DEFAULT_CANCELLATION_REASON = "I apologize, but I must cancel due to availability. Can you please reschedule?";
@@ -10,6 +11,7 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS booking_reschedule_counts (email_hash TEXT PRIMARY KEY, reschedules INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS managed_bookings (id TEXT PRIMARY KEY, email_hash TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, time_zone TEXT NOT NULL, origin TEXT NOT NULL, booking_id TEXT NOT NULL, event_id TEXT, calendar_id TEXT NOT NULL, start_seconds INTEGER NOT NULL, end_seconds INTEGER NOT NULL, zoom_id TEXT, status TEXT NOT NULL DEFAULT 'active', guest_token_hash TEXT NOT NULL UNIQUE, owner_token_hash TEXT NOT NULL UNIQUE, version INTEGER NOT NULL DEFAULT 0, operation_id TEXT, expires_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS managed_bookings_email ON managed_bookings(email_hash)",
+  "CREATE TABLE IF NOT EXISTS managed_booking_contacts (managed_id TEXT PRIMARY KEY, channel TEXT NOT NULL, phone TEXT)",
   "CREATE TABLE IF NOT EXISTS booking_change_operations (id TEXT PRIMARY KEY, managed_id TEXT NOT NULL, email_hash TEXT NOT NULL, request_key TEXT NOT NULL UNIQUE, input_hash TEXT NOT NULL, token_hash TEXT NOT NULL, role TEXT NOT NULL, kind TEXT NOT NULL, stage TEXT NOT NULL DEFAULT 'ready', status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL, replacement TEXT, desired_start INTEGER, desired_zone TEXT, reason TEXT NOT NULL, invite INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, lease_id TEXT, lease_until INTEGER NOT NULL DEFAULT 0, notifications TEXT, result TEXT, error_code TEXT)",
   "CREATE INDEX IF NOT EXISTS booking_change_due ON booking_change_operations(status, lease_until, updated_at)"
 ];
@@ -28,21 +30,23 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     url.hash = `token=${token}`;
     return url.href;
   }
-  async function tokens(origin) {
-    const guest = randomToken(), owner = randomToken();
+  async function tokens(origin,guest = randomToken(),owner = randomToken()) {
     return { guestHash: await digest(guest), ownerHash: await digest(owner), rescheduleUrl: link(origin, "guest", guest), cancelUrl: link(origin, "owner", owner) };
   }
   async function register(env, body, start, result, origin) {
     const db = await database(env);
-    const id = crypto.randomUUID();
+    const previous=await db.prepare('SELECT id,version FROM managed_bookings WHERE booking_id=?1').bind(result.booking.booking_id).first();
+    const id = previous?.id||crypto.randomUUID();
     const email = body.email.trim();
     const emailHash = await digest(email.toLowerCase());
-    const links = await tokens(origin);
+    const links = await tokens(origin,await keyedPublicHash(env,'booking-guest-link',id),await keyedPublicHash(env,'booking-owner-link',id));
+    if(previous)return {id,version:previous.version,rescheduleUrl:links.rescheduleUrl,cancelUrl:links.cancelUrl};
     const booking = result.booking;
     await db.batch([
       db.prepare("INSERT INTO booking_reschedule_counts (email_hash) VALUES (?1) ON CONFLICT(email_hash) DO NOTHING").bind(emailHash),
       db.prepare("INSERT INTO managed_bookings (id,email_hash,email,name,time_zone,origin,booking_id,event_id,calendar_id,start_seconds,end_seconds,zoom_id,guest_token_hash,owner_token_hash,expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)").bind(id,emailHash,email,body.name.trim(),body.timeZone,origin,booking.booking_id,booking.event_id || null,result.calendarId,start / 1000,start / 1000 + BOOKING_MINUTES * 60,zoomMeetingId(booking) || null,links.guestHash,links.ownerHash,start + BOOKING_MINUTES * 60000)
     ]);
+    await db.prepare('INSERT INTO managed_booking_contacts(managed_id,channel,phone) VALUES (?1,?2,?3)').bind(id,body.contactMethod||'video',body.phone||null).run();
     return { id, version: 0, rescheduleUrl: links.rescheduleUrl, cancelUrl: links.cancelUrl };
   }
   async function authenticate(env, token, role, {recovery=false}={}) {
@@ -51,7 +55,8 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const column = role === "owner" ? "owner_token_hash" : "guest_token_hash";
     const row = await db.prepare(`SELECT * FROM managed_bookings WHERE ${column} = ?1`).bind(await digest(token)).first();
     if (!row || row.expires_at <= now() && !(recovery && role === 'owner' && row.operation_id)) fail("invalid_booking_link", 404);
-    return row;
+    const contact=await db.prepare('SELECT channel,phone FROM managed_booking_contacts WHERE managed_id=?1').bind(row.id).first();
+    return {...row,channel:contact?.channel||'video',phone:contact?.phone||null};
   }
   async function view(env, token, role) {
     const row = await authenticate(env, token, role, {recovery:true});
@@ -59,7 +64,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const count = await env.ANALYTICS_DB.prepare("SELECT reschedules FROM booking_reschedule_counts WHERE email_hash = ?1").bind(row.email_hash).first();
     const remaining = Math.max(0, MAX_RESCHEDULES - (count?.reschedules || 0));
     return { ok: true, state: row.operation_id ? "processing" : row.status === "cancelled_closed" ? "closed" : role === "guest" && remaining === 0 ? "limited" : row.status, remaining,
-      booking: { name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone },
+      booking: { name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone, contactMethod:row.channel },
       contactEmail: env.MAIL_TO,
       ...(role === 'owner' && operation?.status === 'uncertain' ? {recovery:{operationId:operation.id,requestedStart:operation.desired_start ? new Date(operation.desired_start*1000).toISOString() : null}} : {}),
       ...(role === "owner" ? { defaultReason: DEFAULT_CANCELLATION_REASON, defaultClosedReason: DEFAULT_CLOSED_CANCELLATION_REASON, inviteToReschedule: true } : {}) };
@@ -93,6 +98,11 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     return { ok: true, pending: true, operationId: operation.id, uncertain: operation.status === "uncertain" };
   }
   async function loadOperation(env, id) { return env.ANALYTICS_DB.prepare("SELECT * FROM booking_change_operations WHERE id = ?1").bind(id).first(); }
+  async function hasChange(env,token,role,requestId){
+    if(!tokenValid(token))return false;
+    const db=await database(env),key=await digest(`${role}\n${await digest(token)}\n${requestId}`);
+    return !!await db.prepare('SELECT id FROM booking_change_operations WHERE request_key=?1').bind(key).first();
+  }
   async function recoverUncertain(env,id,{automatic=false,note=''}={}) {
     const db=await database(env),operation=await loadOperation(env,id);
     if(!operation||operation.status!=='uncertain')return false;
@@ -146,9 +156,9 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
         if (operation.role === "guest" && (counter?.reschedules || 0) >= MAX_RESCHEDULES) fail("reschedule_limit",409);
         const oldEvent = source.status === "active" ? await scheduler.event(env,source.event_id,source.calendar_id) : null;
         source.zoom_id ||= zoomMeetingId(oldEvent);
-        if (source.status === "active" && !source.zoom_id) fail("zoom_cleanup_pending",503);
+        if (source.status === "active" && source.channel!=='whatsapp_audio' && !source.zoom_id) fail("zoom_cleanup_pending",503);
         if (oldEvent && oldEvent.status !== "cancelled" && oldEvent.when?.start_time !== source.start_seconds) fail("booking_changed",409);
-        await zoom.preflight(env,source.status === "active" ? source.zoom_id : "");
+        if(source.channel!=='whatsapp_audio')await zoom.preflight(env,source.status === "active" ? source.zoom_id : "");
 
         await db.prepare("UPDATE booking_change_operations SET source = ?1 WHERE id = ?2 AND lease_id = ?3").bind(JSON.stringify(source),id,lease).run();
         if (operation.kind === "reschedule") {
@@ -156,6 +166,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
           let replacement;
           try {
             replacement = await scheduler.book(env,operation.desired_start,{name:source.name,email:source.email,timezone:operation.desired_zone},{
+              channel:source.channel,phone:source.phone,availabilityRange:source.availabilityRange,
               beforeCreate: source.status === "cancelled_invited" ? config => guard.check(scheduler,config) : undefined
             });
           } catch (error) {
@@ -171,14 +182,14 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       }
       const replacement = operation.replacement ? JSON.parse(operation.replacement) : null;
       if (operation.stage === "replacement_created") {
-        if (replacement) {
+        if (replacement && source.channel!=='whatsapp_audio') {
           const newEvent = await scheduler.event(env,replacement.booking.event_id,replacement.calendarId);
           const newZoom = zoomMeetingId(replacement.booking,newEvent);
           if (!newZoom || newZoom === source.zoom_id) fail("zoom_room_not_unique",503);
           replacement.zoomId = newZoom;
           await stage("replacement_created",replacement);
         }
-        if (source.status === "active") await zoom.remove(env,source.zoom_id);
+        if (source.status === "active" && source.channel!=='whatsapp_audio') await zoom.remove(env,source.zoom_id);
         await stage("zoom_removed");
       }
       if (operation.stage === "zoom_removed") {
@@ -197,12 +208,16 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
           booking_id: replacement?.booking.booking_id || source.booking_id, event_id: replacement?.booking.event_id || source.event_id,
           calendar_id: replacement?.calendarId || source.calendar_id, zoom_id: replacement?.zoomId || null };
         const jobs = createJobs(env,{operation,source,next,replacement,links,cancelled});
-        const response = {ok:true,bookingUid:next.booking_id,start:new Date(start*1000).toISOString(),timeZone:zone,confirmationEmailPending:true,cancelled};
+        const response = {ok:true,bookingUid:next.booking_id,start:new Date(start*1000).toISOString(),timeZone:zone,contactMethod:source.channel||'video',confirmationEmailPending:true,cancelled};
         const statements = [db.prepare("UPDATE managed_bookings SET booking_id=?1,event_id=?2,calendar_id=?3,start_seconds=?4,end_seconds=?5,time_zone=?6,zoom_id=?7,status=?8,guest_token_hash=?9,owner_token_hash=?10,version=?11,operation_id=NULL,expires_at=?12 WHERE id=?13 AND operation_id=?14").bind(next.booking_id,next.event_id,next.calendar_id,start,end,zone,next.zoom_id,status,cancelled && !operation.invite ? source.guest_token_hash : links.guestHash,links.ownerHash,version,cancelled ? now()+30*DAY : end*1000,source.id,id)];
         if (cancelled && operation.invite) statements.push(db.prepare("UPDATE booking_reschedule_counts SET reschedules=0 WHERE email_hash=?1").bind(source.email_hash));
         else if (!cancelled && source.status === "active") statements.push(db.prepare("UPDATE booking_reschedule_counts SET reschedules=reschedules+1 WHERE email_hash=?1").bind(source.email_hash));
         statements.push(db.prepare("UPDATE booking_change_operations SET status='complete',result=?1,notifications=?2,updated_at=?3 WHERE id=?4 AND lease_id=?5").bind(JSON.stringify(response),JSON.stringify(jobs),now(),id,lease));
         await db.batch(statements);
+        if(env.ONBOARDING_DB)try{
+          const meetingUrl=cancelled?'':replacement?.booking.conferencing?.details?.url||replacement?.booking.location||'';
+          await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET appointment_at=?1,booking_state=?2,booking_reference=?3,meeting_url=?4,contact_outcome=\'\',updated_at=?5 WHERE managed_id=?6').bind(start*1000,cancelled?'cancelled':'confirmed',next.booking_id,source.channel==='whatsapp_audio'?'':meetingUrl,now(),source.id).run();
+        }catch{console.error('Applicant call status update deferred');}
         if (cancelled) await guard.confirm({booking:{event_id:null},calendarId:source.calendar_id},0);
         else await guard.confirm(replacement,end);
         operation = await loadOperation(env,id);
@@ -236,6 +251,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       return previous.status === "pending" ? process(env,previous.id) : result(env,previous);
     }
     const row = await authenticate(env,token,role);
+    if(role==='guest'&&body.availabilityRange)row.availabilityRange=body.availabilityRange;
     if (row.operation_id) fail("booking_in_progress",409);
     if (row.status === "cancelled_closed" || role === "owner" && row.status !== "active") fail("booking_closed",409);
     const counter = await db.prepare("SELECT reschedules FROM booking_reschedule_counts WHERE email_hash=?1").bind(row.email_hash).first();
@@ -273,6 +289,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       db.prepare("DELETE FROM booking_change_operations WHERE status IN ('complete','failed') AND notifications IS NULL AND updated_at<?1").bind(now()-7*DAY),
       db.prepare("DELETE FROM managed_bookings WHERE expires_at<?1 AND operation_id IS NULL").bind(now()-30*DAY)
     ]);
+    await db.prepare('DELETE FROM managed_booking_contacts WHERE managed_id NOT IN (SELECT id FROM managed_bookings)').run();
   }
-  return {register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain};
+  return {register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain,hasChange};
 }

@@ -73,7 +73,7 @@
           </button>
           <button class="contact-method-tab" id="whatsapp-tab" role="tab" type="button" aria-selected="false" aria-controls="whatsapp-panel" data-method="whatsapp">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.4-4.7A8.5 8.5 0 1 1 20.5 11.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m8.9 7.6 1.5 2.1-.8 1a8 8 0 0 0 2.8 2.8l1-.8 2.1 1.5c-.2 1-1 1.6-1.8 1.6-3.2 0-6.3-3.1-6.3-6.3 0-.8.6-1.6 1.5-1.9Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
-            <span>WhatsApp<span class="tab-caption">Audio call or texting, I'll write to you first.</span></span>
+            <span>WhatsApp<span class="tab-caption">Audio call or messaging</span></span>
           </button>
         </div>
 
@@ -83,10 +83,20 @@
           <div id="call-calendar">
             <p class="calendar-status" role="status">Loading availability…</p>
           </div>
-          <p class="form-privacy-note">You'll receive an E-Mail with everything you need to know after booking.</p>
+          <p class="form-privacy-note">Your selected time is held for 15 minutes. After submitting, confirm your email within one hour to complete the booking.</p>
         </div>
 
         <div class="method-folder" id="whatsapp-panel" role="tabpanel" aria-labelledby="whatsapp-tab" hidden>
+          <div class="whatsapp-method-tabs" role="tablist" aria-label="WhatsApp contact type">
+            <button type="button" role="tab" id="whatsapp-audio-tab" aria-selected="false" aria-controls="whatsapp-audio-panel" data-whatsapp-method="audio" tabindex="-1">Audio Call</button>
+            <button type="button" role="tab" id="whatsapp-messaging-tab" aria-selected="true" aria-controls="whatsapp-request" data-whatsapp-method="messaging">Messaging</button>
+          </div>
+          <div id="whatsapp-audio-panel" role="tabpanel" aria-labelledby="whatsapp-audio-tab" hidden>
+            <div class="phone-field-row"><div class="contact-field phone-field"><label for="application-audio-phone">WhatsApp number</label><input id="application-audio-phone" name="audioPhone" type="tel" inputmode="tel" autocomplete="tel" required data-field-limit="phone" data-field-label="WhatsApp number" aria-describedby="audio-phone-note" placeholder="e.g. +49 1520 4380224"></div><p id="audio-phone-note" class="phone-note">(Include your country code, e.g. +49.)</p></div>
+            <p class="form-privacy-note">I will call you on WhatsApp at the time you select.</p>
+            <div id="audio-calendar"></div>
+            <p class="form-privacy-note">Your selected time is held for 15 minutes. After submitting, confirm your email within one hour to complete the booking.</p>
+          </div>
           <form id="whatsapp-request" autocomplete="on" novalidate>
             <div class="contact-field">
               <label for="application-goals">What are your goals? <span class="optional-label">(Optional)</span></label>

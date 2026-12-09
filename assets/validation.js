@@ -21,6 +21,7 @@
     if (labels.length < 2 || labels.some(label => !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label))) return false;
     return /^[A-Za-z]{2,63}$/.test(labels[labels.length - 1]) || /^xn--[a-z0-9-]+$/i.test(labels[labels.length - 1]);
   }
+  const blockedEmail = value => typeof value === "string" && ["info@milangrubor.com", "milan@milangrubor.com"].includes(value.trim().toLowerCase());
   function name(value) {
     if (typeof value !== "string" || value.trim().length > limits.name) return false;
     const words = value.trim().split(/\p{Zs}+/u);
@@ -53,6 +54,7 @@
       field: "salutation",
       code: "invalid_salutation"
     };
+    if (blockedEmail(input.email)) return {field: "email", code: "sneaky"};
     if (!email(input.email)) return {
       field: "email",
       code: "invalid_email"
@@ -78,6 +80,7 @@
     return null;
   }
   const messages = Object.freeze({
+    sneaky: "Sneaky.",
     invalid_name: "Please enter your name using letters, spaces, apostrophes or hyphens.",
     invalid_salutation: "Please choose Mr, Ms or None.",
     invalid_email: "You've entered an invalid E-Mail address.",
@@ -88,6 +91,7 @@
   });
   function setFieldError(field, code) {
     if (!field) return;
+    if (code === "sneaky") { root.CoachUI?.notify("Sneaky."); return; }
     field.setCustomValidity(messages[code] || "Please check this field.");
     field.setAttribute("aria-invalid", "true");
     const id = field.id + "-error";
@@ -114,6 +118,7 @@
   root.CoachValidation = Object.freeze({
     limits: limits,
     email: email,
+    blockedEmail,
     name: name,
     phone: phone,
     text: text,

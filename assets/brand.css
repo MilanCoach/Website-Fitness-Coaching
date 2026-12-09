@@ -23,3 +23,4 @@ body,body *{font-family:"MG Garamond",Garamond,serif!important}
 .salutation-pill label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:-4px}
 
 .brand-mark,.monogram{position:relative;left:2px}
+.public-notification{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:3000;padding:14px 26px;background:var(--text,#20242c);color:var(--page,#f7f8fa);border:1px solid var(--divider,#bbb);border-radius:8px;box-shadow:0 6px 24px #0003;font-size:21px}

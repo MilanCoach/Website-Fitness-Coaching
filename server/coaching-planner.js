@@ -6,8 +6,8 @@ import {createPlannerWorkouts} from './planner-workouts.js';
 import {createPlannerAuth} from './planner-auth.js';
 import {normaliseIngredient,normaliseMeal,normalisePlan,uid} from '../assets/planner/model.js';
 import {whatsappMessage} from './whatsapp-mode.js';
-export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={}){
- const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
+export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetch=globalThis.fetch}={}){
+ const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
  const meta=v=>{const {plan,...rest}=v;return rest;};
  async function templates(env,id,scope){return {templates:((await db(env).prepare('SELECT * FROM planner_templates WHERE scope=?1 AND (client_id=?2 OR (?1=\'coach\' AND client_id IS NULL)) AND kind<>\'personal-plan\' ORDER BY updated_at DESC LIMIT 200').bind(scope,id||null).all()).results||[]).map(row=>({...row,snapshot:JSON.parse(row.snapshot)}))};}
  async function saveTemplate(env,id,input,actor,scope){
@@ -38,7 +38,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
   if(action==='workout-import')return json(await workouts.imported(env,input.clientId,input,owner));
   if(action==='workout-notes')return json(await workouts.note(env,input.clientId,input,owner));
   if(action==='workouts')return json(await workouts.list(env,input.clientId,input.start,input.end));
-  if(action==='setup-invitation')return json(await auth.issueEnrolment(env,input.clientId,owner,origin,input),201);
+  if(action==='setup-invitation')return json(await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery:input.recovery===true,identityVerified:input.identityVerified===true}),201);
   if(action==='passkeys'){return json({passkeys:(await db(env).prepare('SELECT id,label,created_at,last_used_at,revoked_at FROM planner_passkeys WHERE client_id=?1').bind(input.clientId).all()).results||[]});}
   if(action==='delivery'){
    const client=await store.client(env,input.clientId),url=origin+'/client',message='Hello '+client.name+', your updated coaching plan is available in your private dashboard: '+url;
@@ -53,6 +53,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
  }
  async function client(request,env,action,input,origin){
   if(action==='setup-context')return json(await auth.setupContext(env,input.setupToken));
+  if(action==='request-setup-code')return json(await auth.requestSetupCode(env,input.setupToken,origin));
   if(action==='auth-options')return json(await auth.authenticationOptions(env,origin));
   if(action==='auth-verify')return auth.authenticationVerify(request,env,input,origin);
   if(action==='logout')return auth.logout(request,env);

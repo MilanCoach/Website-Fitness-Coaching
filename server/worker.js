@@ -21,6 +21,10 @@ import { createBookingManagement } from "./booking-management.js";
 import { createZoomCleanup, zoomMeetingId } from "./zoom-cleanup.js";
 import { bookingManagementPage } from "./booking-page.js";
 import { createOnboarding } from "./onboarding.js";
+import { createApplicants } from './applicants.js';
+import { createPublicPrivacy, rateHash, locallyFiltered } from './public-privacy.js';
+import { createBookingFlow, serviceMessage } from './booking-flow.js';
+import { bookingVerificationPage } from './booking-verification-page.js';
 
 const V = globalThis.CoachValidation;
 
@@ -147,10 +151,12 @@ function enquiryVariables(body) {
 
 export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now(),turnstileVerify=verifyTurnstile,stripeFactory} = {}) {
   const onboarding = createOnboarding({fetch: providerFetch, now,turnstileVerify,stripeFactory});
+  const applicants = createApplicants({now});
+  const privacy = createPublicPrivacy({now, fail});
   async function rate(env, binding, key) {
     if (!env[binding]?.limit) fail("service_unavailable", 503);
     const result = await env[binding].limit({
-      key: await digest(key)
+      key: await rateHash(env, binding, key, now())
     });
     if (!result.success) fail("rate_limited", 429);
   }
@@ -316,12 +322,24 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     now: now,
     async deliver(env, job, save) {
       let payload = job.payload;
+      if(job.id.startsWith('booking-verify:')){
+        const hold=await env.ANALYTICS_DB.prepare('SELECT state,expires_at FROM public_slot_holds WHERE id=?1').bind(job.id.slice('booking-verify:'.length)).first();
+        if(!hold||hold.state!=='awaiting_email'||hold.expires_at<=now())return 'discarded';
+      }
+      if(job.id.startsWith('booking-expired:')&&payload.applicationKey&&env.ONBOARDING_DB){
+        const applicant=await env.ONBOARDING_DB.prepare('SELECT booking_state FROM coaching_applicants WHERE request_hash=?1').bind(await digest('applicant:'+payload.applicationKey)).first();
+        if(!applicant||applicant.booking_state!=='expired')return 'discarded';
+      }
       if (payload.managed && !await management.current(env, payload.managed)) return "discarded";
       const reference = payload.event;
       let event;
       if (reference?.id && now() - job.created_at >= 6e4) {
         event = await scheduler.event(env, reference.id, reference.calendarId);
         if (!event || event.status === "cancelled" || event.when?.start_time !== reference.startSeconds) return "discarded";
+      }
+      if (payload.serviceMessage) {
+        await sendPlunk(env, serviceMessage(env,payload.serviceMessage), job.id, 'booking-service', 12000);
+        return;
       }
       if (!payload.wire) {
         if (payload.message) {
@@ -345,6 +363,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
           } catch {}
         }
         await management.rememberZoom(env, payload.managed, zoomMeetingId(booking,event));
+        if(zoomUrl&&env.ONBOARDING_DB)try{await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET meeting_url=?1 WHERE booking_reference=?2').bind(zoomUrl,booking.booking_id).run();}catch{}
         const message = kind === "confirmation" ? videoMessage(env, {
           email: details.email,
           name: details.name,
@@ -369,6 +388,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   });
   management = createBookingManagement({ scheduler, zoom: zoomCleanup, outbox, createJobs: changeEmailJobs, digest, fail, now });
   function changeEmailJobs(env, {operation, source, next, replacement, links, cancelled}) {
+    if(source.channel==='whatsapp_audio'){
+      return ['guest','owner'].map(role=>({id:'booking-change:'+operation.id+':'+role,expiresAt:cancelled?now()+EMAIL_RETRY_WINDOW:Math.min(now()+EMAIL_RETRY_WINDOW,next.end_seconds*1000),payload:{kind:'service',managed:{id:source.id,version:next.version,cancelled},serviceMessage:{to:role==='guest'?source.email:env.MAIL_TO,subject:cancelled?'WhatsApp audio call cancelled':'WhatsApp audio call rescheduled',text:source.name+' · '+appointmentTime(next.start_seconds*1000,next.time_zone)+'\n'+(cancelled?operation.reason:'Milan will call '+source.phone+' on WhatsApp.'),url:role==='guest'?(!cancelled||operation.invite?links.rescheduleUrl:''):!cancelled?links.cancelUrl:'',action:role==='guest'?'Choose another time':'Manage this call'}}}));
+    }
     const zoomUrl = zoomJoinUrl(replacement?.booking.conferencing?.details?.url, replacement?.booking.location, replacement?.booking.description);
     const data = {
       recipientName: source.name, applicantEmail: source.email,
@@ -397,6 +419,48 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       context.waitUntil(outbox.drain(env).catch(() => console.error("Booking email retries could not be processed")));
     }
   }
+  async function finalizeBooking(env, body, origin, requestId, context,checkpoint={}) {
+    const start=Date.parse(body.start),nowSeconds=Math.floor(now()/1000),end=start/1000+BOOKING_MINUTES*60;
+    const guest={name:clean(body.name),email:clean(body.email),timezone:body.timeZone};
+    const guard=checkpoint.created?null:await reserveBooking(env,guest.email,nowSeconds,{digest,fail});
+    let result=checkpoint.created;
+    if(!result)try{
+      result=await scheduler.book(env,start/1000,guest,{channel:body.contactMethod,phone:body.phone,availabilityRange:body.availabilityRange,beforeCreate:async config=>{await management.assertCanBook(env,guest.email);await guard.check(scheduler,config);}});
+      await guard.confirm(result,end);
+      if(checkpoint.saveCreated)await checkpoint.saveCreated(result);
+    }catch(error){await guard.release(error,end);throw error;}
+    countRequest(env,context,'bookings_confirmed',now());
+    let managed;try{managed=await management.register(env,body,start,result,origin);}catch{console.error('Booking management links could not be saved');}
+    const meetingUrl=body.contactMethod==='whatsapp_audio'?'':zoomJoinUrl(result.booking.conferencing?.details?.url,result.booking.location,result.booking.description);
+    try{await applicants.booked(env,requestId,{...body,meetingUrl},{...result,managedId:managed?.id});}catch{console.error('Applicant booking details need reconciliation');}
+    let jobs;
+    if(body.contactMethod==='whatsapp_audio'){
+      const time=appointmentTime(start,body.timeZone),phone=V.phone(body.phone);
+      jobs=[
+        {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
+        {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
+      ];
+    }else jobs=bookingEmailJobs(body,start,result,managed);
+    if(body.contactMethod==='whatsapp_audio'&&managed)jobs=jobs.map(job=>({...job,payload:{...job.payload,managed:{id:managed.id,version:managed.version},event:{id:result.booking.event_id,calendarId:result.calendarId,startSeconds:start/1000}}}));
+    try{
+      if(checkpoint.saveNotifications)await checkpoint.saveNotifications(jobs);
+      await outbox.enqueue(env,jobs);
+      if(checkpoint.saveNotifications)await checkpoint.saveNotifications(null);
+    }catch{
+      console.error('Booking email storage deferred; attempting direct delivery');
+      if(body.contactMethod==='whatsapp_audio')await Promise.allSettled(jobs.map(job=>sendPlunk(env,serviceMessage(env,job.payload.serviceMessage),job.id,'booking-service')));
+      else await bookingEmails(env,body,start,result,managed);
+      return {ok:true,bookingUid:result.booking.booking_id,start:body.start,timeZone:body.timeZone,contactMethod:body.contactMethod||'video',confirmationEmailPending:true};
+    }
+    const work=outbox.drain(env,{only:jobs.map(job=>job.id)}).catch(()=>console.error('Booking email work deferred'));
+    if(context?.waitUntil)context.waitUntil(work);else await work;
+    const response={ok:true,bookingUid:result.booking.booking_id,start:body.start,timeZone:body.timeZone,contactMethod:body.contactMethod||'video'};
+    if(context?.waitUntil)return {...response,confirmationEmailPending:true};
+    const status=await outbox.status(env,jobs[0].id),confirmationEmail=status?.status==='accepted';
+    let saved;try{saved=JSON.parse(status?.payload||'null');}catch{}
+    return {...response,confirmationEmail,...(!confirmationEmail?{contactEmail:env.MAIL_TO,zoomUrl:saved?.zoomUrl||''}:{})};
+  }
+  const bookingFlow=createBookingFlow({now,fail,scheduler,finalize:finalizeBooking,enqueue:(env,jobs)=>outbox.enqueue(env,jobs),applicants});
   function bookingEmailJobs(body, start, {booking: booking, calendarId: calendarId}, managed) {
     const event = {
       id: booking.event_id,
@@ -576,7 +640,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       const start = dateValue(body.start);
       if (!Number.isFinite(start) || start % 1000 !== 0 || start <= now() || start > now()+366*DAY || !zoneIsValid(body.timeZone)) fail("invalid_request",400);
     }
-    const response = await management.change(env,body.token,role,body,requestId);
+    const response = role==='guest'&&!await management.hasChange(env,body.token,role,requestId)?await bookingFlow.change(env,body,()=>management.change(env,body.token,role,body,requestId)):await management.change(env,body.token,role,body,requestId);
     if (!response.pending) {
       const emails = outbox.drain(env);
       if (typeof context?.waitUntil === "function") context.waitUntil(emails.catch(() => console.error("Booking change email submission deferred")));
@@ -592,6 +656,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     if (["/newsletter/confirm", "/newsletter/confirm/"].includes(url.pathname)) {
       if (!["GET", "HEAD"].includes(request.method)) return json({ code: "invalid_request" }, 405);
       return newsletterConfirmationPage(request.method);
+    }
+    if(['/call/verify','/call/verify/'].includes(url.pathname)){
+      if(!['GET','HEAD'].includes(request.method))return json({code:'invalid_request'},405);
+      return bookingVerificationPage(request.method);
     }
     if (["/call/reschedule","/call/reschedule/","/call/cancel","/call/cancel/"].includes(url.pathname)) {
       if (!["GET","HEAD"].includes(request.method)) return json({code:"invalid_request"},405);
@@ -634,8 +702,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       if (path === "/api/nylas/reminders") return await bookingReminder(request, env, context);
       const isAvailability = path === "/api/availability";
+      const isFlow = ['/api/booking/hold','/api/booking/release-hold','/api/booking/verify','/api/booking/retry'].includes(path);
       const isManagement = ["/api/booking/manage","/api/booking/admin","/api/booking/reschedule","/api/booking/cancel","/api/booking/change-status"].includes(path);
-      if (!isAvailability && !isManagement && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
+      if (!isAvailability && !isManagement && !isFlow && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
       if (request.method !== (isAvailability ? "GET" : "POST")) fail("invalid_request", 405);
       if (!isAvailability && request.headers.get("Origin") !== url.origin) fail("invalid_request", 403);
       await rate(env, "REQUEST_LIMITER", `${path}:${request.headers.get("CF-Connecting-IP") || "local"}`);
@@ -646,15 +715,28 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         const a = dateValue(start), b = dateValue(end);
         if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || b - a > 35 * DAY || a < now() - 32 * DAY || b > now() + 370 * DAY || !zoneIsValid(timeZone)) fail("invalid_request", 400);
         count("calendar_availability_requests");
-        const starts = await scheduler.availability(env, Math.max(Math.ceil(a / 1e3), Math.ceil(now() / 1e3)), Math.floor(b / 1e3));
-        const slots = starts.map(start => new Date(start * 1e3).toISOString());
+        const rangeStart=Math.max(Math.ceil(a/1000),Math.ceil(now()/1000)),rangeEnd=Math.floor(b/1000);
+        const starts = await scheduler.availability(env,rangeStart,rangeEnd);
+        const slots = (await bookingFlow.visible(env,starts,url.searchParams.get('holdToken'))).map(start => new Date(start * 1e3).toISOString());
         return json({
           slots: slots,
           timeZone: timeZone,
-          durationMinutes: status.durationMinutes
+          durationMinutes: status.durationMinutes,
+          windowStart:new Date(rangeStart*1000).toISOString(),windowEnd:new Date(rangeEnd*1000).toISOString()
         });
       }
       const body = await readBody(request);
+      if(isFlow){
+        if(!status.calendar)fail('service_unavailable',503);
+        if(path==='/api/booking/hold'){
+          try{await turnstileVerify(request,env,body.turnstileToken,'booking',providerFetch);}catch(error){fail(error.code||'turnstile_verification_failed',error.status||400);}
+          return json(await bookingFlow.hold(env,body));
+        }
+        if(path==='/api/booking/release-hold')return json(await bookingFlow.release(env,body));
+        if(path==='/api/booking/retry')return json(await bookingFlow.retry(env,body.token));
+        const began=performance.now(),verified=await bookingFlow.verify(env,body.token,url.origin,context);
+        return json(verified,201,{'Server-Timing':'booking_total;dur='+(performance.now()-began).toFixed(1)});
+      }
       if(isManagement&&path==="/api/booking/reschedule"){try{await turnstileVerify(request,env,body.turnstileToken,"booking",providerFetch);}catch(error){fail(error.code||"turnstile_verification_failed",error.status||400);}}
       if (isManagement) return await manageRequest(request,env,path,body,context);
       if (path === "/api/newsletter/confirm") {
@@ -667,6 +749,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         ok: true
       }, 202);
       if (!V.email(body.email)) fail("invalid_email", 400, "email");
+      if(V.blockedEmail(body.email))fail('sneaky',400,'email');
       await rate(env, "RECIPIENT_LIMITER", `${path}:${body.email.trim().toLowerCase()}`);
       const requestId = request.headers.get("Idempotency-Key");
       if (!requestId || !/^[A-Za-z0-9-]{8,100}$/.test(requestId)) fail("invalid_request", 400);
@@ -686,108 +769,39 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       const validation = V.validateDetails(body, path === "/api/contact" ? "contact" : path === "/api/application" ? "whatsapp" : "application");
       if (validation) fail(validation.code, 400, validation.field);
+      if(locallyFiltered(body))fail('message_filtered',400);
       if(path==="/api/book"||path==="/api/application"){try{await turnstileVerify(request,env,body.turnstileToken,"booking",providerFetch);}catch(error){fail(error.code||"turnstile_verification_failed",error.status||400);}}
       if (path !== "/api/book") {
         if (!status.contact) fail("service_unavailable", 503);
-        const confirmationEmail = await mail(env, body, path === "/api/contact" ? "contact" : "whatsapp", requestId);
+        const claim=await privacy.claim(env,path,body,requestId);
+        if(claim.result)return json(claim.result,202);
+        let confirmationEmail;
+        try{
+          if(path==='/api/application'){
+            body.phone=V.phone(body.phone);body.contactMethod='whatsapp_messaging';
+            await applicants.receive(env,body,requestId);
+          }
+          confirmationEmail=await mail(env, body, path === "/api/contact" ? "contact" : "whatsapp", requestId);
+        }catch(error){await claim.release();throw error;}
         if (path === "/api/application") count("whatsapp_requests_successful");
-        return json({
+        const result={
           ok: true,
           confirmationEmail: confirmationEmail
-        }, 202);
+        };
+        await claim.complete(result);
+        return json(result,202);
       }
       if (!status.calendar) fail("service_unavailable", 503);
       const start = dateValue(body.start);
       if (!Number.isFinite(start) || start % 1e3 !== 0 || start <= now() || start > now() + 366 * DAY || !zoneIsValid(body.timeZone)) fail("invalid_request", 400);
+      if(body.contactMethod!==undefined&&!['video','whatsapp_audio'].includes(body.contactMethod))fail('invalid_request',400);
+      if(body.contactMethod==='whatsapp_audio'&&!V.phone(body.phone))fail('invalid_phone',400,'phone');
+      body.phone=body.phone?V.phone(body.phone):null;
       count("booking_attempts_valid");
-      const guest = {
-        name: clean(body.name),
-        email: clean(body.email),
-        timezone: body.timeZone
-      };
-      const nowSeconds = Math.floor(now() / 1e3);
-      const end = start / 1e3 + BOOKING_MINUTES * 60;
-      const began = performance.now();
-      const guard = await reserveBooking(env, guest.email, nowSeconds, {
-        digest: digest,
-        fail: fail
-      });
-      const timings = [ {
-        name: "booking_guard",
-        duration: performance.now() - began
-      } ];
-      let result;
-      try {
-        result = await scheduler.book(env, start / 1e3, guest, {
-          timings: timings,
-          beforeCreate: async config => {
-            await management.assertCanBook(env,guest.email);
-            await guard.check(scheduler,config);
-          }
-        });
-        await guard.confirm(result, end);
-      } catch (error) {
-        await guard.release(error, end);
-        throw error;
-      }
-      count("bookings_confirmed");
-      let managed;
-      try { managed = await management.register(env,body,start,result,url.origin); }
-      catch { console.error("Booking management links could not be saved"); }
-      const jobs = bookingEmailJobs(body, start, result, managed);
-      let stored = false;
-      try {
-        await outbox.enqueue(env, jobs);
-        stored = true;
-      } catch {
-        console.error("Booking email storage failed; attempting direct submission");
-      }
-      timings.push({
-        name: "booking_total",
-        duration: performance.now() - began
-      });
-      const timingHeaders = {
-        "Server-Timing": timings.map(({name: name, duration: duration}) => `${name};dur=${duration.toFixed(1)}`).join(", ")
-      };
-      const receipts = stored ? outbox.drain(env, {
-        only: jobs.map(job => job.id)
-      }) : bookingEmails(env, body, start, result, managed);
-      if (typeof context?.waitUntil === "function") {
-        context.waitUntil(receipts.catch(() => {
-          console.error("Booking notification work could not be completed");
-        }));
-        return json({
-          ok: true,
-          bookingUid: result.booking.booking_id,
-          confirmationEmailPending: true
-        }, 201, timingHeaders);
-      }
-      if (!stored) return json({
-        ok: true,
-        bookingUid: result.booking.booking_id,
-        ...await receipts
-      }, 201, timingHeaders);
-      let confirmation;
-      try {
-        await receipts;
-        confirmation = await outbox.status(env, jobs[0].id);
-      } catch {
-        console.error("Booking email state could not be retrieved");
-      }
-      const confirmationEmail = confirmation?.status === "accepted";
-      let zoomUrl = "";
-      try {
-        zoomUrl = confirmation?.payload ? JSON.parse(confirmation.payload).zoomUrl || "" : "";
-      } catch {}
-      return json({
-        ok: true,
-        bookingUid: result.booking.booking_id,
-        confirmationEmail: confirmationEmail,
-        ...!confirmationEmail ? {
-          contactEmail: env.MAIL_TO,
-          zoomUrl: zoomUrl
-        } : {}
-      }, 201, timingHeaders);
+      const pending=await bookingFlow.pending(env,body,requestId,url.origin);
+      resumeEmails(env,context);
+      if(!context?.waitUntil)await outbox.drain(env);
+      return json(pending,202);
     } catch (error) {
       return json({
         code: error instanceof PublicError ? error.code : "service_unavailable",
@@ -803,6 +817,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   handle.expireNewsletterConfirmations = env => newsletter.cleanup(env);
   handle.retryBookingChanges = env => management.retry(env);
   handle.cleanupOnboarding = env => onboarding.cleanup(env);
+  handle.expirePendingBookings = env => bookingFlow.expire(env,env.ONBOARDING_ORIGIN);
+  handle.cleanupPublicPrivacy = env => privacy.cleanup(env);
   return handle;
 }
 
@@ -811,6 +827,8 @@ const handler = createHandler();
 export default {
   fetch: handler,
   async scheduled(_controller, env) {
+    await handler.expirePendingBookings(env);
+    await handler.cleanupPublicPrivacy(env);
     await handler.cleanupOnboarding(env);
     await handler.retryBookingChanges(env);
     await handler.retryEmails(env);
