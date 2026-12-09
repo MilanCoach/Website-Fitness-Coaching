@@ -18,6 +18,7 @@ test('a public cancellation reversed by agreement stays reversed after its origi
  const f=await billingFixture();await f.authorise();f.activate();await f.payments.sync.reconcile(f.env,f.row.client_id);
  const service=createCancellations({now:()=>f.now,mail:createIntakeMail({now:()=>f.now}),payments:f.payments});
  const notice=await service.receive(f.env,{attempt:random(),name:f.row.name,email:f.row.email,reference:f.row.id,type:'ordinary'},origin);
+ const verificationJob=await f.env.ONBOARDING_DB.prepare('SELECT payload FROM onboarding_mail WHERE id=?1').bind('cancel-identity-'+notice.id).first();const verificationToken=new URLSearchParams(new URL(JSON.parse(verificationJob.payload).variables.actionUrl).hash.slice(1)).get('verify');await service.verify(f.env,{token:verificationToken},origin);
  const before=await f.env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellations WHERE id=?1').bind(notice.id).first();
  assert.equal(before.status,'processed');
  const undo=await f.payments.management.preview(f.env,{clientId:f.row.client_id,kind:'undo_cancellation',input:{consentReference:'Client email agreeing to continue'}},owner);

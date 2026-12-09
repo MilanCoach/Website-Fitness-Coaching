@@ -1,0 +1,12 @@
+@font-face{font-family:"MG Garamond";src:url('/assets/onboarding/fonts/garamond.ttf') format('truetype');font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:"MG Garamond";src:url('/assets/onboarding/fonts/garamond-bold.ttf') format('truetype');font-style:normal;font-weight:600 900;font-display:swap}
+:root{--font-body:"MG Garamond",Garamond,serif}
+body,body *{font-family:"MG Garamond",Garamond,serif!important}
+.brand-mark,.monogram{display:inline-block!important;flex:none;width:62px;height:44px;background:currentColor;border:0!important;border-radius:0!important;-webkit-mask:url('/assets/mg-monogram.svg') center/contain no-repeat;mask:url('/assets/mg-monogram.svg') center/contain no-repeat}
+.brand-mark{font-size:0!important}
+.brand,.portal-wordmark,.management-brand{display:inline-flex;align-items:center;gap:12px}
+.portal-wordmark .monogram,.management-brand .monogram{width:53px;height:38px}
+.copyright{display:flex;align-items:center;gap:10px;font-size:15px!important;flex-wrap:wrap}
+.copyright .monogram{width:59px;height:42px}
+.page-transition .brand-mark{width:106px;height:74px}
+@media(max-width:640px){.brand-mark{width:48px;height:36px}.portal-wordmark .monogram{width:42px;height:32px}}

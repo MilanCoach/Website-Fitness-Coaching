@@ -25,6 +25,7 @@ export function bookingManagementPage(role = "guest", method = "GET") {
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/theme.css">
   <script src="/assets/turnstile.js" defer></script>
+  <link rel="stylesheet" href="/assets/brand.css">
 </head>
 <body class="booking-management-page" data-booking-role="${role}">
   <main class="booking-management-card" id="booking-management-card" aria-busy="true">

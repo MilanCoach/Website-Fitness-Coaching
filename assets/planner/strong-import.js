@@ -10,7 +10,7 @@ export function parseDelimited(input){
 export function strongColumns(header){const columns={};for(const [key,names]of Object.entries(aliases))columns[key]=header.findIndex(value=>names.map(fold).includes(fold(value)));return columns;}
 const number=(value,label,{integer=false}={})=>{if(value===''||value===undefined)return null;const n=Number(String(value).replace(',','.'));if(!Number.isFinite(n)||n<0||integer&&n%1||n>1e8)throw new Error('Invalid '+label+'.');return n;};
 export function strongImport(input,{weightUnit,distanceUnit='m',start,end,existing=[]}={}){
- const rows=parseDelimited(input),header=rows.shift()||[],columns=strongColumns(header);if(['date','exercise','set','weight','reps'].some(key=>columns[key]<0))throw new Error('Paste a Strong CSV or tab-separated export including date, exercise, set, weight and reps. Use a plain text attachment for unstructured notes.');
+ const rows=parseDelimited(input),header=rows.shift()||[],columns=strongColumns(header);if(['date','exercise','set','weight','reps'].some(key=>columns[key]<0))throw new Error('Upload or paste a Strong CSV including date, exercise, set, weight and reps. Unstructured workout messages can be attached as notes by your coach.');
  const declared=/\(kg\)/i.test(header[columns.weight])?'kg':/\(lbs?\)/i.test(header[columns.weight])?'lb':null;
  if(!declared&&columns.unit<0&&!['kg','lb'].includes(weightUnit))throw new Error('Select whether the source export uses kg or lb.');
  if(!['m','km','mi'].includes(distanceUnit))throw new Error('Select the source distance unit.');

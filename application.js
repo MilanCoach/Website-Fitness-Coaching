@@ -173,8 +173,13 @@
     name.value = name.value.trim();
     email.value = email.value.trim();
     const invalid = V.validateDetails(details());
-    if (invalid) V.setFieldError(document.getElementById(`application-${invalid.field}`), invalid.code);
-    return detailsForm.reportValidity();
+    if (invalid) {
+      const field = document.getElementById(`application-${invalid.field}`);
+      V.setFieldError(field, invalid.code);
+      field?.focus();
+      return false;
+    }
+    return true;
   }
   function details() {
     const {name: name, salutation: salutation, email: email, message: message} = detailsForm.elements;
@@ -266,6 +271,7 @@
         detailsLink.textContent = result.zoomUrl ? "Copy or open your Zoom link" : "Email me for the call details";
         confirmationNote.append(document.createElement("br"), detailsLink);
       }
+      clearApplicationDraft();
       await changeStage("complete");
     } catch (error) {
       if (generation !== submissionGeneration) return;
@@ -275,8 +281,9 @@
       if (error.field) {
         const field = document.getElementById(`application-${error.field}`);
         if (field) {
+          feedback.hidden = true;
           V.setFieldError(field, error.code);
-          field.reportValidity();
+          field.focus();
         }
       }
       if (error.code === "slot_unavailable") {
@@ -311,8 +318,7 @@
     };
     const invalid = V.validateDetails(payload, "whatsapp");
     if (invalid) V.setFieldError(document.getElementById(`application-${invalid.field}`), invalid.code);
-    if (!whatsappForm.reportValidity()) return;
-    if (invalid) return;
+    if (invalid) { document.getElementById(`application-${invalid.field}`)?.focus(); return; }
     payload.phone = V.phone(phone.value);
     submitRequest("whatsapp", payload);
   });
@@ -345,6 +351,7 @@
     detailsForm.reset();
     whatsappForm.reset();
     card.querySelectorAll("input, textarea, select").forEach(field => field.setCustomValidity(""));
+    card.querySelectorAll(".field-error").forEach(error => error.remove());
     card.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
     card.classList.remove("is-confirmed");
     card.removeAttribute("aria-busy");
@@ -360,8 +367,51 @@
     for (const id of [ "call-panel", "whatsapp-panel", "book-call", "request-contact" ]) document.getElementById(id).hidden = true;
     document.getElementById("method-choice-intro").hidden = false;
   }
-  window.addEventListener("pagehide", resetApplication);
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) resetApplication();
-  });
+  const draftKey = "mg_application_draft", draftAge = 10 * 60000;
+  let draftExpiresAt = 0, draftExpiryTimer;
+  const draftFields = ["name", "email", "message", "phone", "goals", "obstacles"];
+  function clearApplicationDraft() { clearTimeout(draftExpiryTimer); draftExpiresAt = 0; try { sessionStorage.removeItem(draftKey); } catch {} }
+  function hasDraft() { return currentStage !== "complete" && draftFields.some(name => document.getElementById("application-" + name)?.value.trim()); }
+  function saveApplicationDraft(edited = true) {
+    if (!hasDraft()) { clearApplicationDraft(); return; }
+    if (edited) { draftExpiresAt = Date.now() + draftAge; clearTimeout(draftExpiryTimer); draftExpiryTimer = window.setTimeout(clearApplicationDraft, draftAge); }
+    if (!draftExpiresAt || draftExpiresAt <= Date.now()) { clearApplicationDraft(); return; }
+    const values = Object.fromEntries(draftFields.map(name => [name, document.getElementById("application-" + name).value]));
+    values.salutation = detailsForm.elements.salutation.value;
+    try { sessionStorage.setItem(draftKey, JSON.stringify({values, expiresAt: draftExpiresAt})); } catch {}
+  }
+  function restoreApplicationDraft() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey) || "null");
+      if (!saved || saved.expiresAt <= Date.now()) { clearApplicationDraft(); return; }
+      draftExpiresAt = saved.expiresAt;
+      for (const name of draftFields) if (typeof saved.values[name] === "string") document.getElementById("application-" + name).value = saved.values[name];
+      if (["", "Mr.", "Ms."].includes(saved.values.salutation)) detailsForm.elements.salutation.value = saved.values.salutation;
+    } catch { clearApplicationDraft(); }
+  }
+  card.addEventListener("input", () => saveApplicationDraft());
+  card.addEventListener("change", () => saveApplicationDraft());
+  document.addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.target || link.hasAttribute("download") || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !hasDraft()) return;
+    const destination = new URL(link.href, location.href);
+    if (destination.origin !== location.origin || destination.pathname === location.pathname) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (document.querySelector(".application-leave-dialog[open]")) return;
+    saveApplicationDraft(false);
+    const dialog = document.createElement("dialog");
+    dialog.className = "application-leave-dialog";
+    const title = document.createElement("h2"); title.textContent = "Leave this application?";
+    const message = document.createElement("p"); message.textContent = "Your details stay in this browser tab for 10 minutes after your last edit. You can return and continue during that time.";
+    const actions = document.createElement("div"); actions.className = "application-actions";
+    const stay = document.createElement("button"); stay.type = "button"; stay.className = "button button-secondary"; stay.textContent = "Stay here";
+    const leave = document.createElement("button"); leave.type = "button"; leave.className = "button button-primary"; leave.textContent = "Leave application";
+    const close = () => { dialog.close(); dialog.remove(); };
+    stay.onclick = close; leave.onclick = () => { close(); location.assign(destination.href); };
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    actions.append(stay, leave); dialog.append(title, message, actions); document.body.append(dialog); dialog.showModal(); stay.focus();
+  }, true);
+  restoreApplicationDraft();
+  window.addEventListener("pagehide", () => { saveApplicationDraft(false); resetApplication(); });
+  window.addEventListener("pageshow", event => { if (event.persisted) { resetApplication(); restoreApplicationDraft(); } });
 })();

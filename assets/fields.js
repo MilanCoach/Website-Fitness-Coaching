@@ -16,6 +16,7 @@
     field.addEventListener("change", () => {
       field.setCustomValidity("");
       field.removeAttribute("aria-invalid");
+      window.CoachValidation?.clearFieldError(field);
     });
   });
   document.querySelectorAll("[data-field-limit]").forEach(field => {
@@ -24,7 +25,7 @@
     if (!maximum) return;
     const label = field.dataset.fieldLabel || field.name;
     field.maxLength = maximum;
-    field.placeholder = label;
+    field.placeholder ||= label;
     if (field.tagName === "INPUT") {
       const wrapper = document.createElement("div");
       wrapper.className = "ghost-input-wrapper";
@@ -35,7 +36,7 @@
       ghost.setAttribute("aria-hidden", "true");
       const fieldName = document.createElement("span");
       fieldName.className = "field-ghost-label";
-      fieldName.textContent = label;
+      fieldName.textContent = field.placeholder;
       ghost.append(fieldName);
       wrapper.append(ghost);
     }
@@ -49,8 +50,7 @@
     field.setAttribute("aria-describedby", [ ...descriptions ].join(" "));
     field.addEventListener("input", () => {
       if (field.value.length > maximum) field.value = field.value.slice(0, maximum);
-      field.setCustomValidity("");
-      field.removeAttribute("aria-invalid");
+      window.CoachValidation?.clearFieldError(field);
     });
     field.addEventListener("invalid", () => field.setAttribute("aria-invalid", "true"));
   });

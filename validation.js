@@ -24,7 +24,7 @@
   function name(value) {
     if (typeof value !== "string" || value.trim().length > limits.name) return false;
     const words = value.trim().split(/\p{Zs}+/u);
-    return words.length >= 2 && words.every(word => /^\p{L}[\p{L}\p{M}.\u2019'-]*$/u.test(word));
+    return words.length >= 1 && words.every(word => /^\p{L}[\p{L}\p{M}.\u2019'-]*$/u.test(word));
   }
   function phone(value) {
     if (typeof value !== "string" || value.length > limits.phone || !/^\+[0-9() .-]+$/.test(value.trim())) return null;
@@ -78,8 +78,8 @@
     return null;
   }
   const messages = Object.freeze({
-    invalid_name: "Please enter your first and last name in at least two words.",
-    invalid_salutation: "Please choose an option from Address or leave it blank.",
+    invalid_name: "Please enter your name using letters, spaces, apostrophes or hyphens.",
+    invalid_salutation: "Please choose Mr, Ms or None.",
     invalid_email: "You've entered an invalid E-Mail address.",
     invalid_message: "Please enter a message within the character limit.",
     invalid_phone: "Enter a valid phone number with its country code, for example +49 151 23456789.",
@@ -87,8 +87,29 @@
     invalid_obstacles: "Please keep your obstacle within the character limit."
   });
   function setFieldError(field, code) {
+    if (!field) return;
     field.setCustomValidity(messages[code] || "Please check this field.");
     field.setAttribute("aria-invalid", "true");
+    const id = field.id + "-error";
+    let error = document.getElementById(id);
+    if (!error) {
+      error = document.createElement("p");
+      error.id = id;
+      error.className = "field-error";
+      error.setAttribute("role", "alert");
+      (field.closest(".ghost-input-wrapper") || field).after(error);
+    }
+    error.textContent = messages[code] || code || "Please check this field.";
+    const described = new Set((field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+    described.add(id);
+    field.setAttribute("aria-describedby", [...described].join(" "));
+  }
+  function clearFieldError(field) {
+    field.setCustomValidity("");
+    field.removeAttribute("aria-invalid");
+    if (field.id) document.getElementById(field.id + "-error")?.remove();
+    const described = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(id => id !== field.id + "-error");
+    field.setAttribute("aria-describedby", described.join(" "));
   }
   root.CoachValidation = Object.freeze({
     limits: limits,
@@ -98,6 +119,7 @@
     text: text,
     validateDetails: validateDetails,
     messages: messages,
-    setFieldError: setFieldError
+    setFieldError: setFieldError,
+    clearFieldError: clearFieldError
   });
 })(globalThis);

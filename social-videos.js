@@ -129,6 +129,7 @@
       icon.className = "social-platform";
       icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${platform.icon}</svg>`;
       if (profile) {
+        icon.insertAdjacentHTML("beforeend", '<svg class="external-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9 2h5v5M14 2 7 9M6 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.3"/></svg>');
         icon.href = profile;
         icon.target = "_blank";
         icon.rel = "noopener noreferrer";
@@ -137,7 +138,7 @@
         icon.setAttribute("role", "img");
         icon.setAttribute("aria-label", `${platform.name} profile link coming soon`);
       }
-      row.replaceChildren(tiles, icon);
+      row.replaceChildren(icon, tiles);
     }
   }
   dialog.querySelector(".video-dialog-close").addEventListener("click", () => dialog.close());

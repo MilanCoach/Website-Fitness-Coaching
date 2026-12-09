@@ -1,3 +1,4 @@
+import {createPortalDocuments} from './portal-documents.js';
 import {json,fail,clean,hash} from './onboarding-core.js';
 import {createPlannerStore,validate,plannerEvent} from './planner-store.js';
 import {createPlannerDiary} from './planner-diary.js';
@@ -6,7 +7,7 @@ import {createPlannerAuth} from './planner-auth.js';
 import {normaliseIngredient,normaliseMeal,normalisePlan,uid} from '../assets/planner/model.js';
 import {whatsappMessage} from './whatsapp-mode.js';
 export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={}){
- const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn}),db=env=>env.ONBOARDING_DB;
+ const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
  const meta=v=>{const {plan,...rest}=v;return rest;};
  async function templates(env,id,scope){return {templates:((await db(env).prepare('SELECT * FROM planner_templates WHERE scope=?1 AND (client_id=?2 OR (?1=\'coach\' AND client_id IS NULL)) AND kind<>\'personal-plan\' ORDER BY updated_at DESC LIMIT 200').bind(scope,id||null).all()).results||[]).map(row=>({...row,snapshot:JSON.parse(row.snapshot)}))};}
  async function saveTemplate(env,id,input,actor,scope){
@@ -56,10 +57,19 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn}={})
   if(action==='auth-verify')return auth.authenticationVerify(request,env,input,origin);
   if(action==='logout')return auth.logout(request,env);
   if((action==='register-options'||action==='register-verify')&&input.setupToken){return action==='register-options'?json(await auth.registrationOptions(env,input,origin)):auth.registrationVerify(request,env,input,origin);}
-  const client=await auth.identity(request,env),id=client.client_id,actor='client:'+id;
+  const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
+  if(action==='activity')return json({ok:true});
+  if(client.status==='left'&&!['bootstrap','version','file','documents','document-file','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(action==='documents')return json(await documents.list(env,id,input));
+  if(action==='document-file')return documents.file(env,id,input);
+  if(action==='seen'){
+   if(['nutrition','training'].includes(input.kind)){const version=await store.version(env,input.id,id);if(version.kind!==input.kind)fail('invalid_request');await db(env).prepare('UPDATE planner_portal_state SET seen_'+input.kind+'=?1 WHERE client_id=?2').bind(version.id,id).run();}
+   else if(input.kind==='checkins')await db(env).prepare('UPDATE planner_portal_state SET seen_checkin_at=?1 WHERE client_id=?2').bind(now(),id).run();
+   else fail('invalid_request');return json({ok:true});
+  }
   if(action==='register-options')return json(await auth.registrationOptions(env,input,origin,client));
   if(action==='register-verify')return auth.registrationVerify(request,env,input,origin,client);
-  if(action==='bootstrap'){const versions=await store.versions(env,id);return json({profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
+  if(action==='bootstrap'){const versions=await store.versions(env,id),first=await db(env).prepare('INSERT INTO planner_portal_state(client_id,first_seen_at) VALUES (?1,?2) ON CONFLICT(client_id) DO NOTHING RETURNING client_id').bind(id,now()).first(),state=await db(env).prepare('SELECT * FROM planner_portal_state WHERE client_id=?1').bind(id).first();return json({firstVisit:!!first,portalState:state,departure:client.status==='left'?{accessUntil:client.portal_access_until,downloadsOnly:true}:null,profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,created_at,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
   if(action==='version')return json({version:await store.version(env,input.id,id)});
   if(action==='profile')return json(await store.saveProfile(env,id,input,actor));
   if(action==='foods')return json(await foods(env));

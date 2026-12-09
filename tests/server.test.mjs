@@ -306,10 +306,10 @@ test("strict phone metadata rejects junk, accepts valid international formatting
   assert.equal(V.name("12345"), false);
 });
 
-test("contact and application reject a single name word and accept blank or valid salutations", async () => {
+test("contact and application accept single or multiple name words and validate salutations", async () => {
   const V = globalThis.CoachValidation;
-  for (const name of [ "Grubor", "Anne-Marie", "A -", "John 123", "John\nDoe" ]) assert.equal(V.name(name), false);
-  for (const name of [ "Anne-Marie  O’Connor", "J. Li", "马 伟", "María García León" ]) assert.equal(V.name(name), true);
+  for (const name of [ "A -", "John 123", "John\nDoe" ]) assert.equal(V.name(name), false);
+  for (const name of [ "Grubor", "Anne-Marie", "Anne-Marie  O’Connor", "J. Li", "马 伟", "María García León" ]) assert.equal(V.name(name), true);
   for (const salutation of [ undefined, "", "Mr.", "Ms.", "Other" ]) {
     assert.equal(V.validateDetails({
       ...details,
@@ -320,7 +320,7 @@ test("contact and application reject a single name word and accept blank or vali
   for (const path of [ "contact", "application", "book" ]) {
     const single = await handle(request(path, {
       ...bookingDetails,
-      name: "Grubor"
+      name: "John 123"
     }), env());
     assert.equal(single.status, 400);
     assert.deepEqual(await single.json(), {

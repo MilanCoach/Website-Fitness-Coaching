@@ -3,7 +3,11 @@ import {NUTRIENTS,nutrition,nutrientText,foodName,availableUnits,grams,selectedI
 import {loadCatalogue,searchFoods} from './catalogue.js';
 export {e,button,p,downloadBlob};
 export const safe=fn=>async(...args)=>{try{return await fn(...args);}catch(error){showError(error);}};
-export function showError(error){const box=e('div',{class:'planner-toast',role:'alert'},error.message||String(error),button('Close',()=>box.remove(),'quiet'));(document.querySelector('dialog[open]')||document.body).append(box);}
+export function showError(error){
+ const target=document.querySelector('dialog[open]')||document.querySelector('.portal-login')||document.querySelector('.portal-content');
+ if(target){target.querySelector('[data-portal-error]')?.remove();const box=e('div',{class:'notice error',role:'alert','data-portal-error':true},p(error.message||String(error)),button('Dismiss',()=>box.remove(),'quiet'));target.append(box);return;}
+ const box=e('div',{class:'planner-toast',role:'alert'},error.message||String(error),button('Close',()=>box.remove(),'quiet'));document.body.append(box);
+}
 export function field(label,value,onChange,{type='text',multiline=false,placeholder='',min,step,required=false,path}={}){
  const input=e(multiline?'textarea':'input',{type:multiline?null:type,value:multiline?null:value??'',placeholder,min,step,required,'aria-label':label,'data-plan-path':path}),error=e('small',{class:'planner-field-error',hidden:true});
  if(multiline)input.value=value||'';

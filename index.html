@@ -6,7 +6,7 @@
   <meta name="description" content="Milan Grubor — personal fitness coaching.">
   <meta name="theme-color" content="#F7F8FA">
   <title>Milan Grubor | Fitness coaching</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/mg-monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/refinements.css">
   <link rel="stylesheet" href="assets/home.css">
@@ -25,6 +25,8 @@
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
  <script src="/assets/turnstile.js" defer></script>
+ <link rel="stylesheet" href="/assets/brand.css">
+ <link rel="stylesheet" href="/assets/site-updates.css">
 </head>
 <body data-page="home">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -88,7 +90,7 @@
     </section>
 
     
-    <section class="about-section content-container" aria-labelledby="about-heading">
+    <section class="about-section content-container" id="about-me" tabindex="-1" aria-labelledby="about-heading">
       <div class="about-copy">
         <h2 class="section-heading" id="about-heading">About me</h2>
         <p>My interest in fitness began with researching training and nutrition and applying what I learned in my own training.</p>
@@ -138,11 +140,11 @@
 
     
     <section class="social-section" id="coaching-videos" aria-labelledby="social-heading">
-      <div class="social-rows" id="social-video-rows"></div>
       <div class="social-introduction">
         <h2 class="section-heading" id="social-heading">See how I coach</h2>
         <p>Exercise explanations, coaching examples and the thinking behind my advice. Watch a few videos here, or find more on my profiles.</p>
       </div>
+      <div class="social-rows" id="social-video-rows"></div>
       <noscript><p class="social-unavailable">Enable JavaScript to see the video selection.</p></noscript>
     </section>
 
@@ -152,16 +154,16 @@
         <p>We can go over your goals and you can ask me any questions you'd like.<br>There's no pressure to sign up!</p>
         <div class="coaching-pricing" aria-label="Coaching price and commitment">
           <div class="coaching-price"><strong>€180</strong><span>per month for the first 10 clients<br>Ongoing launch rate · regular price €200/month</span></div>
-          <div class="coaching-commitment"><p>1 month initial commitment</p><p>continues monthly until cancelled</p></div>
+          <div class="coaching-commitment"><p>continues monthly until cancelled</p></div>
         </div>
         <a class="button button-primary button-large" href="application.html">Apply</a>
         <p class="closing-note">We can hop onto a video/audio call or, if you prefer, we can chat back and forth. To ask a question first, use the Contact me button.</p>
-        <p class="referral-note">Know someone who might be interested in coaching? Feel free to share this website with them.</p>
+        <p class="referral-note">Know someone who might be interested in coaching? Feel free to share this website with them. <button class="inline-contact-button" id="share-website" type="button">Share</button></p><p id="share-status" role="status" class="sr-only"></p>
       </div>
     </section>
   </main>
 
-  <footer id="site-footer" class="site-footer"><a class="cancellation-link" href="/cancel">Cancel contract here</a></footer>
+  <footer id="site-footer" class="site-footer"></footer>
   <div id="contact-root"></div>
   <dialog class="video-dialog" id="social-video-dialog" aria-labelledby="video-dialog-heading">
     <div class="video-dialog-header">

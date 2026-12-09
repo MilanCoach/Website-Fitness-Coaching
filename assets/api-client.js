@@ -3,6 +3,11 @@
   const preview = location.protocol === "file:" || window.COACHING_SITE?.backend?.mode !== "live";
   let statusPromise = null;
   const messages = {
+    turnstile_setup_required: "The application security check is not ready. Please contact info@milangrubor.com.",
+    turnstile_configuration_invalid: "The application security check needs attention. Please contact info@milangrubor.com.",
+    turnstile_hostname_mismatch: "The security check is configured for another website address. Please contact info@milangrubor.com.",
+    turnstile_unavailable: "The security check is temporarily unavailable. Please try again.",
+    turnstile_verification_failed: "The security check expired or failed. Please try again.",
     invalid_email: "You've entered an invalid E-Mail address.",
     invalid_phone: "Please enter a valid phone number including its country code.",
     rate_limited: "Please wait a moment before trying again.",

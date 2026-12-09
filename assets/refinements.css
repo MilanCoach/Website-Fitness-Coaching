@@ -3,7 +3,7 @@
   --chrome-text: #FFFFFF;
   --chrome-supporting: #D9DFE7;
   --position-unit: 96px;
-  --brand-shift-left: var(--position-unit);
+  --brand-shift-left: calc(var(--position-unit) * 2);
   --actions-shift-right: calc(var(--position-unit) * 2);
   --headline-shift-left: calc(var(--position-unit) * .75);
   --baseline-inset: max(var(--page-gutter), calc((100vw - var(--wide-width)) / 2));
@@ -121,9 +121,9 @@ html[data-page-arriving]::before {
   48% { transform: translate(-44%, -8px); }
 }
 .newsletter { margin-top: calc(-1 * var(--newsletter-raise)); }
-.newsletter-form { --newsletter-transition-duration: 2s; display: block; }
-.newsletter-form.is-confirming { --newsletter-transition-duration: 1s; }
-.newsletter-row { display: flex; gap: 10px; align-items: start; }
+.newsletter-form { --newsletter-transition-duration: 1.6s; display: block; }
+.newsletter-form.is-confirming { --newsletter-transition-duration: .8s; }
+.newsletter-row { display: flex; gap: 0; align-items: start; }
 .newsletter-field-wrap { position: relative; min-width: 0; flex: 1; height: 46px; }
 .newsletter-field-wrap input { margin: 0; font-size: 16px; transition: opacity var(--newsletter-transition-duration) ease; }
 .newsletter-field-wrap input::placeholder { font-size: 16px; font-style: italic; }
@@ -136,9 +136,9 @@ html[data-page-arriving]::before {
 .newsletter-form.is-confirming .newsletter-button-label, .newsletter-form.is-confirming .newsletter-field-wrap input { opacity: 0; }
 .newsletter-form.is-confirming .newsletter-button-check, .newsletter-form.is-confirming .newsletter-confirmation { opacity: 1; }
 .newsletter-form.is-confirming .newsletter-field-wrap input { pointer-events: none; }
-.newsletter-error { min-height: 20px; margin-top: 6px; color: #FF9B91; font-size: 12px; line-height: 1.6; }
+.newsletter-error { min-height: 0; margin: 0; color: #FF9B91; font-size: 14px; line-height: 1.6; overflow: hidden; }
 .newsletter-field-wrap input[aria-invalid="true"] { border-color: var(--error); outline: 1px solid var(--error); outline-offset: 0; }
-.newsletter-description { margin-top: 5px; }
+.newsletter-description { margin-top: 6px; }
 .bot-field { position: absolute !important; width: 1px !important; height: 1px !important; left: -10000px !important; opacity: 0 !important; overflow: hidden; }
 .contact-feedback, .application-feedback { min-height: 20px; margin-top: 10px; color: var(--supporting); font-size: 13px; line-height: 1.6; }
 .contact-feedback[data-kind="error"], .application-feedback[data-kind="error"] { color: var(--error); }

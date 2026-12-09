@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#F7F8FA">
   <title>Apply for coaching | Milan Grubor</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/mg-monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/flow.css">
   <link rel="stylesheet" href="assets/refinements.css">
@@ -25,6 +25,8 @@
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
  <script src="/assets/turnstile.js" defer></script>
+ <link rel="stylesheet" href="/assets/brand.css">
+ <link rel="stylesheet" href="/assets/site-updates.css">
 </head>
 <body data-page="application" class="application-page">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -33,31 +35,23 @@
     <section class="application-card" id="application-card" aria-label="Coaching application">
       <div class="application-stage" data-stage="details">
         <h1 class="application-heading application-intro-heading">Apply for coaching</h1>
-        <p class="application-intro">Enter your details, then choose a video call or contact via WhatsApp.</p>
+        <p class="application-intro">Enter your details, then we can hop on a call or text via WhatsApp.</p>
         <form id="application-details" class="application-details-form" autocomplete="on" novalidate>
           <div class="application-fields">
             <div class="name-address-row">
               <div class="contact-field">
-                <label for="application-name">First- and Last Name</label>
-                <input id="application-name" name="name" type="text" autocomplete="name" required data-field-limit="name" data-field-label="First- and Last Name">
+                <label for="application-name">Name</label>
+                <input id="application-name" name="name" type="text" autocomplete="name" required data-field-limit="name" data-field-label="Name" placeholder="e.g. Milan Grubor">
               </div>
-              <div class="contact-field">
-                <label for="application-salutation">Title <span class="sr-only">(optional)</span></label>
-                <select id="application-salutation" name="salutation" autocomplete="honorific-prefix">
-                  <option value=""></option>
-                  <option value="Mr.">Mr.</option>
-                  <option value="Ms.">Ms.</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
+              <fieldset class="salutation-field"><legend class="sr-only">Salutation</legend><div class="salutation-pill"><label><input type="radio" name="salutation" value="Mr."><span>Mr</span></label><label><input type="radio" name="salutation" value="Ms."><span>Ms</span></label><label><input type="radio" name="salutation" value="" checked><span>None</span></label></div></fieldset>
             </div>
             <div class="contact-field">
               <label for="application-email">Email</label>
-              <input id="application-email" name="email" type="email" autocomplete="email" inputmode="email" required data-field-limit="email" data-field-label="Email">
+              <input id="application-email" name="email" type="email" autocomplete="email" inputmode="email" required data-field-limit="email" data-field-label="Email" placeholder="e.g. info@milangrubor.com">
             </div>
             <div class="contact-field">
               <label for="application-message">Anything you'd like me to know before we speak? <span class="optional-label">(Optional)</span></label>
-              <textarea id="application-message" name="message" aria-describedby="application-privacy" data-field-limit="message" data-field-label="Your Message (Optional)"></textarea>
+              <textarea id="application-message" name="message" aria-describedby="application-privacy" data-field-limit="message" data-field-label="Your Message (Optional)" placeholder="I’d like to discuss a training plan that fits around my work schedule."></textarea>
             </div>
             <p class="form-privacy-note form-privacy-disclosure" id="application-privacy">You can read how your information is handled in the <a href="privacy-policy.html" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">privacy policy</a>.<br>(Please do not send sensitive data via this form)</p>
           </div>
@@ -96,16 +90,16 @@
           <form id="whatsapp-request" autocomplete="on" novalidate>
             <div class="contact-field">
               <label for="application-goals">What are your goals? <span class="optional-label">(Optional)</span></label>
-              <textarea id="application-goals" name="goals" data-field-limit="goals" data-field-label="Your Goals (Optional)"></textarea>
+              <textarea id="application-goals" name="goals" data-field-limit="goals" data-field-label="Your Goals (Optional)" placeholder="Build muscle and feel stronger in everyday life."></textarea>
             </div>
             <div class="contact-field">
               <label for="application-obstacles">What is your main obstacle? <span class="optional-label">(Optional)</span></label>
-              <textarea id="application-obstacles" name="obstacles" data-field-limit="obstacles" data-field-label="Your Main Obstacle (Optional)"></textarea>
+              <textarea id="application-obstacles" name="obstacles" data-field-limit="obstacles" data-field-label="Your Main Obstacle (Optional)" placeholder="Finding a routine I can follow with my work schedule."></textarea>
             </div>
             <div class="phone-field-row">
               <div class="contact-field phone-field">
-                <label for="application-phone">Phone Number</label>
-                <input id="application-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required data-field-limit="phone" data-field-label="Phone Number" aria-describedby="phone-note">
+                <label for="application-phone">WhatsApp number</label>
+                <input id="application-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required data-field-limit="phone" data-field-label="WhatsApp number" aria-describedby="phone-note" placeholder="e.g. +49 152 04380224">
               </div>
               <p id="phone-note" class="phone-note">(Include your country code, e.g. +49.)</p>
             </div>
@@ -141,7 +135,7 @@
       </div>
     </section>
   </main>
-  <footer id="site-footer" class="site-footer"><a class="cancellation-link" href="/cancel">Cancel contract here</a></footer>
+  <footer id="site-footer" class="site-footer"></footer>
   <div id="contact-root"></div>
 </body>
 </html>

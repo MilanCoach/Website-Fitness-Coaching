@@ -3,6 +3,11 @@
   const preview = location.protocol === "file:" || window.COACHING_SITE?.backend?.mode !== "live";
   let statusPromise = null;
   const messages = {
+    turnstile_setup_required: "The application security check is not ready. Please contact info@milangrubor.com.",
+    turnstile_configuration_invalid: "The application security check needs attention. Please contact info@milangrubor.com.",
+    turnstile_hostname_mismatch: "The security check is configured for another website address. Please contact info@milangrubor.com.",
+    turnstile_unavailable: "The security check is temporarily unavailable. Please try again.",
+    turnstile_verification_failed: "The security check expired or failed. Please try again.",
     invalid_email: "You've entered an invalid E-Mail address.",
     invalid_phone: "Please enter a valid phone number including its country code.",
     rate_limited: "Please wait a moment before trying again.",
@@ -13,7 +18,7 @@
   };
   messages.delivery_uncertain = "This request is already being processed. Please check your E-Mail before trying again.";
   messages.booking_uncertain = "Your booking may have gone through. Please check your E-Mail or use Contact me before choosing another time.";
-  messages.booking_exists = "You've already signed up for a call! You can change or cancel in the e-mail you received though.";
+  messages.booking_exists = "You've already signed up for a call! You can reschedule in the e-mail you received though.";
   messages.booking_in_progress = "A booking for this email address is being processed. Please wait and check your email before trying again.";
   async function request(path, data, requestId) {
     const controller = new AbortController;
@@ -81,13 +86,13 @@
     getStatus: getStatus,
     subscribe: (data, id) => submit("/api/newsletter", data, id),
     contact: (data, id) => submit("/api/contact", data, id),
-    requestContact: (data, id) => submit("/api/application", data, id),
+    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
     availability: (start, end, timeZone) => request(`/api/availability?${new URLSearchParams({
       start: start,
       end: end,
       timeZone: timeZone
     })}`),
-    book: (data, id) => submit("/api/book", data, id),
+    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
     requestId: () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   });
 })();

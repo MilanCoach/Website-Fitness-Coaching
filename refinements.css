@@ -3,7 +3,7 @@
   --chrome-text: #FFFFFF;
   --chrome-supporting: #D9DFE7;
   --position-unit: 96px;
-  --brand-shift-left: var(--position-unit);
+  --brand-shift-left: calc(var(--position-unit) * 2);
   --actions-shift-right: calc(var(--position-unit) * 2);
   --headline-shift-left: calc(var(--position-unit) * .75);
   --baseline-inset: max(var(--page-gutter), calc((100vw - var(--wide-width)) / 2));
@@ -30,8 +30,10 @@ body[data-page="home"] .site-header[data-over-hero] { border-bottom-color: trans
 .header-inner.wide-container { position: relative; width: 100%; margin: 0; padding-left: var(--brand-inset); padding-right: var(--actions-inset); display: flex; justify-content: space-between; }
 .desktop-navigation { position: absolute; left: 50%; transform: translateX(-50%); }
 .footer-inner.wide-container { width: 100%; margin: 0; padding-left: var(--brand-inset); padding-right: var(--baseline-inset); }
-.site-footer .copyright, .site-footer .footer-navigation a, .site-footer .footer-navigation button, .site-footer .social-link, .site-footer .newsletter-description, .site-footer .application-footer-nav a, .site-footer .application-footer-nav button { color: var(--chrome-supporting); }
+.site-footer .copyright, .site-footer .footer-navigation a, .site-footer .footer-navigation button, .site-footer .footer-navigation .footer-phone, .site-footer .social-link, .site-footer .newsletter-description, .site-footer .application-footer-nav a, .site-footer .application-footer-nav button { color: var(--chrome-supporting); }
 .site-footer .footer-navigation a:hover, .site-footer .footer-navigation button:hover, .site-footer .application-footer-nav a:hover, .site-footer .application-footer-nav button:hover, .site-footer .social-link:hover { color: #FFFFFF; }
+.site-footer .footer-navigation a.footer-phone,
+.site-footer .footer-navigation a.footer-phone:is(:hover, :focus-visible, :visited, :active) { color: var(--blue); text-decoration: none; }
 .site-footer .copyright { border-color: rgb(255 255 255 / 20%); }
 .site-footer .newsletter h2 { color: var(--chrome-text); }
 .contact-is-open .site-header, .contact-is-open .site-footer { z-index: 110; }
@@ -119,9 +121,9 @@ html[data-page-arriving]::before {
   48% { transform: translate(-44%, -8px); }
 }
 .newsletter { margin-top: calc(-1 * var(--newsletter-raise)); }
-.newsletter-form { --newsletter-transition-duration: 2s; display: block; }
-.newsletter-form.is-confirming { --newsletter-transition-duration: 1s; }
-.newsletter-row { display: flex; gap: 10px; align-items: start; }
+.newsletter-form { --newsletter-transition-duration: 1.6s; display: block; }
+.newsletter-form.is-confirming { --newsletter-transition-duration: .8s; }
+.newsletter-row { display: flex; gap: 0; align-items: start; }
 .newsletter-field-wrap { position: relative; min-width: 0; flex: 1; height: 46px; }
 .newsletter-field-wrap input { margin: 0; font-size: 16px; transition: opacity var(--newsletter-transition-duration) ease; }
 .newsletter-field-wrap input::placeholder { font-size: 16px; font-style: italic; }
@@ -134,9 +136,9 @@ html[data-page-arriving]::before {
 .newsletter-form.is-confirming .newsletter-button-label, .newsletter-form.is-confirming .newsletter-field-wrap input { opacity: 0; }
 .newsletter-form.is-confirming .newsletter-button-check, .newsletter-form.is-confirming .newsletter-confirmation { opacity: 1; }
 .newsletter-form.is-confirming .newsletter-field-wrap input { pointer-events: none; }
-.newsletter-error { min-height: 20px; margin-top: 6px; color: #FF9B91; font-size: 12px; line-height: 1.6; }
+.newsletter-error { min-height: 0; margin: 0; color: #FF9B91; font-size: 14px; line-height: 1.6; overflow: hidden; }
 .newsletter-field-wrap input[aria-invalid="true"] { border-color: var(--error); outline: 1px solid var(--error); outline-offset: 0; }
-.newsletter-description { margin-top: 5px; }
+.newsletter-description { margin-top: 6px; }
 .bot-field { position: absolute !important; width: 1px !important; height: 1px !important; left: -10000px !important; opacity: 0 !important; overflow: hidden; }
 .contact-feedback, .application-feedback { min-height: 20px; margin-top: 10px; color: var(--supporting); font-size: 13px; line-height: 1.6; }
 .contact-feedback[data-kind="error"], .application-feedback[data-kind="error"] { color: var(--error); }

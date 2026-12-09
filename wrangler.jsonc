@@ -72,19 +72,20 @@
 		}
 	],
 	"vars": {
-		"MAIL_FROM": "milan@milangrubor.com",
+		"MAIL_FROM": "info@milangrubor.com",
 		"MAIL_FROM_NAME": "Milan Grubor",
-		"MAIL_TO": "milan@milangrubor.com",
+		"MAIL_TO": "info@milangrubor.com",
 		"NYLAS_API_REGION": "eu",
 		"NYLAS_CONFIGURATION_ID": "a735259b-f9ea-4244-87d9-6fa088156e00",
     "NYLAS_GRANT_ID": "88501d7f-e483-4043-956a-c6e35a51236e",
-    "ONBOARDING_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev"
+    "ONBOARDING_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
+    "CLIENT_PORTAL_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev"
 	},
 	"previews": {
 		"vars": {
-			"MAIL_FROM": "milan@milangrubor.com",
+			"MAIL_FROM": "info@milangrubor.com",
 			"MAIL_FROM_NAME": "Milan Grubor",
-			"MAIL_TO": "milan@milangrubor.com",
+			"MAIL_TO": "info@milangrubor.com",
 			"NYLAS_API_REGION": "eu",
 			"NYLAS_GRANT_ID": "88501d7f-e483-4043-956a-c6e35a51236e",
 			"NYLAS_CONFIGURATION_ID": "a735259b-f9ea-4244-87d9-6fa088156e00"

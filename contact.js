@@ -35,7 +35,7 @@
     if (issue) {
       const field = form.elements[issue.field];
       window.CoachValidation.setFieldError(field, issue.code);
-      field.reportValidity();
+      field.focus();
       return;
     }
     busy = true;

@@ -599,9 +599,19 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     }
     const count = metric => countRequest(env, context, metric, now());
     if (!url.pathname.startsWith("/api/")) {
-      const response = env.ASSETS ? await env.ASSETS.fetch(request) : new Response("Not found", {
+      let response = env.ASSETS ? await env.ASSETS.fetch(request) : new Response("Not found", {
         status: 404
       });
+      if (request.method === "GET" && response.ok && /^\/legal-notice(?:\.html|\/)?$/.test(url.pathname) && response.headers.get("Content-Type")?.includes("text/html")) {
+        const escape = value => String(value || "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]));
+        const address = [env.COACH_STREET, env.COACH_POSTCODE_CITY].filter(Boolean).map(escape).join("<br>");
+        const html = (await response.text()).replace('<span data-business-address></span>', address ? '<span data-business-address>' + address + '</span>' : '');
+        const headers = new Headers(response.headers);
+        headers.delete("Content-Length");
+        headers.delete("ETag");
+        headers.set("Cache-Control", "no-store");
+        response = new Response(html, {status: response.status, headers});
+      }
       const metric = pageRequestMetric(request, response);
       count(metric);
       if (metric) resumeEmails(env, context);

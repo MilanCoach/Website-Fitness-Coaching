@@ -7,6 +7,7 @@
   const error = document.getElementById("newsletter-error");
   const confirmation = document.getElementById("newsletter-confirmation");
   const status = document.getElementById("newsletter-status");
+  const description = document.getElementById("newsletter-description");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let busy = false;
   let requestId = null;
@@ -23,7 +24,7 @@
     form.classList.remove("is-confirming");
     confirmation.setAttribute("aria-hidden", "true");
     input.removeAttribute("aria-hidden");
-    after(reduced.matches ? 0 : 2e3, () => {
+    after(reduced.matches ? 0 : 1600, () => {
       form.dataset.state = "idle";
       input.readOnly = false;
       input.tabIndex = 0;
@@ -75,8 +76,9 @@
       confirmation.setAttribute("aria-hidden", "false");
       button.setAttribute("aria-label", "Confirmation E-Mail requested");
       status.textContent = "Please check your E-Mail to confirm your subscription.";
+      description.textContent = "You just need to confirm via the link you received. Thanks for signing up.";
       form.classList.add("is-confirming");
-      after(reduced.matches ? 0 : 1e3, () => {
+      after(reduced.matches ? 0 : 800, () => {
         form.dataset.state = "success";
         after(2500, restore);
       });

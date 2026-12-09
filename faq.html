@@ -6,7 +6,7 @@
   <meta name="description" content="Questions about fitness coaching with Milan Grubor.">
   <meta name="theme-color" content="#000000">
   <title>FAQ | Milan Grubor</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/mg-monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/flow.css">
   <link rel="stylesheet" href="assets/refinements.css">
@@ -23,6 +23,8 @@
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
  <script src="/assets/turnstile.js" defer></script>
+ <link rel="stylesheet" href="/assets/brand.css">
+ <link rel="stylesheet" href="/assets/site-updates.css">
 </head>
 <body data-page="faq">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -30,7 +32,7 @@
   <main id="main-content" tabindex="-1">
     <article class="legal-page faq-page" aria-labelledby="page-heading">
       <h1 id="page-heading">Frequently asked questions</h1>
-      <p class="legal-introduction">Use the Contact me button if these answers do not cover your question.</p>
+      <p class="legal-introduction">You can <button class="inline-contact-button" type="button" data-open-contact>contact me</button> if you still have any questions.</p>
       <div class="accordion-toolbar faq-toolbar">
         <button class="expand-all-button" id="expand-all-faq" type="button" data-accordion-toggle aria-controls="faq-accordions" aria-expanded="false">Expand all</button>
       </div>
@@ -44,7 +46,7 @@
         <details class="privacy-accordion">
           <summary><span class="accordion-chevron" aria-hidden="true"></span><span>How much does coaching cost?</span></summary>
           <div class="accordion-content">
-            <p>The first 10 clients receive an ongoing launch rate of €180 per month. The regular rate is €200 per month. There is a one-month initial commitment, after which coaching continues monthly until cancelled.<br>You can give notice at any time to end coaching at the end of your current paid month, no earlier than the end of the first paid month. Your statutory withdrawal rights remain unchanged. See the <a href="/terms">terms and conditions</a> for details.</p>
+            <p>The first 10 clients receive an ongoing launch rate of €180 per month. The regular rate is €200 per month. Coaching continues monthly until cancelled.<br>You can give notice at any time to end coaching at the end of your current paid month, no earlier than the end of the first paid month. Your statutory withdrawal rights remain unchanged.</p>
           </div>
         </details>
         <details class="privacy-accordion"><summary><span class="accordion-chevron" aria-hidden="true"></span><span>Who is coaching for?</span></summary><div class="accordion-content"><p>Coaching is for people who want to build muscle, lose fat or bring more structure to their training. You can find more detail in <a href="index.html#who-i-coach">Who I coach</a>.</p></div></details>
@@ -54,12 +56,11 @@
       <section class="faq-contact" aria-labelledby="faq-contact-heading">
         <h2 id="faq-contact-heading">Still open questions?</h2>
         <p>Get in touch if there’s anything else you’d like to know about coaching.</p>
-        <button class="button button-primary" type="button" data-open-contact>Contact me</button>
+        <div class="faq-bottom-actions"><button class="button button-primary" type="button" data-open-contact>Contact me</button><a class="button button-secondary" href="index.html#home">Return to homepage</a></div>
       </section>
-      <div class="legal-closing"><a class="button button-secondary" href="index.html#home">Return to homepage</a></div>
     </article>
   </main>
-  <footer id="site-footer" class="site-footer"><a class="cancellation-link" href="/cancel">Cancel contract here</a></footer>
+  <footer id="site-footer" class="site-footer"></footer>
   <div id="contact-root"></div>
 </body>
 </html>

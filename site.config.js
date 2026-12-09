@@ -3,7 +3,7 @@ window.COACHING_SITE = {
   initials: "M.G.",
   copyright: "© 2026 M. G. Milan Grubor. All rights reserved.",
 
-  privacyLastUpdated: "2026-12-06",
+  privacyLastUpdated: "2026-12-09",
   fieldLimits: { name: 60, email: 254, message: 450, goals: 180, obstacles: 180, phone: 25 },
 
   backend: { mode: "live" },

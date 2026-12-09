@@ -1,3 +1,4 @@
+import {activateReadyClients,notifyDepartures,changeClientStatus} from './client-lifecycle.js';
 import {createCoachingPlanner} from './coaching-planner.js';
 import {syncStatus,confirmSync} from './coaching-sync.js';
 import {syncPage} from './sync-page.js';
@@ -154,7 +155,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    await env.ONBOARDING_DB.prepare('UPDATE coaching_clients SET name=?1,email=?2,whatsapp_phone=?3,language=?4,updated_at=?5 WHERE id=?6').bind(data.identity.name,data.identity.email,data.identity.whatsappPhone||data.identity.phone,data.identity.coachingLanguage||'en',now(),invite.client_id).run();
    if(invite.kind==='contract')await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET payment_method=?1 WHERE id=?2').bind(data.paymentMethodPreference,id).run();
    if(invite.kind==='contract'&&data.paymentRoute==='bank_transfer')await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='bank_transfer_pending',payment_method='bank_transfer' WHERE id=?1").bind(id).run();
-   if(invite.kind==='questionnaire'){const contract=await env.ONBOARDING_DB.prepare("SELECT payment_status FROM onboarding_submissions WHERE client_id=?1 AND kind='contract' AND current=1 ORDER BY created_at DESC LIMIT 1").bind(invite.client_id).first();if(contract?.payment_status==='paid')await env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='active' WHERE id=?1").bind(invite.client_id).run();}
+   await activateReadyClients(env,now(),invite.client_id);
    if(data.minor)await ensureGuardianInvitation(env,record,origin);
    await notifySubmission(env,record,result,origin);
    for(const a of attachments){await env.ONBOARDING_FILES.delete(a.object_key);}
@@ -292,6 +293,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/pause-request')return json(await billingRequests.receive(env,body,url.origin),201);
    if(path.startsWith('/api/onboarding/admin/requests/')){const response=await billingRequests.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}
    if(path==='/api/onboarding/public-terms')return json({snapshot:await snapshot(env,new Date(now()).toISOString().slice(0,10),'Milan Grubor Coaching',now())});
+   if(path==='/api/onboarding/cancellation-verify')return json(await cancellations.verify(env,body,url.origin));
    if(path==='/api/onboarding/cancellation')return json(await cancellations.receive(env,body,url.origin),201);
    if(path.startsWith('/api/onboarding/admin/cancellations/')){const response=await cancellations.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}
    if(path==='/api/onboarding/admin/activity')return await keepAdmin(request,env,now());
@@ -326,7 +328,8 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    }
    if(path==='/api/onboarding/admin/status')return json({owner,missing:readiness(env),whatsappReady:checkins.whatsappReady(env),whatsappMode:whatsappMode(env),version:(await snapshot(env,new Date(now()).toISOString().slice(0,10),owner,now())).version,sessionExpiresAt:sessionToken(request)?(await env.ONBOARDING_DB.prepare('SELECT expires_at FROM onboarding_admin_sessions WHERE token_hash=?1').bind(await hash(sessionToken(request))).first())?.expires_at:null,serverNow:now(),securityDiagnostic:JSON.parse((await env.ONBOARDING_DB.prepare("SELECT value FROM coaching_settings WHERE key='turnstile_last_error'").first())?.value||'null')});
    if(path==='/api/onboarding/admin/client'){const {row,record}=await contractRecord(env,body.clientId).catch(error=>{if(error.code==='contract_required')return {row:null,record:null};throw error;}),account=await accountFor(env,body.clientId),changes=(await env.ONBOARDING_DB.prepare("SELECT * FROM billing_price_changes WHERE client_id=?1 AND mode=?2 AND state<>'cancelled'").bind(body.clientId,stripeMode(env)).all()).results||[];const invite=!record?await env.ONBOARDING_DB.prepare("SELECT snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='contract' ORDER BY created_at DESC LIMIT 1").bind(body.clientId).first():null;return json({identity:record?.data.identity||null,snapshot:record?.snapshot||(invite?JSON.parse(invite.snapshot):null),bank:row?.payment_route==='bank_transfer'?await bankPayments.detail(env,body.clientId):null,currentMonthlyFee:account?feeAt(account,changes,new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})):null});}
-   if(path==='/api/onboarding/admin/list')return json(await listClients(env,now()));
+   if(path==='/api/onboarding/admin/list'){await activateReadyClients(env,now());return json(await listClients(env,now()));}
+   if(path==='/api/onboarding/admin/client-status'){const result=await changeClientStatus(env,body,owner,now());await notifyDepartures(env,mail,now(),url.origin);return json(result);}
    if(path==='/api/onboarding/admin/invite'){
     const missing=readiness(env);if(missing.length)return json({code:'setup_incomplete',missing},409);
     if(body.approve!==true)fail('provider_approval_required');
@@ -389,6 +392,8 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   }
   await env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='left',updated_at=?1 WHERE id IN (SELECT c.client_id FROM coaching_cancellations c JOIN onboarding_submissions s ON s.id=c.contract_id AND s.client_id=c.client_id AND s.kind='contract' AND s.current=1 WHERE c.status='processed' AND c.calculated_end<?2)").bind(now(),new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})).run();
   await bankPayments.cleanup(env);await payments.cleanup(env);
+  await activateReadyClients(env,now());
+  await notifyDepartures(env,mail,now(),env.ONBOARDING_ORIGIN);
   await checkins.schedule(env);
   await mail.drain(env);
  }

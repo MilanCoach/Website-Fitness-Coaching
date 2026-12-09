@@ -23,7 +23,10 @@
     "sync:mac": "node scripts/mac-sync.mjs",
     "status:mac-sync": "node scripts/mac-sync-status.mjs",
     "test:planner-browser": "npm run build && node tests/planner-browser.mjs",
-    "test:audit-browser": "npm run build && node tests/audit-browser.mjs"
+    "test:audit-browser": "npm run build && node tests/audit-browser.mjs",
+    "setup:portal": "node scripts/repair-client-portal.mjs",
+    "check:portal": "node scripts/check-client-portal.mjs",
+    "test:public-browser": "npm run build && node tests/public-updates-browser.mjs"
   },
   "devDependencies": {
     "jsdom": "31.0.1",
