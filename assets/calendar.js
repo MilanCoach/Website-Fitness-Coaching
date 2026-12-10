@@ -14,6 +14,10 @@
       this.selectedDay = null;
       this.generation = 0;
       this.ready = false;
+      this.loadedKey = "";
+      this.loadedAt = 0;
+      this.loadingKey = "";
+      this.loadPromise = null;
       this.ownerToken = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
       this.holdToken = '';
       this.holdExpiresAt = 0;
@@ -23,25 +27,29 @@
       this.holding = false;
     }
     async load(force = false) {
-      if (window.CoachAPI.preview || this.ready && !force) return;
+      if (window.CoachAPI.preview) return;
+      const key = `${this.month.getFullYear()}-${this.month.getMonth()}:${this.timeZone}`;
+      if (!force && this.loadPromise && this.loadingKey === key) return this.loadPromise;
+      if (!force && this.ready && this.loadedKey === key && Date.now() - this.loadedAt < 60000) return;
       const generation = ++this.generation;
-      this.render("Loading availability…");
-      try {
-        const status = await window.CoachAPI.getStatus();
-        if (generation !== this.generation) return;
-        if (!status.calendar) {
-          this.ready = false;
-          this.render("Call booking is currently unavailable. Please try again later.", true);
-          return;
-        }
-        this.ready = true;
-        this.render("Loading availability…");
-        const start = new Date(this.month.getFullYear(), this.month.getMonth(), 1).toISOString();
-        const end = new Date(this.month.getFullYear(), this.month.getMonth() + 1, 1).toISOString();
+      const start = new Date(this.month.getFullYear(), this.month.getMonth(), 1).toISOString();
+      const end = new Date(this.month.getFullYear(), this.month.getMonth() + 1, 1).toISOString();
+      // Reuse a recent preload. Older slots can stay visible during a background
+      // refresh because selecting and booking still revalidate on the server.
+      const keepVisible = !force && this.ready && this.loadedKey === key;
+      this.ready = false;
+      if (!keepVisible) this.render("Loading availability…");
+      this.loadingKey = key;
+      this.loadPromise = (async () => {
+       try {
+        // Availability already checks calendar readiness; no preceding status RTT.
         const result = await window.CoachAPI.availability(start, end, this.timeZone, this.holdToken);
-        this.rangeStart=result.windowStart||start;this.rangeEnd=result.windowEnd||end;
         if (generation !== this.generation) return;
-        this.slots = result.slots;
+        this.rangeStart=result.windowStart||start;this.rangeEnd=result.windowEnd||end;
+        this.slots = result.slots.filter(slot => Date.parse(slot) > Date.now());
+        this.ready = true;
+        this.loadedKey = key;
+        this.loadedAt = Date.now();
         if (!this.slots.includes(this.selected)) {
           this.selected = null;
           this.onSelect(null);
@@ -49,13 +57,17 @@
         const firstDay = this.slots[0] && this.dayKey(this.slots[0]);
         if (!this.selectedDay || !this.slots.some(slot => this.dayKey(slot) === this.selectedDay)) this.selectedDay = firstDay || null;
         this.render();
-      } catch (error) {
+       } catch (error) {
         if (generation !== this.generation) return;
         this.ready = false;
         this.selected = null;
         this.onSelect(null);
         this.render(error.message || "Availability could not be loaded.", true);
-      }
+       } finally {
+        if (generation === this.generation) { this.loadPromise = null; this.loadingKey = ""; }
+       }
+      })();
+      return this.loadPromise;
     }
     dayKey(value) {
       const date = new Date(value);
@@ -100,6 +112,9 @@
       });
     }
     render(message = "", retry = false) {
+      const previousState = this.host.dataset.state;
+      this.host.dataset.state = message ? retry ? "error" : "loading" : "ready";
+      this.host.setAttribute("aria-busy", String(!!message && !retry));
       this.host.innerHTML = "<div class=\"live-calendar\"><div><div class=\"live-calendar-toolbar\"><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Previous month\">‹</button><span class=\"calendar-month-title\"></span><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Next month\">›</button></div><div class=\"live-calendar-weekdays\" aria-hidden=\"true\"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class=\"live-calendar-days\" aria-label=\"Available dates\"></div></div><div class=\"calendar-times\" aria-live=\"polite\"></div></div><p class=\"calendar-timezone\"></p>";
       this.host.querySelector(".calendar-month-title").textContent = this.month.toLocaleDateString("en", {
         month: "long",
@@ -184,17 +199,26 @@
           times.append(button);
         });
       }
+      if (previousState === "loading" && !message && !matchMedia("(prefers-reduced-motion: reduce)").matches && times.animate) {
+        times.animate([{opacity: 0, transform: "translateY(4px)"}, {opacity: 1, transform: "translateY(0)"}], {duration: 160, easing: "ease-out"});
+      }
     }
     reset() {
       this.releaseSelection();
       this.generation++;
       this.ready = false;
+      this.loadedKey = "";
+      this.loadedAt = 0;
+      this.loadingKey = "";
+      this.loadPromise = null;
       this.selected = null;
       this.selectedDay = null;
       this.slots = [];
       this.offset = 0;
       this.month = new Date((new Date).getFullYear(), (new Date).getMonth(), 1);
       this.host.innerHTML = this.original;
+      delete this.host.dataset.state;
+      this.host.removeAttribute("aria-busy");
       this.onSelect(null);
     }
   }

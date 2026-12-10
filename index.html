@@ -21,12 +21,14 @@
   <script src="assets/newsletter.js" defer></script>
   <script src="assets/video-links.js" defer></script>
   <script src="assets/social-videos.js" defer></script>
+  <script src="assets/coaching-examples.js" defer></script>
   <script src="assets/reveal.js" defer></script>
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
  <script src="/assets/turnstile.js" defer></script>
  <link rel="stylesheet" href="/assets/brand.css">
  <link rel="stylesheet" href="/assets/site-updates.css">
+ <link rel="stylesheet" href="/assets/coaching-examples.css">
 </head>
 <body data-page="home">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -56,37 +58,64 @@
 
     
     <section class="audience-section content-container" id="who-i-coach" aria-labelledby="audience-heading" tabindex="-1">
-      <h2 class="section-heading centered" id="audience-heading">Who I coach</h2>
-      <div class="audience-grid">
-        <article class="audience-card">
-          <h3>Goals</h3>
-          <ul>
-            <li>Lose Fat</li>
-            <li>Build Muscle</li>
-            <li>Be Healthier</li>
-          </ul>
-          <p>We set realistic goals and build a plan around your starting point.</p>
-        </article>
-        <article class="audience-card">
-          <h3>Experience</h3>
-          <ul>
-            <li>Beginner</li>
-            <li>Intermediate</li>
-            <li>Advanced</li>
-          </ul>
-          <p>Every amount of experience is welcome, even if it's none.</p>
-        </article>
-        <article class="audience-card">
-          <h3>Obstacles</h3>
-          <ul>
-            <li>Time</li>
-            <li>Guesswork</li>
-            <li>Consistency</li>
-          </ul>
-          <p>We adapt training and nutrition to your time, preferences and progress.</p>
-        </article>
+      <div class="audience-introduction">
+        <h2 class="section-heading" id="audience-heading">Who I coach</h2>
+        <p class="audience-intro-copy">I coach people with a wide range of goals, experience levels and daily routines. We build from where you are now and what you want to achieve.</p>
+        <ul class="audience-eligibility">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            <div><h3>Your goals</h3><p>Muscle growth, fat loss, strength and body recomposition.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h5v-6h5V8h6M4 14V9M9 9l5-5 5 1"/></svg>
+            <div><h3>Your experience</h3><p>From complete beginners to experienced lifters.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-14 5 3 3 6-5"/></svg>
+            <div><h3>Your lifestyle</h3><p>Coaching built around your individual circumstances.</p></div>
+          </li>
+        </ul>
       </div>
-      <p class="audience-closing"><em>All plans, instructions and adjustments, adapted to you.</em></p>
+      <div class="coaching-examples" aria-labelledby="examples-heading">
+        <h3 id="examples-heading">What that can look like</h3>
+        <p class="examples-introduction">Explore how I'd approach your situation.</p>
+        <div class="scenario-grid" role="group" aria-label="Coaching scenarios">
+          <button class="scenario-card" id="scenario-0" type="button" data-scenario="0" aria-pressed="true" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Limited training time</span>
+          </button>
+          <button class="scenario-card" id="scenario-1" type="button" data-scenario="1" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-6m-5 0h5v5"/></svg><span>Stalled progress</span>
+          </button>
+          <button class="scenario-card" id="scenario-2" type="button" data-scenario="2" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18m13 0V3c-4 0-5 7-5 11h5"/></svg><span>Flexible nutrition</span>
+          </button>
+          <button class="scenario-card" id="scenario-3" type="button" data-scenario="3" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9h10M7 15h10M4 7v10m3-12v14M20 7v10M17 5v14"/></svg><span>Muscle group priorities</span>
+          </button>
+          <button class="scenario-card" id="scenario-4" type="button" data-scenario="4" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V3h6v4M9 11v6m6-6v6"/></svg><span>Frequent travel</span>
+          </button>
+          <button class="scenario-card" id="scenario-5" type="button" data-scenario="5" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 21V4m0 0c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg><span>Starting from scratch</span>
+          </button>
+          <button class="scenario-card" id="scenario-6" type="button" data-scenario="6" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg><span>Preserving muscle while dieting</span>
+          </button>
+          <button class="scenario-card" id="scenario-7" type="button" data-scenario="7" aria-pressed="false" aria-controls="scenario-panel">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3m-4-4 4 4-4 4M4 17h3c2 0 3-2 4-4m2-2c1-2 2-4 4-4h3m-4-4 4 4-4 4"/></svg><span>An unpredictable schedule</span>
+          </button>
+          <div class="scenario-panel" id="scenario-panel" role="region" aria-labelledby="scenario-heading" aria-live="polite" aria-atomic="true">
+            <div class="scenario-copy"><h4 id="scenario-heading">You only have two days a week to train.</h4><p>I'd likely build your programme around two full-body sessions, distributing your weekly training volume across both days. Depending on your goals and available session length, I'd prioritise certain muscle groups and exercises rather than trying to compress a five-day programme into two days.</p></div>
+          </div>
+        </div>
+        <template data-scenario-content="1"><h4>You've been training consistently, but your lifts aren't improving.</h4><p>I'd compare your recent training sessions, looking at repetitions, loads, execution and proximity to failure alongside your nutrition and recovery. Depending on what is limiting your progress, we might change your training volume, exercise selection or progression strategy rather than simply asking you to train harder.</p></template>
+        <template data-scenario-content="2"><h4>You want nutritional structure without eating the same meals every day.</h4><p>I'd establish your nutritional targets and build meals around foods you already enjoy, with interchangeable ingredients and portions. Alternatively, we could work exclusively with calorie and macronutrient targets, allowing you to choose your own meals while maintaining the nutritional intake required for your goals.</p></template>
+        <template data-scenario-content="3"><h4>You want to bring up a lagging muscle group.</h4><p>I'd reorganise your programme to give that muscle group greater priority through exercise order, training frequency and weekly volume. We could redistribute some of your existing workload rather than simply adding more, allowing you to focus on that muscle without unnecessarily compromising your overall recovery.</p></template>
+        <template data-scenario-content="4"><h4>You're regularly away from your usual gym.</h4><p>I'd establish alternative training sessions based on the equipment available while you're travelling. Depending on the length and frequency of your trips, we could maintain separate training templates or adjust your regular programme around them, rather than treating every trip as an interruption to your progress.</p></template>
+        <template data-scenario-content="5"><h4>You've never followed a structured training programme.</h4><p>I'd initially select a manageable number of exercises and establish a training workload suited to your experience and available training time. We'd focus on developing consistent execution, understanding training intensity and learning how to progress before introducing additional complexity into your programme.</p></template>
+        <template data-scenario-content="6"><h4>You want to lose body fat without sacrificing your hard-earned muscle.</h4><p>I'd establish a calorie deficit appropriate to your starting body composition and monitor your average body weight, training performance, hunger and recovery through your check-ins. We'd adjust your nutrition, activity and training workload according to how you respond rather than pursuing weight loss at any cost.</p></template>
+        <template data-scenario-content="7"><h4>Your available training days change from week to week.</h4><p>Rather than assigning every workout to a fixed weekday, I'd establish a sequence of training sessions with guidelines on their spacing and priority. This would allow you to adjust your training week without repeatedly neglecting certain muscle groups or having to restart your programme.</p></template>
+      </div>
     </section>
 
     
@@ -151,16 +180,18 @@
     <section class="closing-section" aria-labelledby="closing-heading">
       <div class="closing-inner">
         <h2 id="closing-heading">Interested?<br>Let's get in touch.</h2>
-        <p>We can go over your goals and you can ask me any questions you'd like.<br>There's no pressure to sign up!</p>
+        <p>We can discuss your goals and questions by video, audio or message. There’s no pressure to sign up.</p>
         <div class="coaching-pricing" aria-label="Launch price: 180 euros per month. Regular price: 200 euros per month.">
-          <div class="regular-price" aria-label="Regular price"><s>€200</s><span>month</span></div>
-          <div class="launch-price"><h3>Launch Client Discount</h3><div class="launch-rate"><strong>€180</strong><span>month</span></div></div>
+          <s class="regular-price" aria-label="Regular price: 200 euros per month">€200</s>
+          <div class="launch-rate"><strong>€180</strong><span>/month</span></div>
         </div>
-        <p class="launch-terms"><span>For the first 10 clients · ongoing launch rate</span><span>Continues monthly until cancelled</span></p>
-        <a class="button button-primary button-large" href="application.html">Apply</a>
-        <p class="closing-note">We can hop onto a video/audio call or, if you prefer, we can chat back and forth. To ask a question first, use the Contact me button.</p>
-        <p class="referral-note">Know someone who might be interested in coaching? If you refer someone, both you and they get a €25 signing bonus!</p>
-        <div class="referral-actions"><button class="button button-primary share-button" id="share-website" type="button"><span class="share-label">Share</span><span class="share-confirmation" aria-hidden="true">Link copied!</span></button></div><p id="share-status" role="status" class="sr-only"></p>
+        <p class="launch-terms"><span>For the first 10 clients · keep your launch rate</span><span>Continues monthly · cancel at the end of any paid month</span></p>
+        <a class="button button-primary button-large" href="application.html">Apply for coaching</a>
+        <p class="closing-questions">Questions first? <button class="inline-contact-button" type="button" data-open-contact>Contact me</button></p>
+        <div class="referral-offer" aria-labelledby="referral-heading">
+          <h3 id="referral-heading">Refer a friend. You each receive €25!</h3>
+          <div class="referral-actions"><button class="button button-primary share-button" id="share-website" type="button"><span class="share-label">Share</span><span class="share-confirmation" aria-hidden="true">Link copied!</span></button></div><p id="share-status" role="status" class="sr-only"></p>
+        </div>
       </div>
     </section>
   </main>

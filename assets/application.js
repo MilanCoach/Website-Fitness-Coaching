@@ -47,28 +47,21 @@
   const confirmationDetails = document.getElementById("confirmation-details");
   const calendarDownload = document.getElementById("confirmation-calendar");
   const idleBookingLabel = bookButton.textContent;
-  let bookingIndicator = 0;
   let calendarDownloadUrl = "";
   card.dataset.stage = currentStage;
   function stopBookingIndicator() {
-    window.clearInterval(bookingIndicator);
-    bookingIndicator = 0;
     bookButton.textContent = idleBookingLabel;
     bookButton.removeAttribute("aria-label");
     bookButton.removeAttribute("aria-busy");
   }
   function startBookingIndicator() {
     stopBookingIndicator();
-    const began = performance.now();
-    const dots = document.createElement("span");
-    dots.className = "booking-dots";
-    dots.setAttribute("aria-hidden", "true");
-    bookButton.replaceChildren(document.createTextNode("Booking"), dots);
-    bookButton.setAttribute("aria-label", "Booking");
+    const spinner = document.createElement("span");
+    spinner.className = "booking-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    bookButton.replaceChildren(spinner, document.createTextNode("Booking your call…"));
+    bookButton.setAttribute("aria-label", "Booking your call…");
     bookButton.setAttribute("aria-busy", "true");
-    bookingIndicator = window.setInterval(() => {
-      dots.textContent = ".".repeat(Math.floor((performance.now() - began) / 1e3) % 4);
-    }, 1e3);
   }
   function clearCalendarDownload() {
     if (calendarDownloadUrl) URL.revokeObjectURL(calendarDownloadUrl);
@@ -213,7 +206,6 @@
     document.getElementById("whatsapp-panel").hidden = method !== "whatsapp";
     updateWhatsAppMethod();
     feedback.hidden = true;
-    if (method === "call") calendarUI.load();
   }
   function updateWhatsAppMethod() {
     const audio=selectedMethod==='whatsapp'&&whatsappMethod==='audio';
@@ -463,6 +455,8 @@
     }catch(error){window.CoachUI?.notify(error.message);}
   }
   restoreRetry();
+  // Start loading while the visitor fills in their details, for either call type.
+  calendarUI.load();
   window.addEventListener("pagehide", () => { saveApplicationDraft(false); resetApplication(); });
-  window.addEventListener("pageshow", event => { if (event.persisted) { resetApplication(); restoreApplicationDraft(); } });
+  window.addEventListener("pageshow", event => { if (event.persisted) { resetApplication(); restoreApplicationDraft(); calendarUI.load(); } });
 })();

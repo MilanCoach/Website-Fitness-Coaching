@@ -27,6 +27,7 @@
     "setup:portal": "node scripts/repair-client-portal.mjs",
     "check:portal": "node scripts/check-client-portal.mjs",
     "test:public-browser": "npm run build && node tests/public-updates-browser.mjs",
+    "test:homepage-browser": "npm run build && node tests/homepage-refinements-browser.mjs",
     "deploy:live": "npm run build && wrangler d1 migrations apply ONBOARDING_DB --remote --config wrangler.jsonc && wrangler deploy --config wrangler.jsonc",
     "setup:security:both": "node scripts/setup-security-both.mjs",
     "test:launch-browser": "npm run build && node tests/launch-refinements-browser.mjs",

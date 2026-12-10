@@ -13,8 +13,8 @@ await page.route('**/api/contact',route=>route.fulfill({json:{ok:true}}));await 
 try{
   await page.goto(f.origin+'/');await page.evaluate(()=>document.fonts.ready);
   const green=await page.locator('.launch-rate strong').evaluate(element=>getComputedStyle(element).color);const rgb=green.match(/\d+/g).map(Number);assert.ok(rgb[1]>rgb[0]&&rgb[1]>rgb[2]);
-  assert.match(await page.locator('.referral-note').textContent(),/coaching\? If you refer someone/);
-  const note=await page.locator('.referral-note').boundingBox(),share=await page.locator('#share-website').boundingBox();assert.ok(share.y>=note.y+note.height);
+  assert.equal(await page.locator('#referral-heading').textContent(),'Refer a friend. You each receive €25!');
+  const note=await page.locator('#referral-heading').boundingBox(),share=await page.locator('#share-website').boundingBox();assert.ok(share.y>=note.y+note.height);
   await page.evaluate(()=>scrollTo(0,12));await page.waitForFunction(()=>document.querySelector('.hero-peek-clip').style.getPropertyValue('--hero-peek-shift')==='12px');
   await page.evaluate(()=>scrollTo(0,100));await page.waitForFunction(()=>document.querySelector('.hero-peek-clip a').tabIndex===-1);
   const hiddenShift=await page.locator('.hero-peek-clip').evaluate(element=>element.style.getPropertyValue('--hero-peek-shift'));

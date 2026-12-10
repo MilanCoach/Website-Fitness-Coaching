@@ -207,7 +207,13 @@ html[data-page-arriving]::before {
 .application-intro { margin-bottom: 26px; color: var(--supporting); font-size: 16.2px; line-height: 1.6; }
 .application-details-form { min-height: 0; flex: 1; }
 .application-fields .contact-field textarea { min-height: 100px; height: clamp(100px, 15vh, 140px); }
-.booking-dots { display: inline-block; width: 1.5em; text-align: left; }
+.booking-spinner { display: inline-block; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: booking-spin 800ms linear infinite; }
+#book-call[aria-busy="true"] { min-width: min(230px, 100%); }
+@keyframes booking-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .booking-spinner { animation: none; } }
+.application-stage .method-folder:not([hidden]), #whatsapp-audio-panel:not([hidden]), #whatsapp-request:not([hidden]) { animation: method-content-appear 180ms ease-out; }
+@keyframes method-content-appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .application-stage .method-folder, #whatsapp-audio-panel, #whatsapp-request { animation: none; } }
 #book-call[aria-busy="true"] { min-width: 190px; }
 .application-actions { flex-wrap: wrap; }
 .application-card.is-confirmed.has-booking-details {
