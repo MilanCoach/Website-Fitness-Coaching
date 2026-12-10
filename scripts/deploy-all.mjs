@@ -3,6 +3,12 @@ import {access} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {configFile,command,root} from './platform-config.mjs';
 
+export function deploymentClientOrigin(config) {
+ const origin=new URL(config.vars?.CLIENT_PORTAL_ORIGIN||config.vars?.ONBOARDING_ORIGIN);
+ if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash)throw new Error('Use an exact HTTPS client origin without a path.');
+ return origin.origin;
+}
+
 export function validateTargets(live,sandbox) {
  if(!live.name||!sandbox.name||live.name===sandbox.name)throw new Error('Live and sandbox must have different Worker names.');
  for(const binding of ['ONBOARDING_DB','ANALYTICS_DB']){
@@ -16,6 +22,7 @@ export function validateTargets(live,sandbox) {
  for(const config of [live,sandbox]){
   const origin=new URL(config.vars?.ONBOARDING_ORIGIN);
   if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.username||origin.password)throw new Error('Use an HTTPS website origin without a path.');
+  deploymentClientOrigin(config);
  }
  if(live.vars.ONBOARDING_ORIGIN===sandbox.vars.ONBOARDING_ORIGIN)throw new Error('Live and sandbox must have different website origins.');
 }
@@ -25,7 +32,7 @@ export async function deployAll() {
  try{await access(path.join(root,'wrangler.test.jsonc'));}catch{await command(process.execPath,[path.join(root,'scripts/setup-test-environment.mjs')]);}
  const configs=[await configFile('wrangler.jsonc'),await configFile('wrangler.test.jsonc')];
  validateTargets(configs[0].data,configs[1].data);
- for(const config of configs)await config.set([[['vars','CLIENT_PORTAL_ORIGIN'],new URL(config.data.vars.ONBOARDING_ORIGIN).origin],[['vars','ONBOARDING_REQUIRE_ACCESS'],'true']]);
+ for(const config of configs)await config.set([[['vars','CLIENT_PORTAL_ORIGIN'],deploymentClientOrigin(config.data)],[['vars','ONBOARDING_REQUIRE_ACCESS'],'true']]);
  await command(process.execPath,[path.join(root,'scripts/build.mjs')]);
  const wrangler=path.join(root,'node_modules/wrangler/bin/wrangler.js');
  // Validate both bundles before changing either deployed Worker.

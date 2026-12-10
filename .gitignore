@@ -13,3 +13,6 @@ qa-responsive.html
 *.MD
 wrangler.test.jsonc
 onboarding-stripe-settings.json
+.domain-migration/
+wrangler.domains.*.jsonc
+domain-setup-review.json

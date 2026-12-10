@@ -16,6 +16,9 @@ export function createPlannerAuth({now=()=>Date.now(),mail,fetch=globalThis.fetc
  const relyingParty=(env,origin)=>{const configured=new URL(env.CLIENT_PORTAL_ORIGIN||env.ONBOARDING_ORIGIN||origin);if(configured.origin!==origin)fail('portal_origin_mismatch',403);if(configured.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(configured.hostname))fail('portal_https_required',503);return {rpID:configured.hostname,origin:configured.origin};};
  async function active(env,id){const c=await db(env).prepare("SELECT c.id,c.name,c.email,c.status,c.portal_access_until FROM coaching_clients c JOIN planner_profiles p ON p.client_id=c.id WHERE c.id=?1 AND p.enabled=1 AND (c.status<>'left' OR c.portal_access_until>?2)").bind(id,now()).first();if(!c)fail('client_sign_in_required',401);return c;}
  async function issueEnrolment(env,id,actor,origin,{recovery=false,identityVerified=false,automatic=false}={}){
+  // Invitations follow the configured client origin even when issued from the
+  // new public website. WebAuthn verification still checks its exact origin.
+  origin=env.CLIENT_PORTAL_ORIGIN||origin;
   if(!identityVerified&&!automatic)fail('verify_client_identity_first');const client=await active(env,id);if(client.status==='left')fail('client_downloads_only',403);relyingParty(env,origin);
   const count=await db(env).prepare('SELECT COUNT(*) AS n FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).first();if(count.n&&!recovery)fail('client_already_has_passkey',409);
   const contact=await whatsapp.target(env,id),token=random(),invitationId=uid(),expiresAt=now()+7*86400000;

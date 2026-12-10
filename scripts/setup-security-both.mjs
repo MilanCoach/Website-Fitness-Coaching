@@ -1,5 +1,6 @@
 import path from 'node:path';
 import {configFile,command,root,args,question,secretQuestion} from './platform-config.mjs';
+import {deploymentClientOrigin} from './deploy-all.mjs';
 
 const configs=[await configFile('wrangler.jsonc'),await configFile('wrangler.test.jsonc')],wrangler=path.join(root,'node_modules/wrangler/bin/wrangler.js'),conditional=args.includes('--if-needed');
 let accountId=configs[0].data.account_id||process.env.CLOUDFLARE_ACCOUNT_ID,auth;
@@ -32,5 +33,5 @@ if(needs.length){
   for(const config of needs)await command(process.execPath,[path.join(root,'scripts/setup-cloudflare-security.mjs'),'--config',config.file,'--origin',config.data.vars.ONBOARDING_ORIGIN,'--email',email,...(accountId?['--account-id',accountId]:[])]);
  }finally{if(previous===undefined)delete process.env.CLOUDFLARE_API_TOKEN;else process.env.CLOUDFLARE_API_TOKEN=previous;}
 }
-for(const original of configs){const config=await configFile(original.file);await config.set([[['vars','CLIENT_PORTAL_ORIGIN'],config.data.vars.ONBOARDING_ORIGIN],[['vars','ONBOARDING_REQUIRE_ACCESS'],'true']]);}
+for(const original of configs){const config=await configFile(original.file);await config.set([[['vars','CLIENT_PORTAL_ORIGIN'],deploymentClientOrigin(config.data)],[['vars','ONBOARDING_REQUIRE_ACCESS'],'true']]);}
 console.log('Both configurations have administrator passkey settings and Turnstile keys.');

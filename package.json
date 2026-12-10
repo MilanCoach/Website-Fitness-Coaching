@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "domains:plan": "node scripts/prepare-official-domains.mjs plan",
+    "domains:prepare": "node scripts/prepare-official-domains.mjs prepare",
     "build": "node scripts/build.mjs",
     "dev": "node server/dev-server.mjs",
     "dev:worker": "npm run build && wrangler dev",
