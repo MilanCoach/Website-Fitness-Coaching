@@ -10,18 +10,18 @@
   const platforms = [ {
     id: "youtube",
     name: "YouTube",
-    count: 2,
+    count: 1,
     icon: "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"4\"/><path d=\"m10 9 5 3-5 3V9Z\" fill=\"currentColor\" stroke=\"none\"/>"
-  }, {
-    id: "tiktok",
-    name: "TikTok",
-    count: 6,
-    icon: "<path d=\"M14 3v12.5a4.5 4.5 0 1 1-4.5-4.5H11v3H9.5a1.5 1.5 0 1 0 1.5 1.5V3h3Zm0 0c.3 3.2 2 5 5 5v3c-2 0-3.8-.6-5-1.7\"/>"
   }, {
     id: "instagram",
     name: "Instagram",
-    count: 6,
+    count: 2,
     icon: "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>"
+  }, {
+    id: "tiktok",
+    name: "TikTok",
+    count: 2,
+    icon: "<path d=\"M14 3v12.5a4.5 4.5 0 1 1-4.5-4.5H11v3H9.5a1.5 1.5 0 1 0 1.5 1.5V3h3Zm0 0c.3 3.2 2 5 5 5v3c-2 0-3.8-.6-5-1.7\"/>"
   } ];
   const playIcon = "<svg viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"m9 5 10 7-10 7V5Z\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/></svg>";
   let activeTrigger = null;
@@ -134,11 +134,15 @@
         icon.target = "_blank";
         icon.rel = "noopener noreferrer";
         icon.setAttribute("aria-label", `${platform.name} profile (opens in a new tab)`);
+        icon.title = `Visit my ${platform.name} profile`;
       } else {
         icon.setAttribute("role", "img");
         icon.setAttribute("aria-label", `${platform.name} profile link coming soon`);
+        icon.title = `${platform.name} profile link coming soon`;
       }
-      row.replaceChildren(icon, tiles);
+      // DOM order follows the visible order, including TikTok's right-hand link.
+      if (platform.id === "tiktok") row.replaceChildren(tiles, icon);
+      else row.replaceChildren(icon, tiles);
     }
   }
   dialog.querySelector(".video-dialog-close").addEventListener("click", () => dialog.close());
