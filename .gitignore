@@ -16,3 +16,5 @@ onboarding-stripe-settings.json
 .domain-migration/
 wrangler.domains.*.jsonc
 domain-setup-review.json
+DOMAIN-SETUP.txt
+PWA-DOMAIN-HANDOFF.txt
