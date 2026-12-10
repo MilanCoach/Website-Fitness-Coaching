@@ -63,8 +63,8 @@
     const dots = document.createElement("span");
     dots.className = "booking-dots";
     dots.setAttribute("aria-hidden", "true");
-    bookButton.replaceChildren(document.createTextNode("Booking your call"), dots);
-    bookButton.setAttribute("aria-label", "Booking your call");
+    bookButton.replaceChildren(document.createTextNode("Booking"), dots);
+    bookButton.setAttribute("aria-label", "Booking");
     bookButton.setAttribute("aria-busy", "true");
     bookingIndicator = window.setInterval(() => {
       dots.textContent = ".".repeat(Math.floor((performance.now() - began) / 1e3) % 4);
@@ -82,28 +82,26 @@
     clearCalendarDownload();
     if (result.preview) return;
     try {
-      document.getElementById("confirmation-time").textContent = new Intl.DateTimeFormat("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-        timeZone: payload.timeZone
-      }).format(new Date(payload.start));
-      document.getElementById("confirmation-zone").textContent = payload.timeZone.replaceAll("_", " ");
+      const summary=window.CoachBookingSummary.values(payload);
+      document.getElementById("confirmation-time").textContent = summary.time;
+      document.getElementById("confirmation-time").parentElement.hidden=!summary.scheduled;
+      document.getElementById("confirmation-zone").textContent = summary.timeZone.replaceAll("_", " ");
+      document.getElementById("confirmation-zone").parentElement.hidden=!summary.scheduled;
+      document.getElementById("confirmation-method").textContent=summary.contact;
+      document.getElementById("confirmation-phone").textContent=payload.phone||'';
+      document.getElementById("confirmation-phone-row").hidden=!payload.phone;
       document.getElementById("confirmation-email").textContent = payload.email;
       confirmationDetails.hidden = false;
       card.classList.add("has-booking-details");
     } catch {
       console.error("Booking summary could not be displayed");
     }
-    if (!window.CoachCalendarExport?.createFile || typeof URL.createObjectURL !== "function") return;
+    if (result.emailVerificationRequired || !payload.start || !window.CoachCalendarExport?.createFile || typeof URL.createObjectURL !== "function") return;
     try {
       const file = window.CoachCalendarExport.createFile({
         bookingUid: result.bookingUid,
         start: payload.start,
+        contactMethod:payload.contactMethod,
         coachName: window.COACHING_SITE?.name || "Milan Grubor"
       });
       calendarDownloadUrl = URL.createObjectURL(new Blob([ file ], {
@@ -284,9 +282,10 @@
       const result = await (isBooking ? API.book({...payload,retryToken}, requestId) : API.requestContact(payload, requestId));
       if (generation !== submissionGeneration) return;
       const isCall = isBooking;
-      if (isCall && !result.emailVerificationRequired) showBookingDetails(payload, result); else clearCalendarDownload();
+      if(isCall)calendarUI.completeSelection();
+      showBookingDetails({...payload,contactMethod:isCall?payload.contactMethod:'whatsapp_messaging'},result);
       const emailFailed = result.confirmationEmail === false;
-      confirmationHeading.textContent = isCall ? "Booking confirmed" : emailFailed ? "Request received" : "Check your email!";
+      confirmationHeading.textContent = isCall ? "Booking confirmed" : "Request received";
       confirmationNote.hidden = !!result.preview;
       confirmationNote.textContent = isCall ? "Your booking email contains the call details." : "I will get in touch via WhatsApp.";
       if(result.emailVerificationRequired){

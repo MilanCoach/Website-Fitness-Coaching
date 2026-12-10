@@ -53,7 +53,7 @@
     card.removeAttribute("aria-busy");
   }
   function dateText(start,zone) {
-    return new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:zone,timeZoneName:"short"}).format(new Date(start));
+    return new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:window.CoachBookingSummary.displayTimeZone(zone),timeZoneName:"short"}).format(new Date(start));
   }
   function limited() {
     showStatus("Rescheduling limit reached",messages.reschedule_limit);
@@ -108,7 +108,7 @@
     element("booking-complete").hidden=false;card.classList.add("is-confirmed");card.removeAttribute("aria-busy");
     element("booking-complete-heading").textContent=owner ? "Call cancelled." : "Check your email!";
     element("booking-complete-time").textContent=owner ? "" : dateText(result.start,result.timeZone);
-    element("booking-complete-note").textContent=owner ? "The guest will receive your message by email. You may close this window." : "Your new time is confirmed. Your updated Zoom link and booking details will arrive by email.";
+    element("booking-complete-note").textContent=owner ? "The guest will receive your message by email. You may close this window." : "Your new time is confirmed. Your updated booking details will arrive by email.";
     element("booking-complete-heading").focus();
     password=""; reason.value="";
     if (!owner && window.CoachCalendarExport?.createFile) {

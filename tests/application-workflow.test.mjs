@@ -8,6 +8,7 @@ import {rateHash} from '../server/public-privacy.js';
 import {hash,random} from '../server/onboarding-core.js';
 import {bookingFixture} from './booking-management-fixture.mjs';
 import {intakeFixture} from './onboarding-fixture.mjs';
+import {serviceMessage} from '../server/booking-flow.js';
 
 const origin='https://coaching.example',HOUR=3600000;
 function fixture(){
@@ -18,7 +19,7 @@ function fixture(){
   const start=f.future(1).start;
   const hold=async(ownerToken=random(),value=start)=>api('/api/booking/hold',{ownerToken,start:value});
   const submit=async(held,body={},id=crypto.randomUUID())=>api('/api/book',{...details,start,...body,holdToken:held.body.holdToken},{'Idempotency-Key':id});
-  const verifyToken=()=>f.emails.findLast(mail=>mail.subject==='Confirm your call booking')?.body.match(/#token=([a-f0-9]{64})/)[1];
+  const verifyToken=()=>f.emails.findLast(mail=>mail.subject==='Confirm your booking')?.body.match(/#token=([a-f0-9]{64})/)[1];
   return {...f,handle,api,details,start,hold,submit,verifyToken,get now(){return f.now;}};
 }
 test('a calendar click holds a slot immediately, excludes competitors, and expires after fifteen minutes',async()=>{
@@ -29,6 +30,49 @@ test('a calendar click holds a slot immediately, excludes competitors, and expir
   assert.equal(accepted.body.expiresAt,f.now+15*60000);
   assert.equal((await f.api('/api/book',{...f.details,start:f.start})).body.code,'slot_hold_required');
   f.setNow(f.now+15*60000+1);assert.equal((await f.hold()).status,200);
+});
+test('submission can claim the selection before its background hold finishes without creating duplicate holds',async()=>{
+  const f=fixture(),ownerToken=random(),holdToken=random(),body={...f.details,start:f.start,ownerToken,holdToken};
+  const [submitted,held]=await Promise.all([
+    f.api('/api/book',body,{'Idempotency-Key':crypto.randomUUID()}),
+    f.api('/api/booking/hold',{start:f.start,ownerToken,holdToken})
+  ]);
+  assert.equal(submitted.status,202,JSON.stringify(submitted));assert.equal(held.status,200,JSON.stringify(held));
+  assert.equal(held.body.holdToken,holdToken);assert.equal(f.events.size,0);
+  assert.equal((await f.env.ANALYTICS_DB.prepare('SELECT COUNT(*) AS n FROM public_slot_holds').first()).n,1);
+  assert.equal((await f.hold()).status,409);
+  assert.equal((await f.api('/api/booking/hold',{start:f.start,ownerToken:random(),holdToken})).status,409);
+});
+test('the verification summary is private and read-only and remains available after confirmation',async()=>{
+  const f=fixture(),held=await f.hold();await f.submit(held,{contactMethod:'whatsapp_audio',phone:'+33612345678'});
+  const token=f.verifyToken(),preview=await f.api('/api/booking/preview',{token});
+  assert.equal(preview.status,200);assert.equal(preview.body.summary.email,f.details.email);assert.equal(preview.body.summary.phone,'+33612345678');assert.equal(preview.body.summary.timeZone,'America/New_York');assert.equal(preview.body.summary.contactMethod,'whatsapp_audio');
+  assert.equal(f.events.size,0);assert.equal(f.emails.length,1);
+  assert.equal((await f.api('/api/booking/preview',{token:random()})).status,410);
+  const confirmed=await f.api('/api/booking/verify',{token});assert.equal(confirmed.status,201);
+  const again=await f.api('/api/booking/preview',{token});assert.equal(again.body.confirmed,true);assert.deepEqual(again.body.summary,preview.body.summary);assert.equal(f.events.size,1);
+});
+test('the separate email change-time link prefills details and replaces the pending reservation atomically',async()=>{
+  const f=fixture(),held=await f.hold();
+  await f.submit(held,{salutation:'Mr.',phone:'+33612345678',contactMethod:'whatsapp_audio'});
+  const verification=f.emails.find(mail=>mail.subject==='Confirm your booking'),token=f.verifyToken();
+  const retry=verification.body.match(/#retry=([a-f0-9]{64})/)[1];assert.match(verification.body,/Choose another time/);
+  const restored=await f.api('/api/booking/retry',{token:retry});assert.equal(restored.status,200);assert.equal(restored.body.details.name,f.details.name);assert.equal(restored.body.details.email,f.details.email);assert.equal(restored.body.details.message,f.details.message);assert.equal(restored.body.details.phone,'+33612345678');assert.equal(restored.body.details.salutation,'Mr.');assert.equal(restored.body.details.contactMethod,'whatsapp_audio');
+  assert.equal((await f.hold()).status,409,'Reading the retry link keeps the original slot held');
+  const next=f.future(2).start,nextHold=await f.hold(random(),next);
+  const replaced=await f.submit(nextHold,{...restored.body.details,start:next,retryToken:retry});assert.equal(replaced.status,202,JSON.stringify(replaced));
+  assert.equal((await f.api('/api/booking/verify',{token})).status,410);
+  assert.equal((await f.api('/api/booking/retry',{token:retry})).status,410);
+  assert.equal((await f.hold()).status,200,'The original slot is released after the replacement is secured');
+  assert.equal((await f.env.ANALYTICS_DB.prepare("SELECT COUNT(*) AS n FROM public_slot_holds WHERE state='awaiting_email'").first()).n,1);
+  assert.equal(f.events.size,0);
+});
+test('Plunk booking templates leave wording in Plunk and pass private fields only for the current email',()=>{
+  const message=serviceMessage({MAIL_FROM:'coach@example.com',BOOKING_PLUNK_TEMPLATES:JSON.stringify({bookingVerification:'verification-template'})},{templateKey:'bookingVerification',to:'alex@example.com',subject:'Fallback subject',text:'Fallback text',url:'https://coaching.example/call/verify#token='+random(),secondaryUrl:'https://coaching.example/application.html#retry='+random(),data:{guestName:'<script>{{name}}</script>',hasMessage:false}});
+  assert.equal(message.template,'verification-template');assert.equal(message.subject,undefined);assert.equal(message.body,undefined);
+  for(const field of Object.values(message.data))assert.equal(field.persistent,false);
+  assert.equal(message.data.hasSecondaryUrl.value,true);assert.equal(message.data.hasMessage.value,false);
+  assert.match(message.data.guestName.value,/&lt;script&gt;&#123;/);assert.ok(!message.data.guestName.value.includes('<script>'));
 });
 test('booking submission reserves one hour, sends verification first, and creates exactly one event after confirmation',async()=>{
   const f=fixture(),held=await f.hold(),id=crypto.randomUUID();f.setNow(f.now+5*60000);
@@ -49,7 +93,7 @@ test('an expired confirmation releases the slot, sends a private retry, and purg
   const f=fixture(),held=await f.hold();await f.submit(held);const token=f.verifyToken();
   f.setNow(f.now+HOUR+1);assert.equal((await f.api('/api/booking/verify',{token})).status,410);
   await f.handle.expirePendingBookings(f.env);await f.handle.retryEmails(f.env);
-  const email=f.emails.find(mail=>mail.subject==='Your call booking was not completed');assert.ok(email);const retry=email.body.match(/#retry=([a-f0-9]{64})/)[1];
+  const email=f.emails.find(mail=>mail.subject==='Your booking was not completed');assert.ok(email);const retry=email.body.match(/#retry=([a-f0-9]{64})/)[1];
   assert.ok(!email.body.includes('alex%40')&&!email.body.includes('name='));
   const prefill=await f.api('/api/booking/retry',{token:retry});assert.equal(prefill.status,200);assert.equal(prefill.body.details.email,f.details.email);
   assert.equal((await f.hold()).status,200);assert.equal(f.events.size,0);

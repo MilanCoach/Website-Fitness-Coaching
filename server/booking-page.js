@@ -21,7 +21,7 @@ export function bookingManagementPage(role = "guest", method = "GET") {
   <script src="/assets/api-client.js" defer></script>
   <script src="/assets/calendar.js" defer></script>
   <script src="/assets/calendar-export.js" defer></script>
-  <script src="/assets/booking-management.js" defer></script>
+  <script src="/assets/booking-summary.js" defer></script><script src="/assets/booking-management.js" defer></script>
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/theme.css">
   <script src="/assets/turnstile.js" defer></script>

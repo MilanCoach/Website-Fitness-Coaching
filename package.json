@@ -30,7 +30,8 @@
     "deploy:live": "npm run build && wrangler d1 migrations apply ONBOARDING_DB --remote --config wrangler.jsonc && wrangler deploy --config wrangler.jsonc",
     "setup:security:both": "node scripts/setup-security-both.mjs",
     "test:launch-browser": "npm run build && node tests/launch-refinements-browser.mjs",
-    "test:booking-browser": "npm run build && node tests/booking-workflow-browser.mjs"
+    "test:booking-browser": "npm run build && node tests/booking-workflow-browser.mjs",
+    "setup:booking-emails": "node scripts/setup-booking-emails.mjs"
   },
   "devDependencies": {
     "jsdom": "31.0.1",

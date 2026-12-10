@@ -44,3 +44,13 @@ html { scrollbar-gutter: auto; }
   .booking-management-card .live-calendar { gap: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .booking-management-card *, .booking-management-card *::before { animation: none !important; transition: none !important; } }
+
+.booking-verification-page .booking-management-card h1{font-size:35px}
+.booking-verification-page #verify-note{margin-top:16px;font-size:20px;line-height:1.55;color:var(--supporting)}
+.booking-verification-page .button{font-size:19px;margin-top:24px}
+.booking-summary{margin:24px 0 0;padding:20px;border:1px solid var(--divider);border-radius:8px;background:var(--quiet)}
+.booking-summary>div{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.3fr);gap:18px;align-items:baseline}
+.booking-summary>div+div{margin-top:12px}
+.booking-summary dt{font-size:17px;color:var(--supporting)}
+.booking-summary dd{margin:0;font-size:19px;overflow-wrap:anywhere}
+@media(max-width:600px){.booking-verification-page .booking-management-card h1{font-size:32px}.booking-summary{padding:16px}.booking-summary>div{grid-template-columns:1fr;gap:3px}}

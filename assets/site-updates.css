@@ -118,3 +118,59 @@
 
 .contact-panel.is-confirmed{width:min(370px,calc(100% - 28px));height:340px;transition:width 250ms ease,height 250ms ease}
 @media(prefers-reduced-motion:reduce){.contact-panel.is-confirmed{transition:none}}
+
+/* Garamond needs a little more room in the shared navigation. */
+.site-header .brand-name{font-size:22.5px}
+.site-header .brand-mark{width:70px;height:50px}
+.site-header .text-control,.site-header .language-select{font-size:19.5px}
+.site-footer .footer-navigation a,.site-footer .footer-navigation button{font-size:17.5px}
+.site-footer .newsletter-description{font-size:17.5px}
+.site-footer .copyright{font-size:18px!important}
+.application-return{font-size:18px}
+.application-footer-nav a,.application-footer-nav button{font-size:17.3px}
+
+.application-main{padding-block:var(--header-height) var(--application-footer-height)}
+.application-card:not(.is-confirmed){height:calc(100dvh - var(--header-height) - var(--application-footer-height))}
+.application-details-form{flex:1;min-height:0}
+.application-page .phone-field-row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);align-items:center;gap:4px 18px}
+.application-page .phone-field-row .phone-field{display:contents}
+.application-page .phone-field-row label{grid-column:1;grid-row:1;margin:0}
+.application-page .phone-field-row input{grid-column:1;grid-row:2}
+.application-page .phone-field-row .ghost-input-wrapper{grid-column:1;grid-row:2;min-width:0}
+.application-page .phone-field-row .phone-note{grid-column:2;grid-row:2;margin:0}
+.application-page .phone-field-row .field-error{grid-column:1/-1;grid-row:3}
+.whatsapp-method-tabs button{border-radius:0}
+.whatsapp-method-tabs button[aria-selected=true]{border-radius:0}
+.application-card.is-confirmed.has-booking-details{width:min(460px,100%);height:auto;max-height:calc(100dvh - var(--header-height) - var(--application-footer-height) - 24px)}
+.application-card.has-booking-details .confirmation-stage{height:auto;max-height:calc(100dvh - var(--header-height) - var(--application-footer-height) - 24px)}
+.application-page .has-booking-details .confirmation-icon{width:88px;height:88px}
+.confirmation-copy-window h2{font-size:33px;white-space:normal}
+.confirmation-note{font-size:16px}
+.confirmation-actions .button{font-size:16px}
+.confirmation-details>div{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.2fr);gap:10px;align-items:baseline}
+.confirmation-details dt{font-size:16px}
+.confirmation-details dd{margin:0;font-size:18px}
+@media(max-width:900px){.site-header .brand-mark{width:56px;height:42px}}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){
+ .application-page .application-main{padding-block:0}
+ .application-page .application-card:not(.is-confirmed){height:auto;min-height:calc(100dvh - var(--header-height) - var(--application-footer-height))}
+ .application-page .application-stage:not(.confirmation-stage){min-height:calc(100dvh - var(--header-height) - var(--application-footer-height));padding-bottom:26px}
+ .application-page .application-main:has(.is-confirmed){padding-block:24px}
+ .application-page .application-card.is-confirmed.has-booking-details{max-height:none}
+ .application-page .application-card.has-booking-details .confirmation-stage{max-height:none}
+ .application-page .method-bottom{margin-top:auto;padding-top:24px}
+}
+@media(max-width:640px){
+ .site-header .brand-name,.application-header-inner .brand-name{font-size:20px}
+ .site-header .brand-mark,.application-header-inner .brand-mark{width:48px;height:36px}
+ .application-header-inner{padding-inline:14px;gap:12px}
+ .application-header-inner .brand{gap:8px}
+ .application-header-inner .application-return{font-size:17px}
+ .application-header-inner .language-select{font-size:18px}
+ .application-footer-nav a,.application-footer-nav button{font-size:15.5px}
+ .application-page .phone-field-row{grid-template-columns:minmax(0,1fr);gap:7px}
+ .application-page .phone-field-row .phone-note{grid-column:1;grid-row:3}
+ .application-page .phone-field-row .field-error{grid-row:4}
+ .confirmation-copy-window h2{font-size:30px}
+}
+@media(max-width:360px){.confirmation-details>div{grid-template-columns:1fr;gap:3px}}

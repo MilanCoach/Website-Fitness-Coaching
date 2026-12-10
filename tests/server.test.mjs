@@ -568,6 +568,7 @@ test("booking responds after Nylas confirms without waiting for the Zoom lookup 
       ok: true,
       bookingUid: "booking-123",
       start, timeZone: "Europe/Berlin", contactMethod: "video",
+      summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
       confirmationEmailPending: true
     });
     assert.ok(background.length > 0);
@@ -609,6 +610,7 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
     ok: true,
     bookingUid: "booking-123",
       start, timeZone: "Europe/Berlin", contactMethod: "video",
+      summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmailPending: true
   });
   await analytics.flush();
@@ -647,6 +649,7 @@ test("a background confirmation failure is persisted without changing the confir
     ok: true,
     bookingUid: "booking-123",
       start, timeZone: "Europe/Berlin", contactMethod: "video",
+      summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmailPending: true
   });
   await Promise.all(background);
@@ -669,6 +672,7 @@ test("confirmed booking survives confirmation email failure and returns private 
     ok: true,
     bookingUid: "booking-123",
       start, timeZone: "Europe/Berlin", contactMethod: "video",
+      summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmail: false,
     contactEmail: "owner@example.com",
     zoomUrl: joinUrl

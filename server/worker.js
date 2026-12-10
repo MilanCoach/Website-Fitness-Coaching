@@ -338,7 +338,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         if (!event || event.status === "cancelled" || event.when?.start_time !== reference.startSeconds) return "discarded";
       }
       if (payload.serviceMessage) {
-        await sendPlunk(env, serviceMessage(env,payload.serviceMessage), job.id, 'booking-service', 12000);
+        if(!payload.wire){payload.wire=await preparePlunk(env,serviceMessage(env,payload.serviceMessage),job.id,'booking-service');await save(payload);}
+        await sendPreparedPlunk(env,payload.wire,12000,true);
         return;
       }
       if (!payload.wire) {
@@ -389,7 +390,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   management = createBookingManagement({ scheduler, zoom: zoomCleanup, outbox, createJobs: changeEmailJobs, digest, fail, now });
   function changeEmailJobs(env, {operation, source, next, replacement, links, cancelled}) {
     if(source.channel==='whatsapp_audio'){
-      return ['guest','owner'].map(role=>({id:'booking-change:'+operation.id+':'+role,expiresAt:cancelled?now()+EMAIL_RETRY_WINDOW:Math.min(now()+EMAIL_RETRY_WINDOW,next.end_seconds*1000),payload:{kind:'service',managed:{id:source.id,version:next.version,cancelled},serviceMessage:{to:role==='guest'?source.email:env.MAIL_TO,subject:cancelled?'WhatsApp audio call cancelled':'WhatsApp audio call rescheduled',text:source.name+' · '+appointmentTime(next.start_seconds*1000,next.time_zone)+'\n'+(cancelled?operation.reason:'Milan will call '+source.phone+' on WhatsApp.'),url:role==='guest'?(!cancelled||operation.invite?links.rescheduleUrl:''):!cancelled?links.cancelUrl:'',action:role==='guest'?'Choose another time':'Manage this call'}}}));
+      return ['guest','owner'].map(role=>({id:'booking-change:'+operation.id+':'+role,expiresAt:cancelled?now()+EMAIL_RETRY_WINDOW:Math.min(now()+EMAIL_RETRY_WINDOW,next.end_seconds*1000),payload:{kind:'service',managed:{id:source.id,version:next.version,cancelled},serviceMessage:{templateKey:'audio'+(cancelled?'Cancelled':'Rescheduled')+(role==='guest'?'Guest':'Owner'),data:{guestName:source.name,applicantEmail:source.email,bookingTime:appointmentTime(next.start_seconds*1000,next.time_zone),phone:source.phone||'',reason:operation.reason||'',hasReason:!!operation.reason},to:role==='guest'?source.email:env.MAIL_TO,subject:cancelled?'WhatsApp audio call cancelled':'WhatsApp audio call rescheduled',text:source.name+' · '+appointmentTime(next.start_seconds*1000,next.time_zone)+'\n'+(cancelled?operation.reason:'Milan will call '+source.phone+' on WhatsApp.'),url:role==='guest'?(!cancelled||operation.invite?links.rescheduleUrl:''):!cancelled?links.cancelUrl:'',action:role==='guest'?'Choose another time':'Manage this call'}}}));
     }
     const zoomUrl = zoomJoinUrl(replacement?.booking.conferencing?.details?.url, replacement?.booking.location, replacement?.booking.description);
     const data = {
@@ -437,8 +438,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     if(body.contactMethod==='whatsapp_audio'){
       const time=appointmentTime(start,body.timeZone),phone=V.phone(body.phone);
       jobs=[
-        {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
-        {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
+        {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioGuest',data:{guestName:guest.name,bookingTime:time,phone},to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
+        {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioOwner',data:{guestName:guest.name,applicantEmail:guest.email,bookingTime:time,phone,message:body.message||'',hasMessage:!!body.message},to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
       ];
     }else jobs=bookingEmailJobs(body,start,result,managed);
     if(body.contactMethod==='whatsapp_audio'&&managed)jobs=jobs.map(job=>({...job,payload:{...job.payload,managed:{id:managed.id,version:managed.version},event:{id:result.booking.event_id,calendarId:result.calendarId,startSeconds:start/1000}}}));
@@ -702,7 +703,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       }
       if (path === "/api/nylas/reminders") return await bookingReminder(request, env, context);
       const isAvailability = path === "/api/availability";
-      const isFlow = ['/api/booking/hold','/api/booking/release-hold','/api/booking/verify','/api/booking/retry'].includes(path);
+      const isFlow = ['/api/booking/hold','/api/booking/release-hold','/api/booking/verify','/api/booking/preview','/api/booking/retry'].includes(path);
       const isManagement = ["/api/booking/manage","/api/booking/admin","/api/booking/reschedule","/api/booking/cancel","/api/booking/change-status"].includes(path);
       if (!isAvailability && !isManagement && !isFlow && ![ "/api/contact", "/api/application", "/api/newsletter", "/api/newsletter/confirm", "/api/book" ].includes(path)) fail("not_found", 404);
       if (request.method !== (isAvailability ? "GET" : "POST")) fail("invalid_request", 405);
@@ -734,6 +735,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         }
         if(path==='/api/booking/release-hold')return json(await bookingFlow.release(env,body));
         if(path==='/api/booking/retry')return json(await bookingFlow.retry(env,body.token));
+        if(path==='/api/booking/preview')return json(await bookingFlow.preview(env,body.token));
         const began=performance.now(),verified=await bookingFlow.verify(env,body.token,url.origin,context);
         return json(verified,201,{'Server-Timing':'booking_total;dur='+(performance.now()-began).toFixed(1)});
       }

@@ -70,16 +70,25 @@
       this.onSelect(null);
       if(token)window.CoachAPI.releaseHold({holdToken:token}).catch(()=>{});
     }
+    completeSelection() {
+      this.selectionGeneration++;
+      clearTimeout(this.holdTimer);
+      this.holdToken='';this.holdExpiresAt=0;this.holding=false;
+    }
     select(slot) {
       const generation=++this.selectionGeneration;
-      this.selected=slot;this.holding=true;this.onSelect(null);this.render();
+      const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
+      this.selected=slot;this.holdToken=token;this.holding=true;
+      clearTimeout(this.holdTimer);
+      this.onSelect({start:slot,timeZone:this.timeZone,holdToken:token,ownerToken:this.ownerToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
+      this.render();
       this.holdQueue=this.holdQueue.catch(()=>{}).then(async()=>{
         if(generation!==this.selectionGeneration)return;
         try{
-          const result=await window.CoachAPI.hold({start:slot,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd,ownerToken:this.ownerToken,holdToken:this.holdToken});
+          const result=await window.CoachAPI.hold({start:slot,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd,ownerToken:this.ownerToken,holdToken:token});
           if(generation!==this.selectionGeneration){if(result.holdToken)window.CoachAPI.releaseHold({holdToken:result.holdToken}).catch(()=>{});return;}
           this.holdToken=result.holdToken;this.holdExpiresAt=result.expiresAt;this.holding=false;
-          this.onSelect({start:slot,timeZone:this.timeZone,holdToken:this.holdToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
+          this.onSelect({start:slot,timeZone:this.timeZone,holdToken:this.holdToken,ownerToken:this.ownerToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
           clearTimeout(this.holdTimer);
           this.holdTimer=setTimeout(()=>{this.releaseSelection();this.load(true);},Math.max(1,this.holdExpiresAt-Date.now()));
           this.render();
@@ -175,7 +184,6 @@
           times.append(button);
         });
       }
-      if(this.holding||this.holdToken){const status=document.createElement('p');status.className='slot-hold-status';status.setAttribute('role','status');status.textContent=this.holding?'Reserving this time…':'This time is reserved for you for 15 minutes.';this.host.append(status);}
     }
     reset() {
       this.releaseSelection();

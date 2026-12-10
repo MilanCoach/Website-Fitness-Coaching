@@ -21,6 +21,7 @@
   <script src="assets/newsletter.js" defer></script>
   <script src="assets/calendar.js" defer></script>
   <script src="assets/calendar-export.js" defer></script>
+  <script src="assets/booking-summary.js" defer></script>
   <script src="assets/application.js" defer></script>
  <script src="/assets/theme.js"></script>
  <link rel="stylesheet" href="/assets/theme.css">
@@ -134,7 +135,8 @@
         <dl class="confirmation-details" id="confirmation-details" hidden>
           <div><dt>Date and time</dt><dd id="confirmation-time"></dd></div>
           <div><dt>Time zone</dt><dd id="confirmation-zone"></dd></div>
-          <div><dt>Call</dt><dd>25 minutes via Zoom</dd></div>
+          <div><dt>Contact</dt><dd id="confirmation-method"></dd></div>
+          <div id="confirmation-phone-row" hidden><dt>WhatsApp number</dt><dd id="confirmation-phone"></dd></div>
           <div><dt>Confirmation email</dt><dd id="confirmation-email"></dd></div>
         </dl>
         <p class="confirmation-note" hidden></p>
