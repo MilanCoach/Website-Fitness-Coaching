@@ -1,0 +1,175 @@
+/* Client app only. Public pages and coach editors keep their existing styling. */
+.mg-client{--app-safe-bottom:env(safe-area-inset-bottom,0px);--app-bottom-space:calc(92px + max(12px,var(--app-safe-bottom)));margin:0;padding:0}
+.mg-client #portal{width:100%;max-width:none;min-height:100dvh;margin:0;padding:0}
+.mg-client .planner,.mg-client .planner *{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+.mg-client .planner{--pl-bg:var(--page,#f7f8fa);--pl-surface:var(--surface,#fff);--pl-field:var(--field,#fff);--pl-text:var(--text,#20242c);--pl-muted:var(--muted,#626e7f);--pl-line:var(--divider,#d9dfe7);--pl-accent:var(--text,#20242c);font-size:15px;line-height:1.45}
+.mg-client .client-portal{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(var(--app-bottom-space) + 24px) max(16px,env(safe-area-inset-left,0px));font-size:15px}
+.mg-client .portal-header{justify-content:center;flex-wrap:nowrap;min-height:36px;margin:0 0 15px;gap:0}
+.mg-client .portal-header .monogram{width:44px;height:31px;left:0}
+.mg-client .portal-home-header{justify-content:flex-end;min-height:44px;margin-bottom:4px}
+.mg-client .portal-header-actions{margin:0}
+.mg-client .portal-settings-button{display:grid;place-items:center;min-height:44px;min-width:44px;padding:10px;border:0;background:transparent;color:var(--pl-text);cursor:pointer}
+.mg-client .portal-settings-button svg{width:23px;height:23px}
+.mg-client .portal-content h1{font-size:27px;font-weight:700;letter-spacing:-.7px;line-height:1.2;margin:0 0 20px}
+.mg-client .portal-content h2{font-size:18px;line-height:1.3}
+.mg-client .portal-nav{z-index:500;bottom:0;gap:0;padding:7px max(6px,env(safe-area-inset-right,0px)) calc(max(12px,var(--app-safe-bottom)) + 12px) max(6px,env(safe-area-inset-left,0px));background:var(--pl-bg,var(--page));border-top:1px solid var(--pl-line,var(--divider));box-shadow:none}
+.mg-client .portal-nav button,.mg-client .portal-nav a{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;min-height:54px;max-width:160px;padding:5px 2px;border:0!important;border-radius:0;color:var(--muted);background:transparent!important;box-shadow:none!important;font-size:10px!important;line-height:1.2!important;letter-spacing:0;white-space:nowrap;overflow-wrap:normal}
+.mg-client .portal-nav button[aria-current=page]{color:var(--text);font-weight:700}
+.mg-client .portal-nav svg{display:block;width:23px;height:23px;flex:none}
+.mg-client .portal-nav button[aria-current=page] svg{stroke-width:2.2}
+.mg-client .portal-nav .portal-whatsapp-tab svg{width:29px;height:29px}
+.mg-client .portal-ping{position:absolute;width:6px;height:6px;top:3px;left:calc(50% + 10px);box-shadow:0 0 0 2px var(--page)}
+.mg-client .portal-nav button>span{display:block;position:static}
+.mg-client .portal-content{min-height:40dvh;touch-action:pan-y pinch-zoom}
+.mg-client .planner .portal-card{padding:18px 0;border:0;border-bottom:1px solid var(--pl-line);border-radius:0;margin:0 0 5px;background:transparent}
+.mg-client .planner .portal-card h2{font-size:19px;margin:0 0 6px}
+.mg-client .planner .portal-card p{font-size:14px;line-height:1.5;margin:0}
+.mg-client .planner .portal-card:hover{background:transparent}
+.mg-client .portal-back{padding-left:0!important;font-size:14px!important;margin:0 0 12px!important}
+.mg-client .portal-appearance{margin:0 0 18px}
+.mg-client .portal-content[data-view=settings]{display:flex;flex-direction:column}
+.mg-client .portal-content[data-view=settings]>h1{order:-2}
+.mg-client .portal-content[data-view=settings]>.portal-back{order:-3;align-self:flex-start}
+.mg-client .portal-content[data-view=settings]>.portal-appearance{order:-1}
+.mg-client .planner .button{min-height:44px;font-size:14px}
+.mg-client .planner .portal-content>.button,.mg-client .planner .portal-content>.planner-actions>.button{font-size:14px;min-height:44px;border:0;background:transparent;padding:10px 0}
+.mg-client .portal-login{min-height:calc(100dvh - 40px);margin:0 auto;padding:24px 20px;font-size:15px}
+.mg-client .portal-login .portal-header{margin-bottom:20px}
+.mg-client .portal-login h1{font-size:28px}
+.mg-client .portal-login input{font-size:16px}
+.mg-client .portal-login .portal-login-footer a.button{font-size:13px}
+.mg-client .pwa-status{bottom:calc(var(--app-bottom-space) + 4px);background:var(--surface);color:var(--muted)}
+.mg-client .planner-toast{bottom:calc(var(--app-bottom-space) + 8px)}
+.portal-transition{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:#000;color:#fff;opacity:0;pointer-events:none;will-change:opacity}
+.portal-transition[hidden]{display:none}
+.portal-transition .monogram{width:106px;height:74px;left:0}
+.mg-client:has(.portal-transition:not([hidden])) .portal-content,.mg-client:has(.portal-transition:not([hidden])) .portal-header{pointer-events:none}
+
+/* Classic diary: open meals, shaded meal headings, compact food rows. */
+.mg-client .nutrition-surface h1{margin-bottom:12px}
+.mg-client .nutrition-selector{margin:0 0 10px;border:0;border-bottom:1px solid var(--pl-line);border-radius:0;background:transparent}
+.mg-client .nutrition-selector>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;min-height:44px;list-style:none;font-size:15px;font-weight:600}
+.mg-client .nutrition-selector>summary::-webkit-details-marker{display:none}
+.mg-client .nutrition-selector>summary:after{content:'⌄';font-size:19px;font-weight:400}
+.mg-client .nutrition-options{border-color:var(--pl-line);padding:4px 0 8px}
+.mg-client .nutrition-option-select{font-size:14px!important;padding-left:8px!important}
+.mg-client .nutrition-option-select[aria-pressed=true]{background:var(--quiet)!important}
+.mg-client .nutrition-date{display:flex;justify-content:space-between;gap:10px;margin:0 0 12px;border-bottom:1px solid var(--pl-line);padding:0 0 6px}
+.mg-client .nutrition-date-arrow{font-size:28px!important;min-width:44px;padding:0!important}
+.mg-client .nutrition-date-picker{position:relative;display:grid;place-items:center;min-height:44px;flex:1;cursor:pointer}
+.mg-client .nutrition-date-picker>span:not(.nutrition-date-title){display:none}
+.mg-client .nutrition-date-picker input{position:absolute;inset:0;width:100%;max-width:none;opacity:0;cursor:pointer}
+.mg-client .nutrition-date-title{font-size:15px;font-weight:600}
+.mg-client .nutrition-date-picker:focus-within{outline:2px solid currentColor;outline-offset:2px}
+.mg-client .nutrition-calorie-budget{display:flex;align-items:center;justify-content:space-around;gap:10px;padding:6px 0 13px}
+.mg-client .nutrition-calorie-budget>div{display:grid;gap:3px;text-align:center}
+.mg-client .nutrition-calorie-budget strong{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.mg-client .nutrition-calorie-budget small{font-size:11px;color:var(--pl-muted)}
+.mg-client .nutrition-calorie-budget>span{color:var(--pl-muted);font-size:18px;align-self:flex-start;margin-top:3px}
+.mg-client .nutrition-overview .planner-rings{gap:10px;margin:8px 0}
+.mg-client .nutrition-overview .planner-ring svg{max-width:76px}
+.mg-client .nutrition-overview .ring-inner{top:calc(50% - 13px)}
+.mg-client .nutrition-overview .ring-inner strong{font-size:16px;font-weight:600}
+.mg-client .nutrition-overview .ring-inner small{font-size:8px;line-height:1.5}
+.mg-client .nutrition-overview .ring-label{font-size:10px;margin:5px 0}
+.mg-client .nutrition-overview .planner-nutrient-details{margin:0 0 10px}
+.mg-client .nutrition-overview .micronutrients-button{min-height:36px!important;border:0!important;border-block:1px solid var(--pl-line)!important;border-radius:0;padding:6px 0;font-size:12px}
+.mg-client .nutrition-meals{margin-inline:-16px}
+.mg-client .diary-meal{border:0;background:transparent}
+.mg-client .diary-meal>summary{padding:0 8px 0 16px;min-height:48px;gap:4px;background:var(--quiet);border-block:1px solid var(--pl-line);cursor:default}
+.mg-client .diary-meal>summary:before{display:none}
+.mg-client .diary-meal .meal-name{font-size:16px!important;font-weight:650!important;line-height:1.25;min-height:46px;padding:7px 0!important}
+.mg-client .diary-meal .meal-summary{flex:none;max-width:40%;margin-left:auto;justify-content:flex-end}
+.mg-client .diary-meal .meal-summary .nutrient-value{font-size:13px;font-weight:600}
+.mg-client .diary-meal .meal-menu{min-width:40px!important;margin-left:2px;font-size:23px!important}
+.mg-client .diary-meal .planner-meal-body{padding:0 16px 3px}
+.mg-client .diary-meal .ingredient-compact{gap:12px;min-height:58px;padding:5px 0;border-color:var(--pl-line)}
+.mg-client .diary-meal .ingredient-open{display:flex;align-items:center;min-height:48px}
+.mg-client .diary-meal .ingredient-compact-name{gap:2px}
+.mg-client .diary-meal .ingredient-compact-name strong{font-size:14px;font-weight:400;line-height:1.3}
+.mg-client .diary-meal .ingredient-compact-name small{font-size:11px;color:var(--pl-muted);line-height:1.3}
+.mg-client .diary-meal .ingredient-compact-energy{font-size:14px;font-variant-numeric:tabular-nums}
+.mg-client .nutrition-meal-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.mg-client .diary-meal .nutrition-meal-actions .button{margin:0;padding:7px 0;border:0!important;border-radius:0;min-height:44px}
+.mg-client .diary-meal .nutrition-meal-actions .add-food{width:auto;font-size:13px;font-weight:600}
+.mg-client .diary-meal .nutrition-meal-actions .cooking-instructions{font-size:11px!important;color:var(--pl-muted)}
+.mg-client .nutrition-surface .add-meal{margin:8px 0!important;text-align:left;font-size:13px!important;font-weight:600}
+.mg-client .nutrition-surface .planner-note{margin-top:10px;margin-bottom:12px;font-size:12px}
+.mg-client .nutrition-surface .planner-authored-note{font-size:12px;color:var(--pl-muted);margin:8px 0}
+.mg-client .nutrition-surface .planner-source-context,.mg-client .nutrition-surface .requested-status{font-size:11px;margin:5px 0 10px}
+.mg-client .nutrition-surface>.coach-draft-actions,.mg-client .nutrition-surface>.diary-actions{border-top:1px solid var(--pl-line);padding-top:8px;gap:4px 18px;margin:8px 0}
+.mg-client .nutrition-surface>.planner-actions>.button{font-size:12px;line-height:1.4;padding:8px 0}
+
+/* Strong's hierarchy: a template library, then a workout name and set table. */
+.mg-client .training-top{margin:0 0 14px;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.mg-client .training-top h1{margin:0}
+.mg-client .training-top-actions{order:-1;gap:0;flex-wrap:nowrap;justify-content:flex-end}
+.mg-client .training-top-actions .training-action{font-size:10px;min-height:36px;padding:5px 7px;white-space:nowrap}
+.mg-client .training-surface[data-screen=session]>.training-top{margin-bottom:0}
+.mg-client .training-surface[data-screen=session] .training-top-actions{justify-content:flex-start}
+.mg-client .training-surface .training-quick-start{display:flex;width:100%;min-height:46px;justify-content:center;font-size:15px;border-radius:8px}
+.mg-client .training-template-area{margin:24px 0}
+.mg-client .training-area-heading{gap:4px;margin-bottom:3px}
+.mg-client .training-area-heading h2{font-size:16px;margin:0;letter-spacing:-.2px}
+.mg-client .training-library-actions{display:flex;align-items:center;flex:none}
+.mg-client .training-library-actions .training-action{font-size:11px;padding-inline:5px}
+.mg-client .training-library-actions .training-icon{font-size:22px;min-width:30px}
+.mg-client .training-version{font-size:11px;line-height:1.4}
+.mg-client .training-template-area>.training-version{margin:0 0 4px}
+.mg-client .training-template-area>.training-action{font-size:11px;min-height:32px;padding:0;margin:0 0 8px}
+.mg-client .training-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:5px}
+.mg-client .training-template-grid .training-template-card{position:relative;border:1px solid var(--pl-line);border-radius:9px;padding:10px 12px 12px;background:var(--pl-surface);min-height:132px}
+.mg-client .training-template-card .training-row{flex-wrap:nowrap;align-items:flex-start;gap:0}
+.mg-client .training-template-card .training-template-name{position:static;display:block;padding:0 24px 5px 0;min-height:38px;line-height:1.3;font-size:16px;font-weight:650;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.mg-client .training-template-grid .training-template-name:after{content:'';position:absolute;inset:0;border-radius:9px}
+.mg-client .training-template-card .training-row>.training-icon{position:absolute;right:5px;top:6px;z-index:1;min-width:32px;min-height:36px;font-size:22px;line-height:1;padding:0}
+.mg-client .training-template-preview{display:grid;gap:4px;list-style:none;padding:0;margin:1px 0 0!important;color:var(--pl-muted);font-size:11px;line-height:1.4}
+.mg-client .training-template-preview li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-client .training-template-set-count{margin-right:5px;font-variant-numeric:tabular-nums}
+.mg-client .training-draft{font-size:10px;line-height:1.5;margin:6px 0 0;display:block}
+.mg-client .training-template-area>.muted{font-size:13px;margin:10px 0}
+.mg-client .training-session-header{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:0 0 16px;border:0;background:transparent;z-index:auto}
+.mg-client .training-session-controls{grid-column:1/-1;display:flex;justify-content:flex-end;flex-wrap:nowrap;gap:10px;margin:0 0 12px}
+.mg-client .training-session-controls .training-primary{order:1;min-height:40px;padding:6px 18px;border-radius:7px;font-size:14px}
+.mg-client .training-session-controls .training-action:not(.training-primary){font-size:11px;min-height:40px;color:var(--pl-muted)}
+.mg-client .training-session-header h1{grid-column:1/-1;font-size:25px;margin:0}
+.mg-client .training-session-header .training-workout-name{display:block;justify-content:flex-start;padding:0;min-height:34px;font-size:25px;font-weight:700;line-height:1.25;letter-spacing:-.5px}
+.mg-client .training-session-header .training-elapsed{grid-column:1/-1;font-size:15px;font-weight:500;letter-spacing:.3px}
+.mg-client .training-editor{margin:0}
+.mg-client .training-exercise{padding:18px 0 12px;border:0}
+.mg-client .training-exercise-heading{gap:0;margin:0 0 5px;position:relative}
+.mg-client .training-exercise-heading .training-exercise-name{font-size:16px;min-height:40px;padding:6px 0;font-weight:650;line-height:1.3}
+.mg-client .training-exercise-heading .training-drag-handle{min-width:18px!important;max-width:18px;opacity:.5;margin-left:-3px;font-size:12px!important}
+.mg-client .training-exercise-heading>.training-icon:not(.training-drag-handle){font-size:23px;min-height:40px;padding:0;min-width:32px}
+.mg-client .training-notes{margin:0 0 8px}
+.mg-client .training-notes>summary{font-size:11px;min-height:26px}
+.mg-client .training-notes[open]{background:var(--quiet);border-radius:4px;padding:4px 8px}
+.mg-client .training-notes p{font-size:12px;line-height:1.4!important;margin-bottom:3px!important}
+.mg-client .training-set-table{margin:4px 0 6px;font-size:15px;table-layout:fixed;width:100%}
+.mg-client .training-set-table th{font-size:11px;font-weight:600;padding:7px 3px;color:var(--pl-muted)}
+.mg-client .training-set-table th:first-child{width:36px}
+.mg-client .training-set-table .training-previous-heading{width:29%}
+.mg-client .training-set-table th:last-child:has(.visually-hidden){width:44px;font-size:17px}
+.mg-client .training-set-table td{height:45px;padding:3px 4px;text-align:center}
+.mg-client .training-set-table input[data-value]{display:block;border:0;border-radius:6px;background:var(--quiet);padding:4px 2px;min-height:30px;height:30px;font-size:16px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.mg-client .training-set-table input[data-value]::placeholder{color:var(--pl-muted)}
+.mg-client .training-set-table .training-previous{font-size:12px;color:var(--pl-muted);font-weight:500;overflow-wrap:normal}
+.mg-client .training-set-table .training-icon{min-height:30px;min-width:27px;font-size:13px;font-weight:650;padding:0}
+.mg-client .training-set-table .training-set-complete{background:var(--quiet)}
+.mg-client .training-set-complete input[data-value]{background:transparent;font-weight:650}
+.mg-client .training-check-target{position:relative;min-height:44px}
+.mg-client .training-check-target input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;min-height:44px;opacity:0;margin:0}
+.mg-client .training-check-target:after{content:'✓';pointer-events:none;display:grid;place-items:center;width:30px;height:28px;border-radius:6px;background:var(--quiet);color:var(--pl-muted);font-size:21px;font-weight:500;line-height:1}
+.mg-client .training-check-target:has(input:checked):after{background:var(--pl-text);color:var(--pl-bg)}
+.mg-client .training-check-target:has(input:focus-visible){outline:2px solid currentColor;outline-offset:1px;border-radius:6px}
+.mg-client .training-editor .training-add-set{display:flex;justify-content:center;min-height:44px;width:100%;margin:5px 0 0;font-size:13px;border-radius:5px;border:0;border-block:1px solid var(--pl-line);padding:7px 0}
+.mg-client .training-editor .training-add-exercise{display:flex;justify-content:center;min-height:46px;width:100%;margin:14px 0;font-size:14px;font-weight:600;border:1px solid var(--pl-line);border-radius:7px;padding:8px}
+.mg-client .training-exercise-body>.training-action:not(.training-add-set){font-size:11px;min-height:32px;padding-left:0;color:var(--pl-muted)}
+.mg-client .training-timer{background:var(--quiet);border:0;border-radius:6px;padding:5px 8px;font-size:12px;margin:0 0 10px}
+.mg-client .training-timer .training-action{font-size:11px;min-height:34px}
+.mg-client .training-timer:empty{display:none}
+.mg-client .planner-dialog{font-size:14px;border-color:var(--divider);background:var(--surface);color:var(--text)}
+.mg-client .planner-dialog .planner-dialog-head h2{font-size:20px}
+.mg-client .planner-dialog .planner-field input,.mg-client .planner-dialog .planner-field textarea,.mg-client .planner-dialog select{font-size:16px}
+@media(min-width:650px){.mg-client .nutrition-meals{margin-inline:0}.mg-client .training-template-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:360px){.mg-client .portal-content h1{font-size:25px}.mg-client .training-top-actions .training-action{font-size:9px;padding-inline:5px}.mg-client .training-template-grid{gap:8px}.mg-client .training-template-grid .training-template-card{padding:9px}.mg-client .training-template-card .training-template-name{font-size:14px}.mg-client .training-library-actions .training-action{font-size:10px}.mg-client .training-set-table .training-previous-heading{width:27%}.mg-client .nutrition-overview .planner-ring svg{max-width:65px}.mg-client .nutrition-overview .ring-inner strong{font-size:14px}}

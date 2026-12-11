@@ -40,24 +40,25 @@ export function compactIngredient(ingredient,options={}){
 
  });render();}));render();return row;
 }
-export function mealCard(meal,{api,language='en',changed=()=>{},coach=false,editable=true,remove,duplicate,move,saveMeal,open=false,preferredUnit=null}={}){
+export function mealCard(meal,{api,language='en',changed=()=>{},coach=false,editable=true,remove,duplicate,move,saveMeal,open=false,preferredUnit=null,compact=false}={}){
  meal.notes||={coach:'',client:''};
- const root=e('details',{class:'planner-meal',open,'data-meal-id':meal.id}),heading=e('summary'),title=editable?button(meal.name,safe(async()=>{const value=await askText('Rename meal','Meal name',meal.name);if(value===null)return;if(!value.trim())throw new Error('Enter a meal name.');meal.name=value.trim();change('client');}),'meal-name quiet'):e('strong',{},meal.name),summary=e('span',{class:'meal-summary'}),body=e('div',{class:'planner-meal-body'}),list=e('div',{class:'ingredient-list'}),notes=e('div',{class:'meal-notes'});
- const refresh=()=>{title.textContent=meal.name;root.querySelector('.meal-menu')?.setAttribute('aria-label','Actions for '+meal.name);const values=nutrition([meal]);summary.replaceChildren(...['kcal','protein','carbs','fat'].map(key=>nutrientValue(values[key],key==='kcal'?'kcal':({protein:'P',carbs:'C',fat:'F'}[key]))));notes.replaceChildren();for(const [author,label]of [['coach','Coach note'],['client','Client note']])if(meal.notes[author])notes.append(p(label+': '+meal.notes[author],'planner-authored-note'));},change=kind=>{refresh();changed(kind);};
+ const root=e('details',{class:'planner-meal'+(compact?' diary-meal':''),open,'data-meal-id':meal.id}),heading=e('summary'),title=editable?button(meal.name,safe(async()=>{const value=await askText('Rename meal','Meal name',meal.name);if(value===null)return;if(!value.trim())throw new Error('Enter a meal name.');meal.name=value.trim();change('client');}),'meal-name quiet'):e('strong',{},meal.name),summary=e('span',{class:'meal-summary'}),body=e('div',{class:'planner-meal-body'}),list=e('div',{class:'ingredient-list'}),notes=e('div',{class:'meal-notes'});
+ const instructions=()=>panel('Cooking instructions',box=>{if(editable)box.append(field('Preparation & instructions',meal.instructions,value=>{meal.instructions=value;change('client');},{multiline:true}));else box.append(p(meal.instructions,'planner-prose'));}),instructionsButton=button('Cooking instructions',instructions,'cooking-instructions quiet');
+ const refresh=()=>{title.textContent=meal.name;instructionsButton.hidden=compact&&!meal.instructions;root.querySelector('.meal-menu')?.setAttribute('aria-label','Actions for '+meal.name);const values=nutrition([meal]);summary.replaceChildren(...(compact?['kcal']:['kcal','protein','carbs','fat']).map(key=>nutrientValue(values[key],key==='kcal'?'kcal':({protein:'P',carbs:'C',fat:'F'}[key]))));notes.replaceChildren();for(const [author,label]of [['coach','Coach note'],['client','Client note']])if(meal.notes[author])notes.append(p(label+': '+meal.notes[author],'planner-authored-note'));},change=kind=>{refresh();changed(kind);};
+ if(compact)heading.addEventListener('click',event=>event.preventDefault());
  if(editable)title.addEventListener('click',event=>event.stopPropagation());
  heading.append(e('span',{class:'meal-title'},title),summary);root.append(heading,body);
  if(editable){const menu=button('⋯',safe(async()=>{await panel('Meal actions',(box,close)=>{
   if(duplicate)box.append(button('Duplicate meal',()=>{duplicate();close(true);},'quiet'));
   if(move)box.append(button('Move earlier',()=>{move(-1);close(true);},'quiet'),button('Move later',()=>{move(1);close(true);},'quiet'));
   box.append(button(coach?'Edit coach note':'Edit your note',safe(async()=>{const own=coach?'coach':'client',note=await askText('Meal note',coach?'Coach note':'Your note',meal.notes[own],{multiline:true});if(note!==null){meal.notes[own]=note;change('notes');close(true);}}),'quiet'));
+  if(compact)box.append(button('Cooking instructions',safe(async()=>{close(true);await instructions();}),'quiet'));
   if(saveMeal)box.append(button('Save meal / recipe',()=>{saveMeal(meal);close(true);},'quiet'));
   if(remove)box.append(button('Remove meal',safe(async()=>{if(await confirm('Remove meal','Remove this meal from this editable copy?')){remove();close(true);}}),'quiet'));
  });}),'meal-menu quiet');menu.setAttribute('aria-label','Actions for '+meal.name);menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',event=>event.stopPropagation());heading.append(menu);}
  const renderIngredients=()=>{list.replaceChildren();for(const ingredient of meal.ingredients)list.append(compactIngredient(ingredient,{api,language,changed:change,coach,editable,preferredUnit,remove:editable?()=>{meal.ingredients=meal.ingredients.filter(row=>row!==ingredient);change('client');renderIngredients();}:null}));};
- body.append(notes,list);if(editable)body.append(button('+ Add food',safe(async()=>{const ingredient=await addIngredient({api,language});if(ingredient){meal.ingredients.push(ingredient);change('client');renderIngredients();}}),'add-food quiet'));
- if(editable||meal.instructions)body.append(button('Cooking instructions',()=>panel('Cooking instructions',box=>{
-  if(editable)box.append(field('Preparation & instructions',meal.instructions,value=>{meal.instructions=value;change('client');},{multiline:true}));else box.append(p(meal.instructions,'planner-prose'));
- }),'cooking-instructions quiet'));
+ body.append(notes,list);const footer=e('div',{class:'nutrition-meal-actions'});if(editable)footer.append(button('+ Add food',safe(async()=>{const ingredient=await addIngredient({api,language});if(ingredient){meal.ingredients.push(ingredient);change('client');renderIngredients();}}),'add-food quiet'));
+ if(editable||meal.instructions)footer.append(instructionsButton);body.append(footer);
  renderIngredients();refresh();return root;
 }
 export function newMeal(){return {id:uid(),name:'New Meal',notes:{coach:'',client:''},instructions:'',ingredients:[],servings:1};}

@@ -39,6 +39,7 @@
     "test:pwa": "node --test tests/pwa-*.test.mjs",
     "test:pwa-browser": "npm run build && node tests/pwa-browser.mjs",
     "test:nutrition-browser": "npm run build && node tests/nutrition-browser.mjs",
+    "test:mobile-browser": "npm run build && node tests/mobile-navigation-browser.mjs",
     "test:training-browser": "npm run build && node tests/training-browser.mjs && node tests/training-admin-browser.mjs"
   },
   "devDependencies": {
