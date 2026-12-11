@@ -18,3 +18,10 @@ wrangler.domains.*.jsonc
 domain-setup-review.json
 DOMAIN-SETUP.txt
 PWA-DOMAIN-HANDOFF.txt
+
+# Private environment setup checkpoints
+.pwa-checkpoints/
+
+.pwa-installer-backups/
+
+!PWA-SETUP.md

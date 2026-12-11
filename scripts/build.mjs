@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
+import {createHash} from 'node:crypto';
+import { cp, mkdir, readdir, rm, readFile, writeFile } from "node:fs/promises";
 
 import { fileURLToPath } from "node:url";
 
@@ -26,3 +27,10 @@ for (const name of await readdir(root)) {
 await cp(path.join(root,"node_modules/@simplewebauthn/browser/esm"),path.join(destination,"assets/vendor/simplewebauthn"),{recursive:true});
 await cp(path.join(root,"node_modules/@simplewebauthn/browser/LICENSE.md"),path.join(destination,"assets/vendor/simplewebauthn-LICENSE.md"));
 console.log("Built public files in dist/.");
+
+const pwaFiles=['/','/client','/manifest.webmanifest','/assets/onboarding/onboarding.css','/assets/theme.css','/assets/theme.js','/assets/brand.css','/assets/mg-monogram.svg','/assets/coaching/ui.js','/assets/coaching/billing-rules.js','/assets/client-files.js','/assets/turnstile.js'];
+async function collect(directory){for(const file of await readdir(path.join(destination,directory),{withFileTypes:true})){const name=directory+'/'+file.name;if(file.isDirectory())await collect(name);else if(!name.endsWith('/sw.js')&&!name.endsWith('/install.js'))pwaFiles.push('/'+name);}}
+await collect('assets/planner');await collect('assets/pwa');await collect('assets/check-in');await collect('assets/onboarding/fonts');pwaFiles.push('/assets/onboarding/drafts.js');
+try{await collect('assets/fonts');}catch(error){if(error.code!=='ENOENT')throw error;}
+const hash=createHash('sha256');for(const name of pwaFiles.filter(name=>name.startsWith('/assets/')))hash.update(await readFile(path.join(destination,name)));hash.update(await readFile(path.join(destination,'client.html')));
+const worker=await readFile(path.join(destination,'assets/pwa/sw.js'),'utf8');await writeFile(path.join(destination,'assets/pwa/sw.js'),worker.replace('__PWA_BUILD__',hash.digest('hex').slice(0,16)).replace('__PWA_ASSETS__',JSON.stringify(pwaFiles)));

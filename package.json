@@ -34,9 +34,13 @@
     "setup:security:both": "node scripts/setup-security-both.mjs",
     "test:launch-browser": "npm run build && node tests/launch-refinements-browser.mjs",
     "test:booking-browser": "npm run build && node tests/booking-workflow-browser.mjs",
-    "setup:booking-emails": "node scripts/setup-booking-emails.mjs"
+    "setup:booking-emails": "node scripts/setup-booking-emails.mjs",
+    "setup:pwa": "node scripts/setup-pwa.mjs",
+    "test:pwa": "node --test tests/pwa-*.test.mjs",
+    "test:pwa-browser": "npm run build && node tests/pwa-browser.mjs"
   },
   "devDependencies": {
+    "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",
     "jsonc-parser": "3.3.1",
     "libphonenumber-js": "1.13.15",

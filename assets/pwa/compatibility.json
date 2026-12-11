@@ -1,0 +1,6 @@
+{
+ "version":1,"reviewed":"2026-12-10",
+ "recommended":[{"platform":"iOS / iPadOS","browser":"Safari","provider":"Apple Passwords","note":"Use a current system version and complete the offline test."},{"platform":"Android","browser":"Chrome","provider":"Google Password Manager","note":"Use current versions and complete the offline test."}],
+ "limitations":[{"name":"Dashlane","status":"verify","note":"Online passkeys do not establish PRF or offline-unlock support. Complete the offline test; use Apple Passwords or Google Password Manager for this app if it fails."},{"name":"NordPass","status":"verify","note":"PRF and offline provider availability can vary by platform and version. Offline mode is enabled only after the test passes."},{"name":"Bitwarden","status":"verify","note":"PRF support varies by platform, provider implementation and version. Do not assume a normal online passkey can unlock this app offline."},{"name":"DuckDuckGo and other unverified browsers","status":"unverified","note":"Installation, passkey PRF and offline provider behaviour are unverified. Use the recommended browser or complete the actual offline test."}],
+ "general":"A browser name cannot reliably identify your passkey provider. A successful offline unlock test on this installation is required, including on recommended combinations."
+}

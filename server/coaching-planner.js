@@ -1,3 +1,4 @@
+import {createInstallations} from './pwa-installations.js';
 import {createPortalDocuments} from './portal-documents.js';
 import {json,fail,clean,hash} from './onboarding-core.js';
 import {createPlannerStore,validate,plannerEvent} from './planner-store.js';
@@ -8,6 +9,7 @@ import {normaliseIngredient,normaliseMeal,normalisePlan,uid} from '../assets/pla
 import {whatsappMessage} from './whatsapp-mode.js';
 export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetch=globalThis.fetch}={}){
  const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
+ const installations=createInstallations({now,mail,store,diary});
  const meta=v=>{const {plan,...rest}=v;return rest;};
  async function templates(env,id,scope){return {templates:((await db(env).prepare('SELECT * FROM planner_templates WHERE scope=?1 AND (client_id=?2 OR (?1=\'coach\' AND client_id IS NULL)) AND kind<>\'personal-plan\' ORDER BY updated_at DESC LIMIT 200').bind(scope,id||null).all()).results||[]).map(row=>({...row,snapshot:JSON.parse(row.snapshot)}))};}
  async function saveTemplate(env,id,input,actor,scope){
@@ -25,6 +27,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(input.clientId)await store.client(env,input.clientId);
   if(action==='bootstrap')return json({profile:await store.profile(env,input.clientId),versions:await store.versions(env,input.clientId),personalPlan:await diary.personalPlan(env,input.clientId),...await reviews(env,input.clientId),...await templates(env,input.clientId,'coach')});
   if(action==='profile')return json(await store.saveProfile(env,input.clientId,input,owner,{admin:true}));
+  if(['devices','device-revoke','device-restore'].includes(action))return json(await installations.admin(env,action,input,owner));
   if(action==='version')return json({version:await store.version(env,input.id,input.clientId)});
   if(action==='publish')return json(await store.publish(env,input,owner,origin),201);
   if(action==='file')return store.file(env,input);
@@ -41,7 +44,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='setup-invitation')return json(await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery:input.recovery===true,identityVerified:input.identityVerified===true}),201);
   if(action==='passkeys'){return json({passkeys:(await db(env).prepare('SELECT id,label,created_at,last_used_at,revoked_at FROM planner_passkeys WHERE client_id=?1').bind(input.clientId).all()).results||[]});}
   if(action==='delivery'){
-   const client=await store.client(env,input.clientId),url=origin+'/client',message='Hello '+client.name+', your updated coaching plan is available in your private dashboard: '+url;
+   const client=await store.client(env,input.clientId),url=(env.CLIENT_PORTAL_ORIGIN||origin)+(env.DOMAIN_MIGRATION_STAGE==='pwa'?'/':'/client'),message='Hello '+client.name+', your updated coaching plan is available in your private dashboard: '+url;
    if(input.channel==='email'){await mail.enqueue(env,'plan-notification-'+input.clientId+'-'+uid(),'planReady',client.email,{actionUrl:url});await plannerEvent(env,{clientId:input.clientId,kind:'plan_notification_email',actor:owner,at:now()}).run();return json({queued:true});}
    return json({...whatsappMessage(client.whatsapp_phone||'',message),message,url,manual:true});
   }
@@ -60,6 +63,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if((action==='register-options'||action==='register-verify')&&input.setupToken){return action==='register-options'?json(await auth.registrationOptions(env,input,origin)):auth.registrationVerify(request,env,input,origin);}
   const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
   if(action==='activity')return json({ok:true});
+  if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
   if(client.status==='left'&&!['bootstrap','version','file','documents','document-file','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
   if(action==='documents')return json(await documents.list(env,id,input));
   if(action==='document-file')return documents.file(env,id,input);
@@ -90,5 +94,5 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='checkin-link'){const row=await db(env).prepare("SELECT id FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).first();if(!row)fail('checkin_not_available',404);const {keyedToken}=await import('./onboarding-downloads.js');const token='c1e7c1e7c1e7c1e7'+uid().replaceAll('-','')+uid().replaceAll('-','').slice(0,16);await db(env).prepare('INSERT INTO planner_checkin_access (token_hash,invite_id,client_id,expires_at) VALUES (?1,?2,?3,?4)').bind(await hash(token),row.id,id,now()+86400000).run();return json({url:origin+'/check-in#token='+token});}
   return null;
  }
- return {admin,client,store,diary,auth,workouts,cleanup:auth.cleanup};
+ return {admin,client,store,diary,auth,workouts,installations,cleanup:auth.cleanup};
 }

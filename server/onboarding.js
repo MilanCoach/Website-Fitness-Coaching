@@ -302,6 +302,14 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/admin/verify-whatsapp')return json(await whatsapp.issue(env,body.clientId,url.origin));
    if(path==='/api/onboarding/admin/manual-setup-code')return json(await planner.auth.manualSetupCode(env,body.id));
    if(path.startsWith('/api/onboarding/admin/plans/')){const response=await planner.admin(env,path.split('/').at(-1),body,owner,url.origin);if(response)return response;fail('not_found',404);}
+   if(path==='/api/onboarding/client/form'){
+    const identity=await planner.auth.identity(request,env),action=body.formAction,input=body.formBody;
+    if(!['view','started','begin-submission','submit','recover'].includes(action)||!input||typeof input.token!=='string')fail('invalid_request',400);
+    if(body.installationId)await planner.installations.proof(env,identity,body,url.origin);
+    const digest=await hash(input.token),invitation=await env.ONBOARDING_DB.prepare('SELECT client_id FROM onboarding_invites WHERE token_hash=?1 UNION ALL SELECT client_id FROM planner_checkin_access WHERE token_hash=?1 LIMIT 1').bind(digest).first();
+    if(!invitation||invitation.client_id!==identity.client_id)fail('checkin_not_available',404);
+    return route(new Request(url.origin+'/api/onboarding/'+action,{method:'POST',headers:{Origin:url.origin,'Content-Type':'application/json'},body:JSON.stringify(input)}),env,context);
+   }
    if(path.startsWith('/api/onboarding/client/')){const response=await planner.client(request,env,path.split('/').at(-1),body,url.origin);if(response)return response;fail('not_found',404);}
    if(path==='/api/onboarding/sync/plan-complete')return await planner.store.sync(env,'plan-complete',body);
    if(path.startsWith('/api/onboarding/admin/bank-payments/')){const response=await bankPayments.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}

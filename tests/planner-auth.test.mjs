@@ -26,9 +26,9 @@ test('a leaked setup link cannot register a passkey without the separate code an
  await assert.rejects(f.auth.registrationOptions(f.env,{setupToken:token,setupCode:inv.code},origin),{code:'setup_invitation_unavailable'});
  assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT COUNT(*) AS n FROM planner_passkeys').first()).n,0);
 });
-test('background reads do not extend the ten-minute client session and real activity refreshes it',async()=>{
+test('background reads do not extend the sixty-minute client session and real activity refreshes it',async()=>{
  const f=fixture(),created=await register(f),cookie=created.response.headers.get('Set-Cookie').split(';')[0],request=()=>new Request(origin+'/api/onboarding/client/bootstrap',{headers:{Cookie:cookie}}),stamp=f.now;
  f.setNow(stamp+5*60000);await f.auth.identity(request(),f.env);
- f.setNow(stamp+10*60000);await assert.rejects(f.auth.identity(request(),f.env),{code:'client_sign_in_required'});
- f.setNow(stamp+5*60000);await f.auth.identity(request(),f.env,{touch:true});f.setNow(stamp+14*60000);await f.auth.identity(request(),f.env);f.setNow(stamp+15*60000);await assert.rejects(f.auth.identity(request(),f.env),{code:'client_sign_in_required'});
+ f.setNow(stamp+60*60000);await assert.rejects(f.auth.identity(request(),f.env),{code:'client_sign_in_required'});
+ f.setNow(stamp+5*60000);await f.auth.identity(request(),f.env,{touch:true});f.setNow(stamp+64*60000);await f.auth.identity(request(),f.env);f.setNow(stamp+65*60000);await assert.rejects(f.auth.identity(request(),f.env),{code:'client_sign_in_required'});
 });
