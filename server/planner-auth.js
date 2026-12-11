@@ -15,18 +15,19 @@ export function createPlannerAuth({now=()=>Date.now(),mail,fetch=globalThis.fetc
  const whatsapp=createWhatsAppVerification({now,fetch});
  const relyingParty=(env,origin)=>{const requested=new URL(origin),legacy=env.DOMAIN_MIGRATION_STAGE==='pwa'&&origin===env.DOMAIN_LEGACY_CLIENT_ORIGIN;const configured=legacy?requested:new URL(env.CLIENT_PORTAL_ORIGIN||env.ONBOARDING_ORIGIN||origin);if(configured.origin!==origin)fail('portal_origin_mismatch',403);if(configured.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(configured.hostname))fail('portal_https_required',503);return {rpID:configured.hostname,origin:configured.origin};};
  async function active(env,id){const c=await db(env).prepare("SELECT c.id,c.name,c.email,c.status,c.portal_access_until FROM coaching_clients c JOIN planner_profiles p ON p.client_id=c.id WHERE c.id=?1 AND p.enabled=1 AND (c.status<>'left' OR c.portal_access_until>?2)").bind(id,now()).first();if(!c)fail('client_sign_in_required',401);return c;}
- async function issueEnrolment(env,id,actor,origin,{recovery=false,identityVerified=false,automatic=false}={}){
+ async function issueEnrolment(env,id,actor,origin,{recovery=false,identityVerified=false,automatic=false,manualDelivery=false,manualAudit=null}={}){
   // Invitations follow the configured client origin even when issued from the
   // new public website. WebAuthn verification still checks its exact origin.
   origin=env.CLIENT_PORTAL_ORIGIN||origin;
+  if(manualDelivery&&(!identityVerified||automatic||!manualAudit))fail('verify_client_identity_first');
   if(!identityVerified&&!automatic)fail('verify_client_identity_first');const client=await active(env,id);if(client.status==='left')fail('client_downloads_only',403);relyingParty(env,origin);
   const count=await db(env).prepare('SELECT COUNT(*) AS n FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).first();if(count.n&&!recovery&&!(env.DOMAIN_MIGRATION_STAGE==='pwa'&&!(await db(env).prepare('SELECT id FROM planner_passkeys WHERE client_id=?1 AND rp_id=?2 AND revoked_at IS NULL LIMIT 1').bind(id,new URL(origin).hostname).first())))fail('client_already_has_passkey',409);
   const contact=await whatsapp.target(env,id),token=random(),invitationId=uid(),expiresAt=now()+7*86400000;
   const url=origin+(env.DOMAIN_MIGRATION_STAGE==='pwa'?'/#setup=':'/client#setup=')+token;
   const job={id:'portal-setup-'+invitationId,kind:'portalSetup',to:client.email,variables:{actionUrl:url}};
-  await db(env).batch([db(env).prepare('UPDATE planner_enrolments SET revoked_at=?1 WHERE client_id=?2 AND used_at IS NULL AND revoked_at IS NULL').bind(now(),id),db(env).prepare('INSERT INTO planner_enrolments (id,client_id,token_hash,created_at,expires_at,created_by,recovery,phone,email) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)').bind(invitationId,id,await hash(token),now(),expiresAt,actor,recovery?1:0,contact.phone||null,client.email),...(mail?.statements?mail.statements(env,[job]):[])]);
-  if(mail&&!mail.statements)await mail.enqueue(env,job.id,job.kind,job.to,job.variables);
-  return {id:invitationId,url,expiresAt,recovery,emailQueued:!!mail};
+  await db(env).batch([db(env).prepare('UPDATE planner_enrolments SET revoked_at=?1 WHERE client_id=?2 AND used_at IS NULL AND revoked_at IS NULL').bind(now(),id),db(env).prepare('INSERT INTO planner_enrolments (id,client_id,token_hash,created_at,expires_at,created_by,recovery,phone,email) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)').bind(invitationId,id,await hash(token),now(),expiresAt,actor,recovery?1:0,contact.phone||null,client.email),...(!manualDelivery&&mail?.statements?mail.statements(env,[job]):[]),...(manualDelivery?[manualAudit]:[])]);
+  if(!manualDelivery&&mail&&!mail.statements)await mail.enqueue(env,job.id,job.kind,job.to,job.variables);
+  return {id:invitationId,url,expiresAt,recovery,emailQueued:!manualDelivery&&!!mail,...(manualDelivery?{manualDelivery:true,email:client.email}:{})};
  }
  async function ensureEnrolment(env,id,origin){
   const existing=await db(env).prepare('SELECT id FROM planner_enrolments WHERE client_id=?1 LIMIT 1').bind(id).first();

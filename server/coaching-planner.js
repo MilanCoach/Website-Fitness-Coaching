@@ -41,7 +41,12 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='workout-import')return json(await workouts.imported(env,input.clientId,input,owner));
   if(action==='workout-notes')return json(await workouts.note(env,input.clientId,input,owner));
   if(action==='workouts')return json(await workouts.list(env,input.clientId,input.start,input.end));
-  if(action==='setup-invitation')return json(await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery:input.recovery===true,identityVerified:input.identityVerified===true}),201);
+  if(action==='setup-invitation'){
+   const manualDelivery=input.delivery==='manual',recovery=input.recovery===true;
+   const manualAudit=manualDelivery?plannerEvent(env,{clientId:input.clientId,kind:recovery?'portal_recovery_manual':'portal_setup_manual',actor:owner,at:now()}):null;
+   const invitation=await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery,identityVerified:input.identityVerified===true,manualDelivery,manualAudit});
+   const response=json(invitation,201);response.headers.set('Cache-Control','private, no-store');return response;
+  }
   if(action==='passkeys'){return json({passkeys:(await db(env).prepare('SELECT id,label,created_at,last_used_at,revoked_at FROM planner_passkeys WHERE client_id=?1').bind(input.clientId).all()).results||[]});}
   if(action==='delivery'){
    const client=await store.client(env,input.clientId),url=(env.CLIENT_PORTAL_ORIGIN||origin)+(env.DOMAIN_MIGRATION_STAGE==='pwa'?'/':'/client'),message='Hello '+client.name+', your updated coaching plan is available in your private dashboard: '+url;
