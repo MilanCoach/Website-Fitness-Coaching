@@ -5,7 +5,7 @@ export function weeklyNutrition(summary,{api,clientId}={}){
  const renderPlan=(plan,label)=>{const group=e('details',{},e('summary',{},label));for(const meal of plan.meals){const details=e('details',{},e('summary',{},meal.name));for(const original of meal.ingredients){const ingredient=selectedIngredient(original);details.append(p(foodName(ingredient.food)+' · '+Number(grams(ingredient).toFixed(2))+' g'+(original.selectedSwap?' · selected alternative':'')));}if(meal.instructions)details.append(p(meal.instructions,'planner-prose'));group.append(details);}root.append(group);};
  if(summary.currentPlan?.plan.mode==='meal-plan'){
   root.append(p('Meal plans are references. They do not imply consumption.','muted'));renderPlan(summary.currentPlan.plan,'Coach-issued plan · v'+summary.currentPlan.sequence);
-  if(summary.personalPlan){root.append(p(summary.personalPlan.changes?.clientChanges?'Personal adjustments · awaiting coach review':'Approved alternatives selected','planner-changes'));renderPlan(summary.personalPlan.plan,'Client adjustments to coach plan');}
+  if(summary.personalPlan){root.append(p(summary.personalPlan.changes?.clientChanges?'Client working draft · may include unsubmitted edits':'Approved alternatives selected','planner-changes'));renderPlan(summary.personalPlan.plan,'Client adjustments to coach plan');}
  }
  if(summary.ownPlan)renderPlan(summary.ownPlan.plan,'Client’s own plan · reference');
  root.append(e('h3',{class:'planner-note'},'Food diary · actual entries'));

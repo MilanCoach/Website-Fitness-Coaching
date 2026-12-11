@@ -42,7 +42,7 @@
       const error = new Error(messages.network_error); error.code="network_error"; throw error;
     }
     if (!response.ok || result.ok !== true) {
-      const error = new Error(messages[result.code] || messages.service_unavailable); error.code=result.code; throw error;
+      const helper = await import("./planner/errors.js").catch(()=>null); const error = helper ? helper.makeApiError(result,{action:path,messages,status:response.status}) : new Error(messages[result.code] || messages.service_unavailable); error.code=result.code; throw error;
     }
     return result;
   }

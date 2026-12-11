@@ -1,3 +1,4 @@
+import {protectNotes} from '../assets/planner/content.js';
 import {hashBytes,json,fail,clean} from './onboarding-core.js';
 import {archiveDigest} from './onboarding-replacements.js';
 import {normalisePlan,clone,uid} from '../assets/planner/model.js';
@@ -13,11 +14,15 @@ export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
  const version=async(env,id,clientId)=>{const row=await db(env).prepare('SELECT * FROM planner_versions WHERE id=?1 AND client_id=?2').bind(id,clientId).first();if(!row)fail('plan_not_found',404);return versionRow(row);};
  const latest=async(env,id,kind)=>versionRow(await db(env).prepare('SELECT * FROM planner_versions WHERE client_id=?1 AND kind=?2 ORDER BY sequence DESC LIMIT 1').bind(id,kind).first());
  async function profile(env,id){const c=await client(env,id),row=await db(env).prepare('SELECT * FROM planner_profiles WHERE client_id=?1').bind(id).first();return {clientId:id,name:c.name,email:c.email,enabled:!!row?.enabled,preferences:row?JSON.parse(row.preferences):{language:c.language||'en',massUnit:'g',weightUnit:'kg',theme:'system'},guides:row?JSON.parse(row.guides):{},revision:row?.revision||0};}
- async function saveProfile(env,id,input,actor,{admin=false}={}){
+ async function prepareProfile(env,id,input,{admin=false}={}){
   const previous=await profile(env,id);if(input.revision!==previous.revision)fail('planner_conflict',409);
-  const p=input.preferences||previous.preferences,preferences={language:['en','de','fr','sr'].includes(p.language)?p.language:'en',foodLanguage:['en','fr'].includes(p.foodLanguage)?p.foodLanguage:'en',massUnit:['g','oz','lb'].includes(p.massUnit)?p.massUnit:'g',weightUnit:['kg','lb'].includes(p.weightUnit)?p.weightUnit:'kg',theme:['light','dark','system'].includes(p.theme)?p.theme:'system'};
+  const p=input.preferences||previous.preferences,preferences={language:['en','de','fr','sr'].includes(p.language)?p.language:'en',foodLanguage:['en','fr'].includes(p.foodLanguage)?p.foodLanguage:'en',massUnit:['g','oz','lb'].includes(p.massUnit)?p.massUnit:'g',weightUnit:['kg','lb'].includes(p.weightUnit)?p.weightUnit:'kg',theme:['light','dark','system'].includes(p.theme)?p.theme:'system',nutritionDefault:typeof p.nutritionDefault==='string'&&/^(auto|coach|diary|personal:[a-zA-Z0-9_:-]{1,160})$/.test(p.nutritionDefault)?p.nutritionDefault:'auto'};
   const guides=admin?Object.fromEntries(['overview','sleep','hydration','activity','supplements','trainingSetup'].map(key=>[key,clean(input.guides?.[key]||'',20000)])):previous.guides;
   const enabled=admin?input.enabled===true:previous.enabled;
+  return {previous,preferences,guides,enabled};
+ }
+ async function saveProfile(env,id,input,actor,{admin=false}={}){
+  const {previous,preferences,guides,enabled}=await prepareProfile(env,id,input,{admin});
   const row=await db(env).prepare('INSERT INTO planner_profiles (client_id,enabled,preferences,guides,revision,updated_at,updated_by) VALUES (?1,?2,?3,?4,1,?5,?6) ON CONFLICT(client_id) DO UPDATE SET enabled=excluded.enabled,preferences=excluded.preferences,guides=excluded.guides,revision=planner_profiles.revision+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by WHERE planner_profiles.revision=?7 RETURNING revision').bind(id,enabled?1:0,JSON.stringify(preferences),JSON.stringify(guides),now(),actor,input.revision).first();if(!row)fail('planner_conflict',409);
   if(!enabled)await db(env).prepare('UPDATE planner_sessions SET revoked_at=?1 WHERE client_id=?2 AND revoked_at IS NULL').bind(now(),id).run();
   return profile(env,id);
@@ -28,13 +33,14 @@ export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
   const previous=await db(env).prepare('SELECT * FROM planner_versions WHERE request_id=?1').bind(input.requestId).first();if(previous){if(previous.client_id!==c.id||previous.plan!==JSON.stringify(plan))fail('publication_request_reused',409);return {version:versionRow(previous),alreadyPublished:true};}
   const current=await latest(env,c.id,plan.kind);if((input.baseVersionId||null)!==(current?.id||null))fail('plan_changed_reload',409);
   let review;if(input.reviewId){review=await db(env).prepare("SELECT * FROM planner_reviews WHERE id=?1 AND client_id=?2 AND status='pending'").bind(input.reviewId,c.id).first();if(!review||plan.kind!=='nutrition')fail('review_not_pending',409);if(review.base_version_id!==current?.id&&!input.confirmRebase)fail('review_base_changed',409);}
+  if(plan.kind==='nutrition')protectNotes(plan,[review?JSON.parse(review.snapshot):null,current?.plan],'coach');
   const v={id:uid(),clientId:c.id,kind:plan.kind,sequence:(current?.sequence||0)+1,title:plan.title,author:actor,publishedAt:now(),baseVersionId:current?.id||null,reviewId:review?.id||null,plan},prefix='plans/'+c.id+'/'+v.id+'/',manifestKey=prefix+'manifest.json';
   const record=new TextEncoder().encode(JSON.stringify(v,null,2)),excel=makePlanExcel(v,c.name),document=await pdf(env,v,c.name,origin);
   const files=[];for(const [id,name,mime,bytes]of [['document',plan.kind+'-v'+v.sequence+'.pdf','application/pdf',document],['spreadsheet',plan.kind+'-v'+v.sequence+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',excel],['record',plan.kind+'-v'+v.sequence+'.json','application/json',record]]){const key=prefix+name;await env.ONBOARDING_FILES.put(key,bytes,{httpMetadata:{contentType:mime}});files.push({id,name,mime,key,size:bytes.length,sha256:await hashBytes(bytes),generatedBy:'coaching-planner-v1',syncEligible:true});}
   const manifest={id:v.id,clientId:c.id,clientName:c.name,kind:plan.kind+'-plan',createdAt:v.publishedAt,sequence:v.sequence,files};manifest.archiveDigest=await archiveDigest(manifest);await env.ONBOARDING_FILES.put(manifestKey,JSON.stringify(manifest),{httpMetadata:{contentType:'application/json'}});
   const insert=db(env).prepare('INSERT INTO planner_versions (id,client_id,kind,sequence,title,plan,author,published_at,request_id,base_version_id,review_id,manifest_key) SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12 WHERE COALESCE((SELECT id FROM planner_versions WHERE client_id=?2 AND kind=?3 ORDER BY sequence DESC LIMIT 1),\'\')=?13 AND (?11 IS NULL OR EXISTS(SELECT 1 FROM planner_reviews WHERE id=?11 AND status=\'pending\')) RETURNING id').bind(v.id,c.id,plan.kind,v.sequence,plan.title,JSON.stringify(plan),actor,v.publishedAt,input.requestId,v.baseVersionId,v.reviewId,manifestKey,current?.id||'');
   const statements=[insert];if(review)statements.push(db(env).prepare("UPDATE planner_reviews SET status='approved',resolved_at=?1,resolved_by=?2,issued_version_id=?3 WHERE id=?4 AND status='pending' AND EXISTS(SELECT 1 FROM planner_versions WHERE id=?3)").bind(now(),actor,v.id,review.id));
-  if(review)statements.push(db(env).prepare("DELETE FROM planner_templates WHERE client_id=?1 AND scope='client' AND kind='personal-plan' AND id<>'own:'||client_id AND json_extract(snapshot,'$.plan')=?2 AND EXISTS(SELECT 1 FROM planner_versions WHERE id=?3)").bind(c.id,review.snapshot,v.id));
+
   statements.push(db(env).prepare("INSERT INTO planner_events (id,client_id,subject_id,kind,actor,created_at,detail) SELECT ?1,?2,?3,'plan_published',?4,?5,?6 WHERE EXISTS(SELECT 1 FROM planner_versions WHERE id=?3)").bind(uid(),c.id,v.id,actor,now(),JSON.stringify({kind:plan.kind,sequence:v.sequence,reviewId:review?.id||null})));
   let result;try{result=await db(env).batch(statements);}catch(error){const committed=await db(env).prepare('SELECT * FROM planner_versions WHERE request_id=?1').bind(input.requestId).first();if(committed&&committed.plan===JSON.stringify(plan))return {version:versionRow(committed),alreadyPublished:true};if(/UNIQUE/.test(error.message))fail('plan_changed_reload',409);throw error;}
   if(!result[0].results?.length)fail('plan_changed_reload',409);return {version:v,archiveQueued:true};
@@ -48,5 +54,5 @@ export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
   if(action==='plan-manifest')return json(m);
   if(action==='plan-complete'){if(input.digest!==m.archiveDigest||input.files!==m.files.length||input.bytes!==m.files.reduce((sum,f)=>sum+f.size,0))fail('sync_confirmation_invalid',409);await db(env).prepare('INSERT INTO planner_sync_receipts (version_id,digest,files,bytes,completed_at) VALUES (?1,?2,?3,?4,?5) ON CONFLICT(version_id) DO UPDATE SET digest=excluded.digest,files=excluded.files,bytes=excluded.bytes,completed_at=excluded.completed_at').bind(body.id,input.digest,input.files,input.bytes,now()).run();return json({ok:true});}return null;
  }
- return {client,versions,version,latest,profile,saveProfile,publish,manifest,file,sync};
+ return {client,versions,version,latest,profile,prepareProfile,saveProfile,publish,manifest,file,sync};
 }

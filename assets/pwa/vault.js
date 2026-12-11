@@ -42,10 +42,21 @@ export class PrivateVault {
  cacheKey(action,body){return action+':'+JSON.stringify(body);}
  cached(action,body={}){return this.state?.cache[this.cacheKey(action,body)];}
  async remember(action,body,result){if(!this.unlocked||!this.enabled)return;this.state.cache[this.cacheKey(action,body)]=structuredClone(result);await this.persist();}
- async queue(action,payload,result,target){if(!this.unlocked||!this.enabled)throw new Error('Enable offline access first');this.state.queue.push({id:random(),action,payload:structuredClone(payload),target,state:'pending'});if(result!==undefined)this.optimistic(action,payload,result);await this.persist();}
+ async queue(action,payload,result,target){
+  if(!this.unlocked||!this.enabled)throw new Error('Enable offline access first');
+  const previous=structuredClone(this.state);this.state.queue.push({id:random(),action,payload:structuredClone(payload),target,state:'pending'});if(result!==undefined)this.optimistic(action,payload,result);
+  try{await this.persist();}catch(cause){this.state=previous;throw Object.assign(new Error('Your device could not save these changes. Keep this screen open, free some device storage, then try saving again.'),{code:'local_persistence_failed',cause});}
+ }
  optimistic(action,payload,result){
+  this.state.editEpoch=(this.state.editEpoch||0)+1;
   const boot=this.cached('bootstrap');
-  if(action==='personal-save'&&boot){boot[payload.source==='own'?'ownPlan':'personalPlan']=structuredClone(result);}
+  if(action==='personal-save'&&boot){
+   if(payload.source==='own'){boot.personalPlans=(boot.personalPlans||boot.ownPlan&&[boot.ownPlan]||[]).filter(row=>row.id!==result.id);boot.personalPlans.push(structuredClone(result));if(result.id===boot.ownPlan?.id)boot.ownPlan=structuredClone(result);}
+   else boot.personalPlan=structuredClone(result);
+  }
+  if(action==='personal-delete'&&boot){boot.personalPlans=(boot.personalPlans||[]).filter(row=>row.id!==payload.id);if(boot.personalPlan?.id===payload.id)boot.personalPlan=null;if(boot.ownPlan?.id===payload.id)boot.ownPlan=null;}
+  if(action==='review'&&boot){boot.reviews=(boot.reviews||[]).filter(row=>row.status!=='pending');boot.reviews.unshift({...structuredClone(result),...structuredClone(payload),status:'pending'});}
+  if(action==='profile'&&boot)boot.profile=structuredClone(result);
   if(action==='day-save')this.state.cache[this.cacheKey('day',{date:payload.day.date})]=structuredClone(result);
   if(action==='save-template'&&boot){const template={...result,kind:'meal',title:payload.snapshot.name,snapshot:payload.snapshot};boot.templates=boot.templates.filter(row=>row.id!==result.id);boot.templates.push(template);this.state.cache[this.cacheKey('templates',{})]={templates:boot.templates};}
  }

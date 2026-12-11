@@ -52,7 +52,8 @@
       if (!response.ok || data && result?.ok !== true) {
         const code = result?.code || "service_unavailable";
         if(code==='sneaky')window.CoachUI?.notify('Sneaky.');
-        const error = new Error(window.CoachValidation.messages[code] || messages[code] || messages.service_unavailable);
+        const helper = await import("./planner/errors.js").catch(()=>null);
+        const error = helper ? helper.makeApiError({...result,code},{action:path,messages:{...messages,...window.CoachValidation.messages},status:response.status}) : new Error(window.CoachValidation.messages[code] || messages[code] || messages.service_unavailable);
         error.code = code;
         error.field = result?.field;
         throw error;

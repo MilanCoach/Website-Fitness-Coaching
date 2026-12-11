@@ -1,6 +1,6 @@
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import {nutrition,nutrientText,NUTRIENTS,foodName,grams,selectedIngredient} from '../assets/planner/model.js';
+import {nutrition,nutrientText,NUTRIENTS,foodName,grams,selectedIngredient,shoppingList} from '../assets/planner/model.js';
 const encoder=new TextEncoder();
 const xml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
@@ -40,13 +40,13 @@ export async function makePlanPDF(env,version,clientName,origin){
   for(const paragraph of String(text??'').split('\n')){let buffer='';for(const word of paragraph.split(/\s+/)){const proposed=buffer?buffer+' '+word:word;if(font.widthOfTextAtSize(proposed,size)<=490){buffer=proposed;continue;}if(buffer){draw(buffer);buffer='';}for(const char of word){if(font.widthOfTextAtSize(buffer+char,size)>490){draw(buffer);buffer='';}buffer+=char;}}draw(buffer);}if(bold)y-=3;
  };
  const macros=meals=>{const totals=nutrition(meals);return ['kcal','protein','carbs','fat'].map(key=>NUTRIENTS[key].label+': '+nutrientText(totals[key])+' '+NUTRIENTS[key].unit).join(' · ');};
- const plan=version.plan;line('MILAN GRUBOR COACHING',{size:11});line(plan.title,{size:21,bold:true});line(clientName+' · Version '+version.sequence+' · '+new Date(version.publishedAt).toISOString().slice(0,10));line('Issued by '+version.author+' · '+version.id,{size:8});y-=12;
+ const plan=version.plan;line('MILAN GRUBOR COACHING',{size:11});line(plan.title,{size:21,bold:true});line(clientName+' · '+(version.sequence?'Coach plan · v'+version.sequence:'Personal meal plan')+' · '+new Date(version.publishedAt).toISOString().slice(0,10));line('Issued by '+version.author+' · '+version.id,{size:8});y-=12;
  if(plan.instructions){line('General instructions',{size:14,bold:true});line(plan.instructions);y-=10;}
  if(plan.kind==='nutrition'){
   const targets=['kcal','protein','carbs','fat','fibre'].filter(k=>plan.targets[k]!=null).map(k=>NUTRIENTS[k].label+': '+plan.targets[k]+' '+NUTRIENTS[k].unit).join(' · ');if(targets){line('Assigned targets',{size:14,bold:true});line(targets);y-=8;}
-  for(const meal of plan.meals){if(y<160)next();line(meal.name,{size:15,bold:true});if(meal.label||meal.timing)line([meal.label,meal.timing].filter(Boolean).join(' · '),{size:9});line(macros([meal]),{size:9});
-   for(const original of meal.ingredients){const ingredient=selectedIngredient(original);line(foodName(ingredient.food,plan.language)+' · '+ingredient.quantity+' '+ingredient.unit+' ('+Number(grams(ingredient).toFixed(2))+' g)'+(ingredient.food.state?' · '+ingredient.food.state:''));line(macros([{ingredients:[ingredient]}]),{size:8});for(const swap of original.swaps||[])line('Permitted alternative: '+foodName(swap.food,plan.language)+' · '+swap.quantity+' '+swap.unit+' ('+Number(grams(swap).toFixed(2))+' g)',{size:8});}
-   if(meal.instructions){y-=4;line(meal.instructions);}y-=14;
+  for(const meal of plan.meals){if(y<160)next();line(meal.name,{size:15,bold:true});if(meal.timing&&!meal.notes?.coach)line('Coach note: Timing: '+meal.timing,{size:9});for(const [author,note]of Object.entries(meal.notes||{}))if(note)line((author==='coach'?'Coach note: ':'Client note: ')+note,{size:9});line(macros([meal]),{size:9});
+   for(const original of meal.ingredients){const ingredient=selectedIngredient(original);line(foodName(ingredient.food,plan.language)+' · '+ingredient.quantity+' '+ingredient.unit+' ('+Number(grams(ingredient).toFixed(2))+' g)'+(ingredient.food.state?' · '+ingredient.food.state:''));line(macros([{ingredients:[ingredient]}]),{size:8});for(const [author,note]of Object.entries(original.notes||{}))if(note)line((author==='coach'?'Coach note: ':'Client note: ')+note,{size:9});for(const swap of original.swaps||[])line('Permitted alternative: '+foodName(swap.food,plan.language)+' · '+swap.quantity+' '+swap.unit+' ('+Number(grams(swap).toFixed(2))+' g)',{size:8});}
+   if(meal.instructions){y-=4;line('Cooking instructions',{size:11,bold:true});line(meal.instructions);}y-=14;
   }
   if(plan.supplements){line('Supplements',{size:14,bold:true});line(plan.supplements);y-=10;}
   line('Daily planned nutrition',{size:14,bold:true});const totals=nutrition(plan.meals);for(const key of ['kcal','protein','carbs','fat','fibre',...plan.displayNutrients])line(NUTRIENTS[key].label+': '+nutrientText(totals[key])+' '+NUTRIENTS[key].unit);
@@ -57,5 +57,6 @@ export async function makePlanPDF(env,version,clientName,origin){
   }
  }
  for(const [key,value]of Object.entries(plan.guides||{}))if(value){y-=10;line(key==='startHere'?'Home instructions':key,{size:13,bold:true});line(value);}
+ if(plan.kind==='nutrition'){next();line('Shopping list',{size:21,bold:true});line('One day · consolidated ingredient quantities',{size:10});y-=12;for(const item of shoppingList([{meals:plan.meals}]))line(foodName(item.food,plan.language)+' · '+Number(item.grams.toFixed(2))+' g'+(item.food.state?' · '+item.food.state:''));}
  const pages=doc.getPages();pages.forEach((p,i)=>p.drawText((i+1)+' / '+pages.length,{x:520,y:28,size:8,font}));doc.setTitle(plan.title);doc.setAuthor(version.author);return doc.save();
 }

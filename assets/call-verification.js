@@ -7,7 +7,7 @@
   async function request(path){
     const response=await fetch(path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),referrerPolicy:'no-referrer',signal:AbortSignal.timeout(60000)});
     const result=await response.json();
-    if(!response.ok){const error=new Error(messages[result.code]||'Your booking could not be confirmed. Please try again.');error.code=result.code;throw error;}
+    if(!response.ok){const helper=await import('./planner/errors.js').catch(()=>null);const error=helper?helper.makeApiError(result,{action:'booking/verify',messages,status:response.status}):new Error(messages[result.code]||'Your booking could not be confirmed. Please try again.');error.code=result.code;throw error;}
     return result;
   }
   function showConfirmed(result){

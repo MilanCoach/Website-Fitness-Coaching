@@ -38,7 +38,7 @@ export function grams(ingredient){
 export function selectedIngredient(ingredient){
  if(!ingredient.selectedSwap)return ingredient;
  const swap=ingredient.swaps?.find(row=>row.id===ingredient.selectedSwap);if(!swap)problem('This alternative is not in the approved list.');
- return {...swap,id:ingredient.id,swaps:ingredient.swaps,selectedSwap:ingredient.selectedSwap};
+ return {...swap,id:ingredient.id,copiedFrom:ingredient.copiedFrom,notes:ingredient.notes,swaps:ingredient.swaps,selectedSwap:ingredient.selectedSwap};
 }
 export function entries(meals){return (meals||[]).flatMap(meal=>(meal.ingredients||[]).map(ingredient=>({meal,ingredient:selectedIngredient(ingredient)})));}
 export function nutrition(meals){
@@ -46,7 +46,7 @@ export function nutrition(meals){
  for(const key of Object.keys(NUTRIENTS)){
   let value=0,known=0,unknown=0,bounded=0,upperBound=0;
   for(const {ingredient}of list){const mass=grams(ingredient);if(mass===0)continue;const datum=ingredient.food?.nutrients?.[key];if(typeof datum==='number'&&Number.isFinite(datum)&&datum>=0){value+=datum*mass/100;known++;}else if(datum?.qualifier==='lt'&&Number.isFinite(datum.value)&&datum.value>=0){upperBound+=datum.value*mass/100;bounded++;}else unknown++;}
-  totals[key]={value:known?value:list.length?null:0,known,unknown,bounded,upperBound,partial:unknown>0||bounded>0};
+  totals[key]={value:known?value:unknown||bounded?null:0,known,unknown,bounded,upperBound,partial:unknown>0||bounded>0};
  }
  return totals;
 }
@@ -64,15 +64,17 @@ function validFood(food){
  for(const [key,value]of Object.entries(food.conversions||{})){if(value!==null&&value!==undefined&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<=0||Number(value)>=1e6))problem('Enter a positive food conversion below 1,000,000.');if(['mL','cup','tbsp','tsp','piece','stalk','gPerML'].includes(key)&&Number.isFinite(Number(value))&&Number(value)>0&&Number(value)<1e6)result.conversions[key]=Number(value);}
  return result;
 }
+export const normaliseNotes=value=>({coach:text(value?.coach,8000),client:text(value?.client,8000)});
 export function normaliseIngredient(value,{swaps=true}={}){
- const ingredient={id:text(value.id,100)||uid(),food:validFood(value.food),quantity:quantity(value.quantity),unit:text(value.unit||'g',10)};
+ const ingredient={id:text(value.id,100)||uid(),copiedFrom:text(value.copiedFrom,100),notes:normaliseNotes(value.notes),food:validFood(value.food),quantity:quantity(value.quantity),unit:text(value.unit||'g',10)};
  grams(ingredient);
  if(swaps){if((value.swaps||[]).length>20)problem('Use at most 20 alternatives per ingredient.');ingredient.swaps=(value.swaps||[]).map(row=>normaliseIngredient(row,{swaps:false}));if(value.selectedSwap){if(!ingredient.swaps.some(row=>row.id===value.selectedSwap))problem('Unknown approved alternative.');ingredient.selectedSwap=value.selectedSwap;}}
  return ingredient;
 }
 export function normaliseMeal(value){
- if(!value||!text(value.name,200))problem('Each meal needs a dish name.');if(!Array.isArray(value.ingredients)||value.ingredients.length>100)problem('A meal supports up to 100 ingredients.');
- const meal={id:text(value.id,100)||uid(),name:text(value.name,200),label:text(value.label,100),timing:text(value.timing,200),instructions:text(value.instructions,12000),ingredients:value.ingredients.map(row=>normaliseIngredient(row)),servings:value.servings==null?1:quantity(value.servings)};
+ if(!value||!text(value.name,200))problem('Each meal needs a name.');if(!Array.isArray(value.ingredients)||value.ingredients.length>100)problem('A meal supports up to 100 ingredients.');
+ const meal={id:text(value.id,100)||uid(),name:text(value.name,200),copiedFrom:text(value.copiedFrom,100),notes:normaliseNotes(value.notes),instructions:text(value.instructions,12000),ingredients:value.ingredients.map(row=>normaliseIngredient(row)),servings:value.servings==null?1:quantity(value.servings)};
+ if(value.timing&&!meal.notes.coach)meal.notes.coach='Timing: '+text(value.timing,200);
  if(meal.servings<=0||meal.servings>10000)problem('Recipe servings must be greater than zero.');
  return meal;
 }

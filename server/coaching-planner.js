@@ -1,3 +1,5 @@
+import {phoneRequest} from './phone-access.js';
+import {makePlanPDF} from './planner-exports.js';
 import {createInstallations} from './pwa-installations.js';
 import {createPortalDocuments} from './portal-documents.js';
 import {json,fail,clean,hash} from './onboarding-core.js';
@@ -20,12 +22,30 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  }
  async function foods(env){return {foods:((await db(env).prepare('SELECT food FROM planner_foods ORDER BY name LIMIT 2000').all()).results||[]).map(row=>JSON.parse(row.food))};}
  async function saveFood(env,input,owner){const ingredient=validate(()=>normaliseIngredient({food:{...input.food,source:'Coach custom food',sourceVersion:'v'+((input.revision||0)+1)},quantity:100,unit:'g'})),food=ingredient.food,id=input.id||'custom:'+uid();food.id=id;const row=await db(env).prepare('INSERT INTO planner_foods (id,name,food,revision,created_at,updated_at,author) VALUES (?1,?2,?3,1,?4,?4,?5) ON CONFLICT(id) DO UPDATE SET name=excluded.name,food=excluded.food,revision=planner_foods.revision+1,updated_at=excluded.updated_at WHERE planner_foods.revision=?6 RETURNING revision').bind(id,food.name,JSON.stringify(food),now(),owner,input.revision||0).first();if(!row)fail('planner_conflict',409);return {food,revision:row.revision};}
+ async function diagnostics(env,id=null){return {syncDiagnostics:((await db(env).prepare("SELECT e.id,e.client_id,e.created_at,e.detail,c.name FROM planner_events e JOIN coaching_clients c ON c.id=e.client_id WHERE e.kind='sync_diagnostic' AND (?1 IS NULL OR e.client_id=?1) ORDER BY e.created_at DESC LIMIT 100").bind(id).all()).results||[]).map(row=>({...row,detail:JSON.parse(row.detail)}))};}
+ async function diagnostic(env,id,input){
+  const valid=value=>typeof value==='string'&&/^[a-zA-Z0-9_.:-]{1,120}$/.test(value),correlationId=valid(input.correlationId)?input.correlationId:uid();
+  // Whitelist fields: never store payloads, user content, headers or exception messages.
+  const detail={timestamp:now(),operation:valid(input.operation)?input.operation:'unknown',code:valid(input.code)?input.code:'sync_failed',correlationId};
+  const exists=await db(env).prepare("SELECT id FROM planner_events WHERE client_id=?1 AND kind='sync_diagnostic' AND subject_id=?2").bind(id,correlationId).first();
+  if(!exists)await plannerEvent(env,{clientId:id,subjectId:correlationId,kind:'sync_diagnostic',actor:'client:'+id,at:now(),detail}).run();
+  return {ok:true,correlationId};
+ }
+ async function nutritionPDF(env,id,input,origin){
+  let version;
+  if(input.source==='personal'){const saved=await diary.personalPlan(env,id,{source:'own',planId:input.id});if(!saved)fail('plan_not_found',404);if(input.revision!==undefined&&input.revision!==saved.revision)fail('planner_conflict',409);version={...saved,sequence:null,author:'Client',publishedAt:saved.updatedAt,plan:saved.plan};}
+  else version=await store.version(env,input.id,id);
+  if(version.plan.kind!=='nutrition')fail('nutrition_plan_required');
+  const profile=await store.profile(env,id),bytes=await makePlanPDF(env,version,profile.name,origin),name=version.plan.title.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,100)||'meal-plan';
+  return new Response(bytes,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+name+'.pdf"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+ }
  async function reviews(env,id){return {reviews:((await db(env).prepare('SELECT r.*,c.name FROM planner_reviews r JOIN coaching_clients c ON c.id=r.client_id WHERE (?1 IS NULL OR r.client_id=?1) ORDER BY r.submitted_at DESC LIMIT 200').bind(id||null).all()).results||[]).map(row=>({...row,plan:JSON.parse(row.snapshot),snapshot:undefined}))};}
  async function admin(env,action,input,owner,origin){
+  if(action==='sync-diagnostics')return json(await diagnostics(env,input.clientId||null));
   if(action==='review-queue')return json({reviews:(await db(env).prepare("SELECT r.id,r.client_id,r.submitted_at,c.name FROM planner_reviews r JOIN coaching_clients c ON c.id=r.client_id WHERE r.status='pending' ORDER BY r.submitted_at LIMIT 200").all()).results||[]});
-  if(action==='saved-plans'){const query=clean(input.query||'',150);const versions=(await db(env).prepare('SELECT v.id,v.client_id,v.kind,v.sequence,v.title,v.author,v.published_at,v.base_version_id,v.review_id,c.name,s.completed_at AS mac_synced_at FROM planner_versions v JOIN coaching_clients c ON c.id=v.client_id LEFT JOIN planner_sync_receipts s ON s.version_id=v.id WHERE (?1=\'\' OR v.title LIKE ?2 OR c.name LIKE ?2) AND (?3 IS NULL OR v.client_id=?3) ORDER BY v.published_at DESC,v.id DESC').bind(query,'%'+query+'%',input.clientId||null).all()).results||[];return json({versions,...await templates(env,null,'coach'),...await reviews(env,null)});}
+  if(action==='saved-plans'){const query=clean(input.query||'',150);const versions=(await db(env).prepare('SELECT v.id,v.client_id,v.kind,v.sequence,v.title,v.author,v.published_at,v.base_version_id,v.review_id,c.name,s.completed_at AS mac_synced_at FROM planner_versions v JOIN coaching_clients c ON c.id=v.client_id LEFT JOIN planner_sync_receipts s ON s.version_id=v.id WHERE (?1=\'\' OR v.title LIKE ?2 OR c.name LIKE ?2) AND (?3 IS NULL OR v.client_id=?3) ORDER BY v.published_at DESC,v.id DESC').bind(query,'%'+query+'%',input.clientId||null).all()).results||[];return json({versions,...await diagnostics(env),...await templates(env,null,'coach'),...await reviews(env,null)});}
   if(input.clientId)await store.client(env,input.clientId);
-  if(action==='bootstrap')return json({profile:await store.profile(env,input.clientId),versions:await store.versions(env,input.clientId),personalPlan:await diary.personalPlan(env,input.clientId),...await reviews(env,input.clientId),...await templates(env,input.clientId,'coach')});
+  if(action==='bootstrap')return json({profile:await store.profile(env,input.clientId),versions:await store.versions(env,input.clientId),...await diagnostics(env,input.clientId),personalPlans:await diary.personalPlans(env,input.clientId),personalPlan:await diary.personalPlan(env,input.clientId),...await reviews(env,input.clientId),...await templates(env,input.clientId,'coach')});
   if(action==='profile')return json(await store.saveProfile(env,input.clientId,input,owner,{admin:true}));
   if(['devices','device-revoke','device-restore'].includes(action))return json(await installations.admin(env,action,input,owner));
   if(action==='version')return json({version:await store.version(env,input.id,input.clientId)});
@@ -42,9 +62,11 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='workout-notes')return json(await workouts.note(env,input.clientId,input,owner));
   if(action==='workouts')return json(await workouts.list(env,input.clientId,input.start,input.end));
   if(action==='setup-invitation'){
+   if(input.identityVerified!==true)fail('verify_client_identity_first');
+   if(!(await store.profile(env,input.clientId)).enabled)fail('portal_access_disabled',409);
    const manualDelivery=input.delivery==='manual',recovery=input.recovery===true;
    const manualAudit=manualDelivery?plannerEvent(env,{clientId:input.clientId,kind:recovery?'portal_recovery_manual':'portal_setup_manual',actor:owner,at:now()}):null;
-   const invitation=await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery,identityVerified:input.identityVerified===true,manualDelivery,manualAudit});
+   let invitation;try{invitation=await auth.issueEnrolment(env,input.clientId,owner,origin,{recovery,identityVerified:input.identityVerified===true,manualDelivery,manualAudit});}catch(error){if(error.code==='client_sign_in_required')fail('portal_invitation_ineligible',409);throw error;}
    const response=json(invitation,201);response.headers.set('Cache-Control','private, no-store');return response;
   }
   if(action==='passkeys'){return json({passkeys:(await db(env).prepare('SELECT id,label,created_at,last_used_at,revoked_at FROM planner_passkeys WHERE client_id=?1').bind(input.clientId).all()).results||[]});}
@@ -60,6 +82,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   return {nextDue:schedule?.checkin_schedule_enabled?schedule.checkin_next_date:null,intervalDays:schedule?.checkin_interval_days||7,last:last?{periodStart:last.week_start,periodEnd:last.week_end,submittedAt:last.created_at,reviewedAt:last.reviewed_at}:null};
  }
  async function client(request,env,action,input,origin){
+  if(env.DOMAIN_MIGRATION_STAGE==='pwa'&&!phoneRequest(request))fail('mobile_device_required',403);
   if(action==='setup-context')return json(await auth.setupContext(env,input.setupToken));
   if(action==='request-setup-code')return json(await auth.requestSetupCode(env,input.setupToken,origin));
   if(action==='auth-options')return json(await auth.authenticationOptions(env,origin));
@@ -69,7 +92,9 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
   if(action==='activity')return json({ok:true});
   if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
-  if(client.status==='left'&&!['bootstrap','version','file','documents','document-file','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(client.status==='left'&&!['bootstrap','version','file','documents','document-file','nutrition-pdf','sync-diagnostic','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(action==='sync-diagnostic')return json(await diagnostic(env,id,input));
+  if(action==='nutrition-pdf')return nutritionPDF(env,id,input,origin);
   if(action==='documents')return json(await documents.list(env,id,input));
   if(action==='document-file')return documents.file(env,id,input);
   if(action==='seen'){
@@ -79,11 +104,12 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   }
   if(action==='register-options')return json(await auth.registrationOptions(env,input,origin,client));
   if(action==='register-verify')return auth.registrationVerify(request,env,input,origin,client);
-  if(action==='bootstrap'){const versions=await store.versions(env,id),first=await db(env).prepare('INSERT INTO planner_portal_state(client_id,first_seen_at) VALUES (?1,?2) ON CONFLICT(client_id) DO NOTHING RETURNING client_id').bind(id,now()).first(),state=await db(env).prepare('SELECT * FROM planner_portal_state WHERE client_id=?1').bind(id).first();return json({firstVisit:!!first,portalState:state,departure:client.status==='left'?{accessUntil:client.portal_access_until,downloadsOnly:true}:null,profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,created_at,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
+  if(action==='bootstrap'){const versions=await store.versions(env,id),first=await db(env).prepare('INSERT INTO planner_portal_state(client_id,first_seen_at) VALUES (?1,?2) ON CONFLICT(client_id) DO NOTHING RETURNING client_id').bind(id,now()).first(),state=await db(env).prepare('SELECT * FROM planner_portal_state WHERE client_id=?1').bind(id).first();return json({firstVisit:!!first,portalState:state,departure:client.status==='left'?{accessUntil:client.portal_access_until,downloadsOnly:true}:null,profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),personalPlans:await diary.personalPlans(env,id),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,created_at,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
   if(action==='version')return json({version:await store.version(env,input.id,id)});
   if(action==='profile')return json(await store.saveProfile(env,id,input,actor));
   if(action==='foods')return json(await foods(env));
   if(action==='file')return store.file(env,{...input,clientId:id});
+  if(action==='personal-delete')return json(await diary.deletePersonal(env,id,input,actor));
   if(action==='personal-save')return json(await diary.savePersonal(env,id,input,actor));
   if(action==='personal-restore')return json(await diary.restore(env,id,actor,input));
   if(action==='review')return json(await diary.submitReview(env,id,input,actor),201);
