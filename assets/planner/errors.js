@@ -1,5 +1,13 @@
 // Shared user-facing API errors. Keep machine codes intact for callers.
 const common = {
+  training_active_exists: 'Another workout is already active. Your local workout is preserved. Open Settings to review which workout to keep.',
+  training_source_changed: 'This workout’s source template could not be verified. Keep your local copy and reopen the issued template.',
+  training_logs_read_only: 'Only the client can correct or delete their workout logs.',
+  training_type_changed: 'An exercise’s logging type cannot change after creation. Create a separate exercise to keep its history consistent.',
+  training_invalid: 'Check the exercise, date and set values before saving.',
+  training_completed: 'This workout was already completed. Open it in History to correct it.',
+  training_too_large: 'This workout contains too much text or too many sets to save. Shorten its notes or split the session.',
+  training_operation_required: 'Keep this screen open and try saving the workout again.',
   accuracy_confirmation_required: 'Confirm that the information you entered is accurate before submitting.',
   early_start_or_later_date_required: 'Choose a start date outside the withdrawal period or explicitly request an earlier start.',
   existing_client_use_profile: 'This email belongs to an existing client. Use their existing client profile.',

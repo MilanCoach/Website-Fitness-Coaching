@@ -1,3 +1,4 @@
+import {legacyRoutine} from '../training/model.js';
 // Shared immutable snapshot model. Nutrition is always based on 100 g of edible food.
 export const MODEL_VERSION = 1;
 export const MASS_UNITS = Object.freeze({g:1,oz:28.349523125,lb:453.59237});
@@ -93,10 +94,7 @@ export function normalisePlan(value){
   if(!Array.isArray(value.meals)||value.meals.length>30)problem('Use at most 30 meals per plan.');plan.meals=value.meals.map(normaliseMeal);plan.supplements=text(value.supplements,12000);
  }else{
   if(!Array.isArray(value.routines)||value.routines.length>30)problem('Use at most 30 routines.');
-  plan.routines=value.routines.map((routine,routineIndex)=>{
-   if((routine.exercises||[]).length>60)problem('Use at most 60 exercises in a routine.');
-   return {id:text(routine.id,100)||uid(),name:text(routine.name,200)||'Training day',strongUrl:safeLink(routine.strongUrl,{strong:true}),instructions:text(routine.instructions,12000),exercises:(routine.exercises||[]).map((exercise,exerciseIndex)=>({id:text(exercise.id,100)||uid(),name:text(exercise.name,200)||problem('Routine '+(routineIndex+1)+', exercise '+(exerciseIndex+1)+': enter an exercise name.','routines.'+routineIndex+'.exercises.'+exerciseIndex+'.name'),sets:text(exercise.sets,50),reps:text(exercise.reps,100),effort:text(exercise.effort,200),rest:text(exercise.rest,100),demoUrl:safeLink(exercise.demoUrl),instructions:Object.fromEntries(['en','de','fr','sr'].map(language=>[language,text(exercise.instructions?.[language],12000)]))}))};
-  });
+  plan.routines=value.routines.map((routine,routineIndex)=>{safeLink(routine.strongUrl,{strong:true});for(const [exerciseIndex,exercise] of (routine.exercises||[]).entries()){safeLink(exercise.demoUrl);if(!String(exercise.name||'').trim())problem('Enter an exercise name.','routines.'+routineIndex+'.exercises.'+exerciseIndex+'.name');}return legacyRoutine(routine,plan.language);});
  }
  if(JSON.stringify(plan).length>400000)problem('This plan is too large.');return plan;
 }

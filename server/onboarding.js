@@ -84,6 +84,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(!row.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);
    result.identity=record.data.identity;result.permissions=record.data.consents;const client=await env.ONBOARDING_DB.prepare('SELECT preferred_channel FROM coaching_clients WHERE id=?1').bind(invite.client_id).first();result.preferredChannel=client?.preferred_channel?.startsWith('whatsapp')?'whatsapp':'email';
   }
+  if(invite.kind==='checkin')result.loggedTraining=await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end);
   if(invite.kind==='guardian'){
    const {record}=await contractRecord(env,invite.client_id);
    result.client=record.data.identity;result.consents=record.data.consents;
@@ -119,7 +120,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const identity=validateIdentity(body.identity||record.data.identity,invite.email,now());
    if(identity.birthDate!==record.data.identity.birthDate)fail('contact_coach_to_change_birth_date',400,'birthDate');
 
-   if(invite.kind==='checkin'){if(!record.data.consents.health)fail('health_consent_required',403);data={identity,checkin:validateCheckIn(body.checkin,snap.checkinWeek),accurate:true,consents:record.data.consents};}else{const answers=validateAnswers(body.answers,record.data.consents,snap.questionnaireSections);data={identity,answers,accurate:true,consents:record.data.consents};}
+   if(invite.kind==='checkin'){if(!record.data.consents.health)fail('health_consent_required',403);data={identity,checkin:{...validateCheckIn(body.checkin,snap.checkinWeek),loggedTraining:await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end)},accurate:true,consents:record.data.consents};}else{const answers=validateAnswers(body.answers,record.data.consents,snap.questionnaireSections);data={identity,answers,accurate:true,consents:record.data.consents};}
    if(!Array.isArray(body.attachments)||body.attachments.length>MAX_FILES)fail('too_many_files');
    if(body.attachments.length&&!record.data.consents.media)fail('media_consent_required',403);
    const seen=new Set();

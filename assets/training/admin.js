@@ -1,0 +1,23 @@
+import {e,p,downloadBlob} from '../planner/ui.js';
+import {action,sheet,confirmAction,workoutEditor,programmeEditor} from './editor.js';
+import {historyView,statisticsView,workoutDetails,totals} from './review.js';
+import {id,copy,legacySessions,template,csv} from './model.js';
+export async function trainingReview({api,root,language='en'}={}){
+ const state=await api('training-state'),sessions=[...state.sessions,...legacySessions(state.legacy)],tabs=e('div',{class:'training-row'}),body=e('div');root.classList.add('training-surface');root.append(tabs,body);
+ const render=tab=>{body.replaceChildren();if(tab==='statistics'){body.append(statisticsView({sessions,language,settings:state.settings}));return;}
+  if(tab==='requests'){const requests=state.requests.filter(row=>row.status==='pending');if(!requests.length)body.append(p('No training change requests are waiting for review.','muted'));for(const request of requests)body.append(e('section',{class:'training-template-card'},e('h3',{},request.proposal.name),p(new Date(request.submittedAt).toLocaleString()),p(request.note),action('Review original and proposed template',()=>review(request))));return;}
+  body.append(p('Workout logs are read-only for the coach.','muted'),historyView({sessions,language,onOpen:session=>workoutDetails(session,{language,settings:state.settings,history:sessions}),onExport:()=>downloadBlob(new Blob([csv(state.sessions,state.legacy)],{type:'text/csv;charset=utf-8'}),'training-history.csv')}));
+ };
+ async function review(request){return sheet('Training change request',(area,close)=>{
+  const active=state.coachTemplates.find(row=>row.id===request.source.id),stale=!active||active.templateVersion!==request.source.templateVersion,plan={kind:'training',title:'',instructions:'',routines:[copy(request.proposal)]};
+  area.append(p(request.note));if(stale)area.append(p('This request uses an older template version. Compare the latest coach template before publishing.','notice'));
+  area.append(e('details',{},e('summary',{},'Original issued template'),workoutEditor({value:request.original,mode:'reference',language,actor:'coach'})));
+  if(stale&&active)area.append(e('details',{},e('summary',{},'Latest issued template'),workoutEditor({value:active.template,mode:'reference',language,actor:'coach'})));
+  area.append(e('h3',{},'Proposed template'),programmeEditor({plan,language,api,changed:()=>{}}),action('Publish revised template',async()=>{if(!await confirmAction('Publish revised template','Publish this individual template and archive its previous version? The other templates remain unchanged.',language))return;if(plan.routines.length!==1)throw new Error('Review one individual template in this request.');await api('training-resolve',{id:request.id,decision:'publish',proposal:plan.routines[0],confirmRebase:stale,requestId:id()});close(true);root.replaceChildren();await trainingReview({api,root,language});},{primary:true}),action('Decline',async()=>{await api('training-resolve',{id:request.id,decision:'decline'});close(true);root.replaceChildren();await trainingReview({api,root,language});}));
+ },language);}
+ for(const [key,label]of [['history','Workout history'],['statistics','Statistics'],['requests','Template requests ('+state.requests.filter(row=>row.status==='pending').length+')']])tabs.append(action(label,()=>render(key)));render('history');
+}
+export function checkinTraining(period){
+ const root=e('section',{class:'training-surface planner-home-card'},e('h3',{},'Logged training'));if(!period?.sessions?.length){root.append(p('No workouts were logged in this check-in period. Missing logs do not mean zero performance.','muted'));return root;}
+ root.append(totals(period.sessions));for(const session of period.sessions)root.append(action(session.date+' · '+session.name,()=>workoutDetails(session)));return root;
+}

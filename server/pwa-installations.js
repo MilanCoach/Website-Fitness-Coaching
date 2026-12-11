@@ -1,3 +1,4 @@
+import {createTraining} from './training-store.js';
 import {protectNotes} from '../assets/planner/content.js';
 import {decodeCredentialPublicKey} from '@simplewebauthn/server/helpers';
 import {fail,clean,hash} from './onboarding-core.js';
@@ -11,7 +12,8 @@ export function credentialJWK(value){
  fail('offline_passkey_unsupported',409);
 }
 const id=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{20,100}$/.test(value);
-export function createInstallations({now=()=>Date.now(),mail,store,diary}={}){
+export function createInstallations({now=()=>Date.now(),mail,store,diary,training}={}){
+ training??=createTraining({now,store});
  const db=env=>env.ONBOARDING_DB;
  function configuration(env){try{const privateKey=JSON.parse(env.PWA_OFFLINE_PRIVATE_JWK),publicKey=JSON.parse(env.PWA_OFFLINE_PUBLIC_JWK);if(privateKey.kty!=='EC'||privateKey.crv!=='P-256'||!privateKey.d||publicKey.d||publicKey.x!==privateKey.x||publicKey.y!==privateKey.y)throw new Error();return {privateKey,publicKey};}catch{fail('offline_setup_required',503);}}
  async function registered(env,client,installationId){
@@ -76,7 +78,12 @@ export function createInstallations({now=()=>Date.now(),mail,store,diary}={}){
   const stamp=now(),actor='client:'+clientId,gate="EXISTS(SELECT 1 FROM pwa_sync_operations op JOIN pwa_installations d ON d.id=op.installation_id JOIN planner_passkeys k ON k.id=d.credential_id JOIN planner_profiles p ON p.client_id=d.client_id JOIN coaching_clients c ON c.id=d.client_id WHERE op.client_id=?1 AND op.operation_id=?2 AND op.status='running' AND d.revoked_at IS NULL AND k.revoked_at IS NULL AND p.enabled=1 AND c.status<>'left')";
   const statements=[db(env).prepare("INSERT INTO pwa_sync_operations(client_id,operation_id,installation_id,action,payload_hash,status,created_at) VALUES (?1,?2,?3,?4,?5,'running',?6) ON CONFLICT DO NOTHING").bind(clientId,operationId,installation.id,action,payloadHash,stamp)];
   let response,done;
-  if(action==='personal-save'){
+  if(action==='training-save'){
+   const prepared=await training.prepare(env,clientId,payload,actor);response=prepared.response;
+   const trainingGate="EXISTS(SELECT 1 FROM pwa_sync_operations op JOIN pwa_installations d ON d.id=op.installation_id JOIN planner_passkeys k ON k.id=d.credential_id JOIN planner_profiles p ON p.client_id=d.client_id JOIN coaching_clients c ON c.id=d.client_id WHERE op.client_id=?1 AND op.operation_id=?11 AND op.status='running' AND d.revoked_at IS NULL AND k.revoked_at IS NULL AND p.enabled=1 AND c.status<>'left')";
+   statements.push(training.statement(env,clientId,prepared,operationId,trainingGate,[operationId]));
+   done='EXISTS(SELECT 1 FROM training_items WHERE client_id=?1 AND operation_id=?2)';
+  }else if(action==='personal-save'){
    const {templateId,expected,source,base,snapshot}=await diary.preparePersonal(env,clientId,payload),plan=snapshot.plan;
    response={id:templateId,revision:expected+1,updatedAt:stamp,...snapshot};
    statements.push(db(env).prepare("INSERT INTO planner_templates(id,client_id,scope,kind,title,snapshot,revision,created_at,updated_at,author,offline_operation) SELECT ?3,?1,'client','personal-plan',?4,?5,1,?6,?6,?7,?2 WHERE "+gate+" ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,title=excluded.title,revision=planner_templates.revision+1,updated_at=excluded.updated_at,offline_operation=excluded.offline_operation WHERE planner_templates.revision=?8 AND "+gate).bind(clientId,operationId,templateId,plan.title,JSON.stringify(snapshot),stamp,actor,expected));

@@ -1,3 +1,6 @@
+import {action,sheet,workoutEditor} from '../training/editor.js';
+import {template} from '../training/model.js';
+import {tr} from '../training/locale.js';
 import {e,button,p,field,panel,foodPicker,addIngredient,macroText,askText,safe,confirm} from './ui.js';
 import {nutrientValue} from './ui.js';
 import {nutrition,foodName,grams,availableUnits,selectedIngredient,quantity,clone,uid,MASS_UNITS} from './model.js';
@@ -59,6 +62,6 @@ export function mealCard(meal,{api,language='en',changed=()=>{},coach=false,edit
 }
 export function newMeal(){return {id:uid(),name:'New Meal',notes:{coach:'',client:''},instructions:'',ingredients:[],servings:1};}
 export function trainingView(plan,{language='en'}={}){
- const root=e('div',{class:'training-view'});if(plan.instructions)root.append(e('section',{class:'planner-prose plan-instructions'},e('h2',{},'Training instructions'),p(plan.instructions)));
- for(const routine of plan.routines){const card=e('section',{class:'planner-routine'},e('div',{class:'planner-section-head'},e('h2',{},routine.name),routine.strongUrl?e('a',{class:'button secondary',href:routine.strongUrl,target:'_blank',rel:'noopener noreferrer'},'Open routine in Strong'):null));if(routine.instructions)card.append(p(routine.instructions,'planner-prose'));for(const exercise of routine.exercises){const block=e('article',{class:'planner-exercise'},e('h3',{},exercise.name),p([exercise.sets&&exercise.sets+' sets',exercise.reps&&exercise.reps+' reps',exercise.effort,exercise.rest&&'Rest '+exercise.rest].filter(Boolean).join(' · '),'muted'));const notes=exercise.instructions[language]||exercise.instructions.en;if(notes)block.append(p(notes,'planner-prose'));if(exercise.demoUrl)block.append(e('a',{href:exercise.demoUrl,target:'_blank',rel:'noopener noreferrer'},'View demonstration'));card.append(block);}root.append(card);}return root;
+ const root=e('div',{class:'training-view training-surface'});if(plan.instructions)root.append(action(tr(language,'instructions'),()=>sheet(tr(language,'instructions'),body=>body.append(p(plan.instructions,'planner-prose')),language)));
+ for(const routine of plan.routines)root.append(e('section',{class:'training-template-card'},e('h2',{},routine.name),workoutEditor({value:template(routine,language),mode:'reference',language})));return root;
 }

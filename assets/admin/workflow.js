@@ -24,7 +24,7 @@ export function renderWorkflow(ctx) {
   for(const row of group.rows){const client=row.client,controls=e('div',{class:'heading-actions'}),description=row.review?'Plan change requested '+age(row.review.submitted_at):row.kind?'Publish a '+row.kind+' plan to complete this task.':(row.document.kind==='contract'?'Signed contract ':'Completed questionnaire ')+age(row.document.created_at);
    if(row.document){controls.append(button('View document',()=>ctx.preview(row.document)));if(!(client.reviewedDocumentIds||[]).includes(row.document.id))controls.append(button('Mark reviewed',()=>ctx.mutate('admin/document-reviewed',{id:row.document.id},'Document marked as reviewed.').catch(()=>{}),'secondary'));}
    if(row.kind)controls.append(button('Create plan',()=>ctx.go({view:'client',id:client.id,tab:'plans',kind:row.kind})));
-   if(row.review)controls.append(button('Review changes',()=>ctx.go({view:'client',id:client.id,tab:'plans',planTab:'requests'})));
+   if(row.review)controls.append(button('Review changes',()=>ctx.go({view:'client',id:client.id,tab:'plans',planTab:row.review.kind==='training'?'logs':'requests'})));
    controls.append(button('Open client',()=>ctx.go({view:'client',id:client.id}),'quiet'));
    list.append(e('div',{class:'workspace-task'},e('div',{},e('strong',{},client.name),p(description,'muted')),controls));
   }

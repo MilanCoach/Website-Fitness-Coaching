@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {intakeFixture} from './onboarding-fixture.mjs';
+import {pwaFixture,origin} from './pwa-fixture.mjs';
+import {createCoachingPlanner} from '../server/coaching-planner.js';
+import {makeTrainingPDF} from '../server/training-pdf.js';
+import {emptyPlan} from '../assets/planner/model.js';
+import {template,id,copy,startWorkout,structure,normaliseSession,summary,records,csv,legacySessions,plateLoad} from '../assets/training/model.js';
+const routine=()=>template({id:'push',name:'Push',notes:{coach:'Progress gradually.'},exercises:[{id:'bench',exerciseId:'mg:bench-press-barbell',name:'Bench press (barbell)',type:'weighted',notes:{coach:'Control the descent.'},restSeconds:90,setRows:[{id:'s1',weightKg:40,reps:8},{id:'s2',weightKg:40,reps:8}]}]});
+function fixture(){const f=intakeFixture();f.env.ONBOARDING_DB.sqlite.exec("INSERT INTO coaching_clients(id,name,email,status,created_at,updated_at) VALUES ('client-a','Alex','alex@example.com','active',1,1),('client-b','Other','other@example.com','active',1,1)");const service=createCoachingPlanner({now:()=>f.now,pdf:async()=>new TextEncoder().encode('%PDF test')});return {...f,service};}
+const save=(f,kind,value,extra={})=>f.service.training.save(f.env,'client-a',{kind,id:value.id,value,revision:value.revision||0,operationId:id(),...extra},'client:client-a');
+async function issued(f){const plan=emptyPlan('training');plan.routines=[routine(),{...routine(),id:'pull',name:'Pull'}];return (await f.service.store.publish(f.env,{clientId:'client-a',plan,requestId:id()},'Coach',origin)).version;}
+test('latest completed comparable sets prefill the logger, warmups and blanks remain distinct',()=>{
+ const source={kind:'personal',id:'push',template:routine()},old=startWorkout(source,[],10000);old.status='complete';old.startedAt=5000;old.durationSeconds=60;old.completedAt=6000;old.exercises[0].setRows[0].weightKg=45;old.exercises[0].setRows[0].completed=true;
+ const next=startWorkout(source,[old],20000);assert.equal(next.exercises[0].setRows[0].weightKg,45);assert.equal(next.exercises[0].setRows[1].weightKg,40);assert.ok(next.exercises[0].setRows.every(row=>!row.completed));assert.equal(structure(next),structure(next.startingTemplate));next.exercises[0].setRows[0].weightKg=50;assert.equal(structure(next),structure(next.startingTemplate));next.exercises[0].setRows.push({...next.exercises[0].setRows[0],id:id()});assert.notEqual(structure(next),structure(next.startingTemplate));
+});
+test('statistics exclude unconfirmed values and incompatible volume; unit conversions never change kg data',()=>{
+ const session=startWorkout({kind:'personal',id:'push',template:routine()},[],1);session.status='complete';session.durationSeconds=60;session.completedAt=2;session.exercises[0].setRows[0].completed=true;
+ assert.deepEqual(summary([session]),{sessions:1,sets:1,durationSeconds:60,volumeKg:320});assert.equal(records([session],'mg:bench-press-barbell').weightKg,40);session.exercises[0].type='assisted';session.exercises[0].setRows[0].assistanceKg=20;assert.equal(summary([session]).volumeKg,0);assert.equal(records([session],'mg:bench-press-barbell').e1rm,undefined);assert.equal(plateLoad(100,20).remainder,0);
+});
+test('session saves are idempotent and enforce one active workout and client ownership',async()=>{
+ const f=fixture(),value=startWorkout(null,[],f.now),input={kind:'session',id:value.id,value,revision:0,operationId:id()};const first=await f.service.training.save(f.env,'client-a',input,'client:client-a');assert.deepEqual(await f.service.training.save(f.env,'client-a',input,'client:client-a'),first);
+ await assert.rejects(save(f,'session',startWorkout(null,[],f.now)),{code:'training_active_exists'});await assert.rejects(f.service.training.save(f.env,'client-a',{...input,operationId:id(),revision:first.revision},'Coach'),{code:'training_logs_read_only'});assert.equal(await f.service.training.item(f.env,'client-b','session',value.id),null);
+ await assert.rejects(save(f,'session',{...first,name:'stale',revision:0}),{code:'planner_conflict'});
+});
+test('corrections mark only edited values, update period statistics, and tombstones do not resurrect sessions',async()=>{
+ const f=fixture(),value=startWorkout({kind:'personal',id:'push',template:routine()},[],f.now);value.status='complete';value.completedAt=f.now;value.durationSeconds=60;value.exercises[0].setRows[0].completed=true;const first=await save(f,'session',value);first.exercises[0].setRows[0].weightKg=50;const corrected=await save(f,'session',first);assert.deepEqual(corrected.edited.sets.s1,['weightKg']);assert.equal((await f.service.training.period(f.env,'client-a','2026-12-01','2026-12-10')).summary.volumeKg,400);assert.match(csv([corrected]),/true/);const removed=await save(f,'session',corrected,{deleted:true});assert.equal((await f.service.training.state(f.env,'client-a')).sessions.length,0);await assert.rejects(save(f,'session',corrected),{code:'planner_conflict'});assert.equal(removed.revision,3);
+});
+test('coach template drafts and requests preserve author notes and submitted snapshots independently',async()=>{
+ const f=fixture(),version=await issued(f),state=await f.service.training.state(f.env,'client-a'),entry=state.coachTemplates[0],value={...copy(entry.template),source:{id:entry.id,versionId:version.id,templateVersion:entry.templateVersion}};value.notes.coach='forged';value.exercises[0].notes.coach='forged';value.exercises[0].notes.client='Seat 4';value.exercises.push({...copy(value.exercises[0]),id:id()});const draft=await save(f,'draft',value);assert.equal(draft.notes.coach,'Progress gradually.');assert.equal(draft.exercises[0].notes.coach,'Control the descent.');assert.equal(draft.exercises[0].notes.client,'Seat 4');
+ const request=await save(f,'request',{id:'request:push',source:value.source,proposal:draft,note:'Please add a set.'});draft.name='Unsent edit';await save(f,'draft',draft);assert.notEqual((await f.service.training.item(f.env,'client-a','request','request:push')).proposal.name,'Unsent edit');assert.equal(request.original.name,'Push');assert.equal((await f.service.store.latest(f.env,'client-a','training')).plan.routines[0].name,'Push');
+});
+test('publishing an individual request archives only that changed template and leaves sessions immutable',async()=>{
+ const f=fixture(),version=await issued(f),before=await f.service.training.state(f.env,'client-a'),entry=before.coachTemplates[0],proposal=copy(entry.template);proposal.name='Push revised';const request=await save(f,'request',{id:'request:push',source:{id:entry.id,versionId:version.id,templateVersion:entry.templateVersion},proposal,note:''});
+ const workout=startWorkout(entry,[],f.now);await save(f,'session',workout);await f.service.training.resolve(f.env,'client-a',{id:request.id,decision:'publish',requestId:id()},'Coach',origin);const after=await f.service.training.state(f.env,'client-a');assert.equal(after.coachTemplates.find(row=>row.id==='push').template.name,'Push revised');assert.equal(after.pastTemplates.length,1);assert.equal(after.pastTemplates[0].template.name,'Push');assert.equal(after.coachTemplates.find(row=>row.id==='pull').templateVersion,before.coachTemplates.find(row=>row.id==='pull').templateVersion);assert.equal(after.sessions[0].name,'Push');assert.equal(after.requests[0].status,'approved');
+});
+test('encrypted signed synchronization retries exactly once and keeps revision conflicts intact',async()=>{
+ const f=await pwaFixture(),registered=await f.register();await f.confirm(registered);const value=startWorkout(null,[],f.now),operationId=id(),payload={kind:'session',id:value.id,value,revision:0,operationId:id()};const request=()=>f.signed({operationId,action:'training-save',payload});
+ const first=await f.service.client(f.env,f.identity,'device-sync',await request(),origin),again=await f.service.client(f.env,f.identity,'device-sync',await request(),origin);assert.deepEqual(first,again);assert.equal((await f.planner.training.state(f.env,'client-a')).sessions.length,1);
+ await assert.rejects(f.service.client(f.env,f.identity,'device-sync',await f.signed({operationId:id(),action:'training-save',payload:{...payload,value:{...value,name:'stale'}}}),origin),{code:'planner_conflict'});
+});
+test('PDF export contains an actual printable template; legacy data remains available and CSV is injection-safe',async()=>{
+ const f=fixture();f.env.ASSETS={fetch:async()=>new Response(await readFile(new URL('../assets/onboarding/fonts/sans.ttf',import.meta.url)))};const pdf=await makeTrainingPDF(f.env,{template:routine(),kind:'coach',programme:'PPL',sequence:1,publishedAt:f.now},'Alex',origin);assert.equal(new TextDecoder().decode(pdf.slice(0,5)),'%PDF-');assert.ok(pdf.length>5000);const legacy=[{date:'2026-12-01',timestamp:'2026-12-01T10:00:00Z',workout:'Push',exercise:'Bench press (barbell)',identity:'legacy-set',weightKg:40,reps:8}];assert.equal(summary(legacySessions(legacy)).sets,1);assert.match(csv([],[{...legacy[0],exercise:'=IMPORTXML(test)'}]),/'=IMPORTXML/);
+});
