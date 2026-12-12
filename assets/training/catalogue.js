@@ -71,9 +71,26 @@ const rows=[
  ['Elliptical','Crosstrainer','Vélo elliptique','Eliptični trenažer','time'],
  ['Burpee','Burpee','Burpee','Burpi','reps']
 ];
-export const CATALOGUE=rows.map(([en,de,fr,sr,type,...aliases])=>({id:'mg:'+en.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,''),name:en,names:{en,de,fr,sr},type,aliases}));
+export const MUSCLE_GROUPS=['chest','back','shoulders','biceps','triceps','glutes','hamstrings','quadriceps','calves','core','adductors','abductors','fullBody'];
+export const CATEGORIES=['machine','cardio','freeWeights','cable','bodyweight'];
+const metadata=[
+ ['freeWeights','chest','triceps'],['freeWeights','chest','triceps'],['freeWeights','chest','triceps'],['freeWeights','chest','triceps'],['machine','chest','triceps'],['machine','chest'],['cable','chest'],
+ ['bodyweight','chest','triceps'],['bodyweight','chest','triceps'],['machine','chest','triceps'],['bodyweight','back','biceps'],['bodyweight','back','biceps'],['machine','back','biceps'],['cable','back','biceps'],['cable','back','biceps'],
+ ['freeWeights','back','biceps'],['freeWeights','back','biceps'],['freeWeights','back','biceps'],['machine','back','biceps'],['cable','shoulders','back'],['freeWeights','shoulders'],
+ ['freeWeights','shoulders','triceps'],['freeWeights','shoulders','triceps'],['machine','shoulders','triceps'],['freeWeights','shoulders'],['cable','shoulders'],['freeWeights','shoulders'],['freeWeights','back'],
+ ['freeWeights','biceps'],['freeWeights','biceps'],['freeWeights','biceps'],['freeWeights','biceps'],['cable','biceps'],['cable','triceps'],['freeWeights','triceps'],['freeWeights','triceps'],
+ ['freeWeights','quadriceps','glutes'],['freeWeights','quadriceps','glutes'],['freeWeights','quadriceps','glutes'],['machine','quadriceps','glutes'],['machine','quadriceps','glutes'],['machine','quadriceps'],['machine','hamstrings'],['machine','hamstrings'],
+ ['freeWeights','glutes','hamstrings'],['freeWeights','glutes','hamstrings'],['freeWeights','glutes'],['freeWeights','quadriceps','glutes'],['freeWeights','quadriceps','glutes'],['bodyweight','quadriceps','glutes'],
+ ['machine','calves'],['machine','calves'],['machine','abductors','glutes'],['machine','adductors'],['bodyweight','glutes','hamstrings','back'],['bodyweight','core'],['cable','core'],['bodyweight','core'],['bodyweight','core'],['bodyweight','core'],['bodyweight','quadriceps'],
+ ['cardio','quadriceps','glutes'],['cardio','quadriceps','glutes'],['cardio','quadriceps'],['cardio','back','quadriceps'],['cardio','fullBody'],['cardio','calves'],['cardio','quadriceps','glutes'],['cardio','fullBody'],['bodyweight','fullBody']
+];
+export const CATALOGUE=rows.map(([en,de,fr,sr,type,...aliases],index)=>({id:'mg:'+en.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,''),name:en,names:{en,de,fr,sr},type,aliases,category:metadata[index][0],muscleGroups:metadata[index].slice(1)}));
 export const matchExercise=name=>CATALOGUE.find(row=>[row.name,...Object.values(row.names),...row.aliases].some(value=>value.toLowerCase()===String(name).trim().toLowerCase()));
-export function searchExercises(custom=[],query=''){
- const words=query.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().split(/\s+/).filter(Boolean),fold=value=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
- return [...custom,...CATALOGUE].filter((row,index,all)=>all.findIndex(other=>other.id===row.id)===index&&words.every(word=>fold([row.name,...Object.values(row.names||{}),...(row.aliases||[])].join(' ')).includes(word)));
+export function exerciseMetadata(exercise={}){
+ const known=CATALOGUE.find(row=>row.id===(exercise.exerciseId||exercise.id))||matchExercise(exercise.name);
+ return {category:exercise.category||known?.category||'',muscleGroups:Array.isArray(exercise.muscleGroups)?exercise.muscleGroups:known?.muscleGroups||[]};
+}
+export function searchExercises(custom=[],query='',{muscleGroup='',category='',language='en'}={}){
+ const words=query.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().split(/\s+/).filter(Boolean),fold=value=>String(value).normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+ return [...custom,...CATALOGUE].filter((row,index,all)=>{const meta=exerciseMetadata(row);return all.findIndex(other=>other.id===row.id)===index&&(!muscleGroup||meta.muscleGroups.includes(muscleGroup))&&(!category||meta.category===category)&&words.every(word=>fold([row.name,...Object.values(row.names||{}),...(row.aliases||[])].join(' ')).includes(word));}).sort((a,b)=>(a.names?.[language]||a.name).localeCompare(b.names?.[language]||b.name,language,{sensitivity:'base'}));
 }

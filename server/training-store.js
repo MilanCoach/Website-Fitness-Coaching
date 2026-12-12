@@ -23,7 +23,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   const of=kind=>all.filter(row=>row.kind===kind&&!row.value.deleted).map(row=>row.value);
   const legacyRows=((await db(env).prepare('SELECT snapshot FROM planner_workout_sets WHERE client_id=?1 ORDER BY date,identity').bind(clientId).all()).results||[]).map(row=>{const set=JSON.parse(row.snapshot);return {...set,exerciseId:matchExercise(set.exercise)?.id||'legacy:'+String(set.exercise||'').trim().toLowerCase()};});
   const adopted=new Set(all.filter(row=>row.kind==='session').flatMap(row=>row.value.legacyIdentities||[])),legacy=legacyRows.filter(row=>!adopted.has(row.identity));
-  return {...await programme(env,clientId),sessions:of('session'),bodyWeights:of('weight'),cardioLogs:of('cardio'),templates:of('template'),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
+  return {...await programme(env,clientId),sessions:of('session'),bodyWeights:of('weight'),cardioLogs:of('cardio'),templates:of('template'),archivedTemplates:all.filter(row=>row.kind==='template'&&row.value.deleted).map(row=>row.value),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
  }
  function protect(snapshot,reference){
   snapshot.notes={...notes(snapshot.notes),coach:reference?.notes?.coach||''};
@@ -52,7 +52,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
     const reference=template(original,base.plan.language);if(snapshot.source.templateVersion!==await hash(JSON.stringify(reference)))fail('training_source_changed',409);protect(snapshot,reference);
    }else{protect(snapshot,previous||value.origin&&template((await store.version(env,value.origin.versionId,clientId)).plan.routines.find(row=>row.id===value.origin.id)||{}));if(value.origin)snapshot.origin={versionId:clean(value.origin.versionId,100),id:clean(value.origin.id,100)};}
   }else if(kind==='exercise'){
-   snapshot=exerciseDefinition({...value,id});if(previous&&snapshot.type!==previous.type)fail('training_type_changed',409);
+   snapshot=exerciseDefinition({...value,id});
   }else if(kind==='pin'){snapshot={id,note:clean(value.note||'',12000)};
   }else if(kind==='settings'){snapshot={id,defaultRestSeconds:Number(value.defaultRestSeconds??90),restEnabled:value.restEnabled!==false,timeUnit:value.timeUnit==='min'?'min':'s',distanceUnit:['m','km','mi','yd'].includes(value.distanceUnit)?value.distanceUnit:'km'};if(!Number.isFinite(snapshot.defaultRestSeconds)||snapshot.defaultRestSeconds<0||snapshot.defaultRestSeconds>86400)fail('training_invalid',400);
   }else{

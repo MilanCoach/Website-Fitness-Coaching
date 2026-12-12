@@ -1,0 +1,78 @@
+[
+  {
+    "path": "assets/planner/client.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/home-model.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/home.js",
+    "existed": true
+  },
+  {
+    "path": "assets/pwa/app.js",
+    "existed": true
+  },
+  {
+    "path": "assets/pwa/vault.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/catalogue.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/client.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/editor.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/locale.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/model.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/part2.css",
+    "existed": false
+  },
+  {
+    "path": "assets/training/rest.js",
+    "existed": false
+  },
+  {
+    "path": "assets/training/training.css",
+    "existed": true
+  },
+  {
+    "path": "client.html",
+    "existed": true
+  },
+  {
+    "path": "server/training-store.js",
+    "existed": true
+  },
+  {
+    "path": "tests/app-redesign-browser.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/training-browser.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/training-part2-browser.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/training-part2.test.mjs",
+    "existed": false
+  }
+]

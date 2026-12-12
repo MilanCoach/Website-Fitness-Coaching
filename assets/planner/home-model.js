@@ -3,6 +3,15 @@ export function homeSchedule(value={}){
  const cardio=value.cardio||{},number=(v,max)=>Number.isFinite(Number(v))&&Number(v)>0?Math.min(max,Number(v)):null;
  return {weightDaily:value.weightDaily!==false,workouts:(Array.isArray(value.workouts)?value.workouts:[]).slice(0,100).filter(row=>typeof row.templateId==='string').map(row=>({templateId:row.templateId.slice(0,150),weekdays:[...new Set((Array.isArray(row.weekdays)?row.weekdays:[]).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))]})),cardio:{weeklyMinutes:number(cardio.weeklyMinutes,10080),bpmMin:number(cardio.bpmMin,250),bpmMax:number(cardio.bpmMax,250),intensity:String(cardio.intensity||'').trim().slice(0,500),activity:String(cardio.activity||'').trim().slice(0,500)}};
 }
+// A standalone weekly total takes priority. Otherwise scheduled template durations
+// form the prescribed weekly total; unscheduled templates never invent a target.
+export function cardioPrescription(schedule,state){
+ const value={...schedule.cardio},prescriptions=[],slots=new Set();let minutes=0;
+ for(const row of schedule.workouts||[]){const cardio=state.coachTemplates?.find(entry=>entry.id===row.templateId)?.template.cardio;if(!cardio?.minutes)continue;for(const weekday of row.weekdays){const key=row.templateId+':'+weekday;if(!slots.has(key)){slots.add(key);minutes+=cardio.minutes;}}if(row.weekdays.length)prescriptions.push(cardio);}
+ value.weeklyMinutes=value.weeklyMinutes||minutes||null;
+ for(const key of ['bpmMin','bpmMax','intensity','activity'])if(!value[key]){const distinct=[...new Set(prescriptions.map(row=>row[key]).filter(Boolean))];if(distinct.length===1)value[key]=distinct[0];}
+ return value;
+}
 export function greeting(name,now=new Date()){
  const hour=now.getHours(),key=hour<5?'late':hour<12?'morning':hour<18?'afternoon':'evening';
  return {key,firstName:String(name||'').trim().split(/\s+/u)[0]||''};
@@ -28,5 +37,5 @@ export function normaliseHomeEntry(kind,value,now=Date.now()){
  const recordedAt=Number(value.recordedAt),date=String(value.date||'');
  if(!Number.isSafeInteger(recordedAt)||recordedAt<0||recordedAt>now+86400000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00Z').toISOString().slice(0,10)!==date)throw new Error('Enter a valid recording date.');
  if(kind==='weight'){const valueKg=Number(value.valueKg);if(!Number.isFinite(valueKg)||valueKg<=0||valueKg>1000)throw new Error('Enter a body weight between 0 and 1,000 kg.');return {valueKg:Math.round(valueKg*1000)/1000,recordedAt,date};}
- const minutes=Number(value.minutes);if(!Number.isFinite(minutes)||minutes<=0||minutes>1440)throw new Error('Enter cardio minutes between 0 and 1,440.');return {minutes:Math.round(minutes*100)/100,activity:String(value.activity||'').trim().slice(0,500),recordedAt,date};
+ const minutes=Number(value.minutes);if(!Number.isFinite(minutes)||minutes<=0||minutes>1440)throw new Error('Enter cardio minutes between 0 and 1,440.');return {minutes:Math.round(minutes*100)/100,...(value.sessionId?{sessionId:String(value.sessionId).slice(0,150)}:{}),...(value.templateId?{templateId:String(value.templateId).slice(0,150)}:{}),activity:String(value.activity||'').trim().slice(0,500),recordedAt,date};
 }

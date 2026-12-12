@@ -12,7 +12,7 @@ const cancel=error=>['NotAllowedError','AbortError'].includes(error?.name);
 export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLogin,onRefresh}){
  const listeners=[];function listen(target,name,callback,options){target.addEventListener(name,callback,options);listeners.push([target,name,callback,options]);}
  const vault=new PrivateVault(),cover=e('section',{id:'pwa-cover',class:'pwa-cover',hidden:true,'aria-live':'polite'}),status=e('div',{class:'pwa-status',role:'status'});
- document.body.append(cover,status);let onlineAssertion=null,syncing=false,downloading=false,lastPersist=0,lastActivity=Date.now(),onlineRequired=false,opening=false,checkinDispose=null,onlineOnly=false,storageAvailable=true,writesInProgress=0,editorSaving=false,networkUnavailable=false,connectivityTimer=null,retryTimer=null,retryAttempt=0,statusTimer=null;
+ document.body.append(cover,status);let onlineAssertion=null,syncing=false,downloading=false,lastPersist=0,lastActivity=Date.now(),onlineRequired=false,opening=false,checkinDispose=null,onlineOnly=false,storageAvailable=true,writesInProgress=0,quietWrites=0,editorSaving=false,networkUnavailable=false,connectivityTimer=null,retryTimer=null,retryAttempt=0,statusTimer=null;
  let trainingSeed=null;const diagnostics=new Map();
  const connected=()=>navigator.onLine&&!networkUnavailable;
  const remoteTransport=transport;
@@ -23,7 +23,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   try{const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok){scheduleConnectivity();return;}networkUnavailable=false;retryAttempt=0;announce();void synchronize().then(downloads);void sendDiagnostics();}catch{scheduleConnectivity();}
  }
 
- function writeActivity(value){writesInProgress=Math.max(0,writesInProgress+(value?1:-1));announce();}
+ function writeActivity(value,quiet=false){writesInProgress=Math.max(0,writesInProgress+(value?1:-1));if(quiet)quietWrites=Math.max(0,quietWrites+(value?1:-1));announce();}
  async function report(operation,error,correlationId){
   const fields=diagnosticFields(operation,error,correlationId);diagnostics.set(correlationId,fields);if(vault.unlocked){vault.state.diagnostics=[...diagnostics.values()];try{await vault.persist();}catch{}}
   await sendDiagnostics();
@@ -31,7 +31,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  async function sendDiagnostics(){if(!connected())return;for(const [id,body]of diagnostics){try{await transport('sync-diagnostic',body);diagnostics.delete(id);}catch{return;}}if(vault.unlocked){vault.state.diagnostics=[...diagnostics.values()];try{await vault.persist();}catch{}}}
  function scheduleRetry(){clearTimeout(retryTimer);const wait=RETRY_DELAYS[Math.min(retryAttempt,RETRY_DELAYS.length-1)];retryTimer=setTimeout(()=>{retryTimer=null;void synchronize();},wait);retryTimer.unref?.();}
 
- function announce(message){status.textContent=!connected()?'Offline':message||((syncing||writesInProgress||editorSaving)?'Saving…':'');if(onlineRequired&&connected())status.append(button('Sign in',safe(async()=>{await vault.persist();lock();cover.hidden=true;await onLogin();}),'quiet'));}
+ function announce(message){status.textContent=!connected()?'Offline':message||((syncing&&vault.state?.queue?.some(row=>row.action!=='training-save')||writesInProgress>quietWrites||editorSaving)?'Saving…':'');if(onlineRequired&&connected())status.append(button('Sign in',safe(async()=>{await vault.persist();lock();cover.hidden=true;await onLogin();}),'quiet'));}
  function saving(value){editorSaving=!!value;announce();}
  function concealed(value){document.documentElement.classList.toggle('mg-concealed',value);}
  function lock(message=null){
@@ -154,14 +154,14 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  }
  async function request(action,body={}){
   if(vault.meta?.tested&&!vault.unlocked&&!onlineOnly)throw new Error('Unlock MG Coaching to continue.');
-  if(!vault.enabled||!vault.unlocked){const writing=['personal-save','personal-delete','profile','day-save','review','save-template','workout-import','workout-notes','training-save'].includes(action);if(writing)writeActivity(true);try{return await transport(action,body);}finally{if(writing)writeActivity(false);}}
+  if(!vault.enabled||!vault.unlocked){const writing=['personal-save','personal-delete','profile','day-save','review','save-template','workout-import','workout-notes','training-save'].includes(action);if(writing)writeActivity(true,action==='training-save');try{return await transport(action,body);}finally{if(writing)writeActivity(false,action==='training-save');}}
   await checkTime();if(!vault.unlocked)throw new Error('Unlock MG Coaching to continue.');
   if(['personal-save','personal-delete','profile','day-save','save-template','review','training-save'].includes(action)){
    const payload=structuredClone(body);if((action==='save-template'||action==='personal-save'&&payload.source==='own')&&!payload.id)payload.id=random();
-   const result=optimistic(action,payload);writeActivity(true);try{await vault.queue(action,payload,result,target(action,payload));}finally{writeActivity(false);}void synchronize();return result;
+   const result=optimistic(action,payload);writeActivity(true,action==='training-save');try{await vault.queue(action,payload,result,target(action,payload));}finally{writeActivity(false,action==='training-save');}void synchronize();return result;
   }
   const mutable=['activity','personal-restore','seen','workout-import','workout-notes','revoke-passkey','register-options','register-verify','checkin-link'];
-  if(mutable.includes(action)){if(['activity','seen'].includes(action)&&!connected())return {ok:true};if(!connected())throw new Error(action==='activity'||action==='seen'?'This will refresh when online.':'Connect to the internet to complete this action. Your saved plans and food diary remain available offline.');const writing=!['activity','seen','checkin-link'].includes(action);if(writing)writeActivity(true);try{return await transport(action,body);}finally{if(writing)writeActivity(false);}}
+  if(mutable.includes(action)){if(['activity','seen'].includes(action)&&!connected())return {ok:true};if(!connected())throw new Error(action==='activity'||action==='seen'?'This will refresh when online.':'Connect to the internet to complete this action. Your saved plans and food diary remain available offline.');const writing=!['activity','seen','checkin-link'].includes(action);if(writing)writeActivity(true,action==='training-save');try{return await transport(action,body);}finally{if(writing)writeActivity(false,action==='training-save');}}
   const cached=vault.cached(action,body),readEpoch=vault.state.editEpoch||0;
   if(connected()&&!onlineRequired){
    try{const result=await transport(action,body);if(['bootstrap','day','templates','training-state','training-item'].includes(action)&&(vault.state.editEpoch||0)!==readEpoch){const latest=vault.cached(action,body);if(latest!==undefined)return structuredClone(latest);}

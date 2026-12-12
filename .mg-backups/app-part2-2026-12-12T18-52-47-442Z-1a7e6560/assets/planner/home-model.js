@@ -1,0 +1,32 @@
+export const localDay=(value=Date.now())=>{const d=new Date(value);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+export function homeSchedule(value={}){
+ const cardio=value.cardio||{},number=(v,max)=>Number.isFinite(Number(v))&&Number(v)>0?Math.min(max,Number(v)):null;
+ return {weightDaily:value.weightDaily!==false,workouts:(Array.isArray(value.workouts)?value.workouts:[]).slice(0,100).filter(row=>typeof row.templateId==='string').map(row=>({templateId:row.templateId.slice(0,150),weekdays:[...new Set((Array.isArray(row.weekdays)?row.weekdays:[]).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))]})),cardio:{weeklyMinutes:number(cardio.weeklyMinutes,10080),bpmMin:number(cardio.bpmMin,250),bpmMax:number(cardio.bpmMax,250),intensity:String(cardio.intensity||'').trim().slice(0,500),activity:String(cardio.activity||'').trim().slice(0,500)}};
+}
+export function greeting(name,now=new Date()){
+ const hour=now.getHours(),key=hour<5?'late':hour<12?'morning':hour<18?'afternoon':'evening';
+ return {key,firstName:String(name||'').trim().split(/\s+/u)[0]||''};
+}
+export function weekBounds(now=new Date()){
+ const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());start.setDate(start.getDate()-(start.getDay()+6)%7);const end=new Date(start);end.setDate(end.getDate()+7);return {start:localDay(start),end:localDay(end)};
+}
+export function cardioMinutes(state,now=new Date()){
+ const {start,end}=weekBounds(now),inside=row=>!row.deleted&&row.date>=start&&row.date<end;
+ const manual=(state.cardioLogs||[]).filter(inside).reduce((sum,row)=>sum+row.minutes,0);
+ const logged=(state.sessions||[]).filter(row=>inside(row)&&row.status==='complete').reduce((sum,row)=>sum+(row.exercises||[]).filter(ex=>ex.type==='distance'||['mg:jump-rope','mg:stair-climber','mg:elliptical'].includes(ex.exerciseId)||ex.category==='cardio').reduce((seconds,ex)=>seconds+(ex.setRows||[]).filter(set=>set.completed).reduce((total,set)=>total+(set.seconds||0),0),0)/60,0);
+ return Math.round((manual+logged)*10)/10;
+}
+export function homeTasks({schedule,state,checkins=[],checkinSummary={},now=new Date()}){
+ const date=localDay(now),tasks=[],weights=(state.bodyWeights||[]).filter(row=>!row.deleted);
+ if(schedule.weightDaily)tasks.push({id:'weight',kind:'weight',key:'logWeight',complete:weights.some(row=>row.date===date)});
+ const last=checkinSummary.last,submitted=last?.submittedAt&&localDay(last.submittedAt)===date;
+ if(checkins.length||checkinSummary.nextDue&&checkinSummary.nextDue<=date||submitted)tasks.push({id:'checkin',kind:'checkin',key:'completeCheckin',complete:!!submitted});
+ for(const row of schedule.workouts.filter(row=>row.weekdays.includes(now.getDay()))){const entry=(state.coachTemplates||[]).find(entry=>entry.id===row.templateId);if(entry)tasks.push({id:'workout:'+entry.id,kind:'workout',label:entry.template.name,templateId:entry.id,complete:(state.sessions||[]).some(session=>!session.deleted&&session.status==='complete'&&session.date===date&&session.source?.kind==='coach'&&session.source.id===entry.id)});}
+ return tasks;
+}
+export function normaliseHomeEntry(kind,value,now=Date.now()){
+ const recordedAt=Number(value.recordedAt),date=String(value.date||'');
+ if(!Number.isSafeInteger(recordedAt)||recordedAt<0||recordedAt>now+86400000||!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00Z').toISOString().slice(0,10)!==date)throw new Error('Enter a valid recording date.');
+ if(kind==='weight'){const valueKg=Number(value.valueKg);if(!Number.isFinite(valueKg)||valueKg<=0||valueKg>1000)throw new Error('Enter a body weight between 0 and 1,000 kg.');return {valueKg:Math.round(valueKg*1000)/1000,recordedAt,date};}
+ const minutes=Number(value.minutes);if(!Number.isFinite(minutes)||minutes<=0||minutes>1440)throw new Error('Enter cardio minutes between 0 and 1,440.');return {minutes:Math.round(minutes*100)/100,activity:String(value.activity||'').trim().slice(0,500),recordedAt,date};
+}

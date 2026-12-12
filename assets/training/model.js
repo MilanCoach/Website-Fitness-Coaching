@@ -1,4 +1,4 @@
-import {matchExercise} from './catalogue.js';
+import {matchExercise,CATEGORIES,MUSCLE_GROUPS} from './catalogue.js';
 // Training snapshots use canonical kg, metres and seconds. Display units never rewrite history.
 export const copy = value => structuredClone(value);
 export const id = () => crypto.randomUUID();
@@ -21,9 +21,12 @@ export function numeric(value, max=1e7) {
 export const notes = value => ({coach:text(value?.coach),client:text(value?.client)});
 export function exerciseDefinition(value) {
  const name=text(value?.name,200);if(!name)error('Enter an exercise name.');
- const result={id:text(value.id,120)||id(),name,type:TYPES.includes(value.type)?value.type:'weighted',names:{},aliases:[]};
+ const result={id:text(value.id,120)||id(),name,type:TYPES.includes(value.weightMode||value.type)?value.weightMode||value.type:'weighted',names:{},aliases:[]};
  for(const language of ['en','de','fr','sr'])if(value.names?.[language])result.names[language]=text(value.names[language],200);
- result.aliases=(value.aliases||[]).slice(0,30).map(alias=>text(alias,200));return result;
+ result.aliases=(value.aliases||[]).slice(0,30).map(alias=>text(alias,200));
+ if(value.category!=null){if(!CATEGORIES.includes(value.category))error('Choose a valid exercise category.');result.category=value.category;}
+ if(value.muscleGroups!=null){if(!Array.isArray(value.muscleGroups)||value.muscleGroups.some(key=>!MUSCLE_GROUPS.includes(key)))error('Choose valid muscle groups.');result.muscleGroups=[...new Set(value.muscleGroups)];}
+ return result;
 }
 export const exerciseName=(exercise,language='en')=>exercise.names?.[language]||exercise.name;
 export const legacyExerciseId=name=>'legacy:'+text(name,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
@@ -33,7 +36,7 @@ export function setRow(value={}) {
  return row;
 }
 export function columns(type) {
- return type==='time'?['seconds']:type==='distance'?['distanceM','seconds']:type==='reps'?['reps']:type==='assisted'?['assistanceKg','reps']:['weightKg','reps'];
+ return type==='time'?['seconds']:type==='distance'?['distanceM','seconds']:type==='reps'||type==='bodyweight'?['reps']:type==='assisted'?['assistanceKg','reps']:['weightKg','reps'];
 }
 export function validCompleted(exercise,set) {
  if(!set.completed)return false;
@@ -48,11 +51,14 @@ export function normaliseExercise(value,language='en') {
  let rows=value.setRows;
  if(!Array.isArray(rows)){const count=/^\d+$/.test(String(value.sets))?Math.min(100,Number(value.sets)):1;rows=Array.from({length:count},(_,index)=>({id:text(value.id,70)+'-set-'+index,reps:/^\d+$/.test(String(value.reps))?Number(value.reps):null}));}
  if(rows.length>200)error('Use at most 200 sets in one exercise.');
- return {id:text(value.id,100)||id(),exerciseId:definition.id,name:definition.name,names:definition.names,type:definition.type,notes:{...notes(value.notes),coach:text(value.notes?.coach||legacyGuidance)},sessionNote:text(value.sessionNote),restSeconds:numeric(value.restSeconds??restValue(value.rest),86400),group:text(value.group,100),alternatives:(value.alternatives||[]).slice(0,30).map(exerciseDefinition),setRows:rows.map(setRow),instructions:copy(value.instructions||{})};
+ return {id:text(value.id,100)||id(),exerciseId:definition.id,name:definition.name,names:definition.names,type:definition.type,...(value.category!=null?{category:definition.category}:{}),...(value.muscleGroups!=null?{muscleGroups:definition.muscleGroups}:{}),notes:{...notes(value.notes),coach:text(value.notes?.coach||legacyGuidance)},sessionNote:text(value.sessionNote),restSeconds:numeric(value.restSeconds??restValue(value.rest),86400),group:text(value.group,100),alternatives:(value.alternatives||[]).slice(0,30).map(exerciseDefinition),setRows:rows.map(setRow),instructions:copy(value.instructions||{})};
+}
+export function templateCardio(value){
+ if(!value)return null;const minutes=numeric(value.minutes,1440);if(!minutes)return null;return {minutes,bpmMin:numeric(value.bpmMin,250),bpmMax:numeric(value.bpmMax,250),intensity:text(value.intensity,500),activity:text(value.activity,500)};
 }
 export function template(value={},language='en') {
  if(!Array.isArray(value.exercises||[])||(value.exercises||[]).length>100)error('Use at most 100 exercises in one template.');
- return {id:text(value.id,100)||id(),name:text(value.name||value.title,200)||'New template',notes:notes(value.notes||{coach:value.instructions||''}),exercises:(value.exercises||[]).map(row=>normaliseExercise(row,language)),restSeconds:numeric(value.restSeconds,86400),folder:text(value.folder,200),order:numeric(value.order??0,1e9)||0};
+ return {id:text(value.id,100)||id(),name:text(value.name||value.title,200)||'New template',notes:notes(value.notes||{coach:value.instructions||''}),...(value.cardio?{cardio:templateCardio(value.cardio)}:{}),exercises:(value.exercises||[]).map(row=>normaliseExercise(row,language)),restSeconds:numeric(value.restSeconds,86400),folder:text(value.folder,200),order:numeric(value.order??0,1e9)||0};
 }
 export function legacyRoutine(value,language='en') {
  const result=template(value,language);
@@ -60,7 +66,7 @@ export function legacyRoutine(value,language='en') {
  return {...result,instructions:result.notes.coach,strongUrl:'',exercises:result.exercises.map(exercise=>({...exercise,sets:String(exercise.setRows.length),reps:'',effort:'',rest:exercise.restSeconds==null?'':String(exercise.restSeconds),demoUrl:''}))};
 }
 export function structure(value) {
- return JSON.stringify({name:value.name,restSeconds:value.restSeconds??null,exercises:(value.exercises||[]).map(exercise=>({id:exercise.exerciseId,type:exercise.type,group:exercise.group,sets:exercise.setRows.map(set=>set.type),rest:exercise.restSeconds}))});
+ return JSON.stringify({name:value.name,restSeconds:value.restSeconds??null,exercises:(value.exercises||[]).map(exercise=>({id:exercise.exerciseId,type:exercise.type,group:exercise.group,sets:exercise.setRows.map(set=>set.type),rest:exercise.restSeconds,...(exercise.category?{category:exercise.category}:{}),...(exercise.muscleGroups?{muscleGroups:exercise.muscleGroups}:{})})),...(value.cardio?{cardio:value.cardio}:{})});
 }
 export function reusable(session) {
  const result=template(session);for(const exercise of result.exercises){exercise.sessionNote='';for(const set of exercise.setRows)set.completed=false;}return result;
@@ -94,7 +100,7 @@ export function normaliseSession(value) {
  if(result.status==='complete'&&(result.completedAt==null||result.durationSeconds==null))error('Set the workout duration and completion date.');
  result.source=value.source?{kind:['coach','personal'].includes(value.source.kind)?value.source.kind:'personal',id:text(value.source.id,100),versionId:text(value.source.versionId,100)||null,templateVersion:text(value.source.templateVersion,150)||null,name:text(value.source.name,200)}:null;
  result.startingTemplate=value.startingTemplate?template(value.startingTemplate):null;
- result.workoutNote=text(value.workoutNote);result.report=text(value.report);result.timer=value.timer?{endAt:numeric(value.timer.endAt,1e15),remaining:numeric(value.timer.remaining,86400),exerciseId:text(value.timer.exerciseId,100),paused:value.timer.paused===true}:null;
+ result.workoutNote=text(value.workoutNote);result.report=text(value.report);result.timer=value.timer?{endAt:numeric(value.timer.endAt,1e15),remaining:numeric(value.timer.remaining,86400),exerciseId:text(value.timer.exerciseId,100),...(value.timer.setId?{setId:text(value.timer.setId,100)}:{}),...(value.timer.durationSeconds!=null?{durationSeconds:numeric(value.timer.durationSeconds,86400)}:{}),paused:value.timer.paused===true}:null;
  for(const exercise of result.exercises)for(const set of exercise.setRows)if(set.completed&&!validCompleted(exercise,set))error('Complete the values for each checked set, or uncheck it.');
  return result;
 }

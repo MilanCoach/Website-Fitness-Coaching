@@ -52,7 +52,7 @@ export class PrivateVault {
   const boot=this.cached('bootstrap');
   if(action==='training-save'){
    const data=this.cached('training-state'),fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests',weight:'bodyWeights',cardio:'cardioLogs'};
-   if(data){if(payload.kind==='session'&&payload.value.legacyIdentities?.length){const hidden=new Set(payload.value.legacyIdentities);data.legacy=data.legacy.filter(row=>!hidden.has(row.identity));}if(payload.kind==='settings')data.settings=structuredClone(result);else{const field=fields[payload.kind];data[field]=(data[field]||[]).filter(row=>row.id!==payload.id);if(!payload.deleted)data[field].push(structuredClone(result));}}
+   if(data){if(payload.kind==='template'){data.archivedTemplates=(data.archivedTemplates||[]).filter(row=>row.id!==payload.id);if(payload.deleted)data.archivedTemplates.push(structuredClone(result));}if(payload.kind==='session'&&payload.value.legacyIdentities?.length){const hidden=new Set(payload.value.legacyIdentities);data.legacy=data.legacy.filter(row=>!hidden.has(row.identity));}if(payload.kind==='settings')data.settings=structuredClone(result);else{const field=fields[payload.kind];data[field]=(data[field]||[]).filter(row=>row.id!==payload.id);if(!payload.deleted)data[field].push(structuredClone(result));}}
    this.state.cache[this.cacheKey('training-item',{kind:payload.kind,id:payload.id})]=structuredClone(result);
   }
 

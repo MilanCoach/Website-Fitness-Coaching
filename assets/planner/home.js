@@ -1,7 +1,7 @@
 import {e,p,button,field,panel,safe,validateFields,confirm} from './ui.js';
 import {icon} from './icons.js';
 import {uid} from './model.js';
-import {greeting,homeSchedule,homeTasks,localDay,cardioMinutes} from './home-model.js';
+import {greeting,homeSchedule,homeTasks,localDay,cardioMinutes,cardioPrescription} from './home-model.js';
 import {appText,appLocale} from './app-locale.js';
 export function homeHeading(profile,onSettings,now=new Date()){
  const language=profile.preferences.language||'en',{key,firstName}=greeting(profile.name,now),text=appText(language,key),wrap=Array.from(text+(firstName?', '+firstName:'')).length>24;
@@ -10,6 +10,7 @@ export function homeHeading(profile,onSettings,now=new Date()){
 export async function homePage(content,{data,api,navigate,openCheckin,openTemplate,refresh}){
  const language=data.profile.preferences.language||'en',t=key=>appText(language,key),locale=appLocale(language),state=await api('training-state');if(!content.isConnected)return;
  const schedule=homeSchedule(data.profile.preferences.homeSchedule),now=new Date(),formatDate=value=>new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(new Date(value+'T12:00'));
+ schedule.cardio=cardioPrescription(schedule,state);
  const tasks=data.departure?[]:homeTasks({schedule,state,checkins:data.checkins,checkinSummary:data.checkinSummary,now}),pending=tasks.filter(row=>!row.complete),done=tasks.filter(row=>row.complete),today=e('section',{class:'home-section home-today'},e('h2',{},t('today')));
  const openTask=row=>row.kind==='weight'?record('weight'):row.kind==='checkin'?openCheckin():openTemplate(row.templateId);
  const taskRow=row=>e('button',{type:'button',class:'home-task'+(row.complete?' home-task-complete':''),onclick:safe(()=>openTask(row))},e('span',{class:'home-task-circle','aria-hidden':'true'},row.complete?icon('check'):null),e('span',{},row.label||t(row.key)),icon('chevron'));
