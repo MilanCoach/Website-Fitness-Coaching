@@ -1,8 +1,9 @@
+import {normaliseHomeEntry} from '../assets/planner/home-model.js';
 import {fail,hash,clean} from './onboarding-core.js';
 import {template,normaliseSession,exerciseDefinition,notes,editedMarkers,copy,summary,csv,day} from '../assets/training/model.js';
 import {matchExercise} from '../assets/training/catalogue.js';
 
-const kinds=['session','template','draft','exercise','pin','settings','request'];
+const kinds=['session','template','draft','exercise','pin','settings','request','weight','cardio'];
 const validId=value=>typeof value==='string'&&value.length<=150&&/^[\p{L}\p{N}_.: -]+$/u.test(value);
 const rowValue=row=>row?{...JSON.parse(row.snapshot),id:row.id,revision:row.revision,deleted:!!row.deleted,updatedAt:row.updated_at}:null;
 export function createTraining({now=()=>Date.now(),store}={}){
@@ -22,7 +23,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   const of=kind=>all.filter(row=>row.kind===kind&&!row.value.deleted).map(row=>row.value);
   const legacyRows=((await db(env).prepare('SELECT snapshot FROM planner_workout_sets WHERE client_id=?1 ORDER BY date,identity').bind(clientId).all()).results||[]).map(row=>{const set=JSON.parse(row.snapshot);return {...set,exerciseId:matchExercise(set.exercise)?.id||'legacy:'+String(set.exercise||'').trim().toLowerCase()};});
   const adopted=new Set(all.filter(row=>row.kind==='session').flatMap(row=>row.value.legacyIdentities||[])),legacy=legacyRows.filter(row=>!adopted.has(row.identity));
-  return {...await programme(env,clientId),sessions:of('session'),templates:of('template'),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
+  return {...await programme(env,clientId),sessions:of('session'),bodyWeights:of('weight'),cardioLogs:of('cardio'),templates:of('template'),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
  }
  function protect(snapshot,reference){
   snapshot.notes={...notes(snapshot.notes),coach:reference?.notes?.coach||''};
@@ -33,7 +34,8 @@ export function createTraining({now=()=>Date.now(),store}={}){
   const {kind,id}=input;if(!kinds.includes(kind)||!validId(id))fail('training_invalid',400);
   const previous=await item(env,clientId,kind,id),expected=input.revision??0;if(!Number.isInteger(expected)||expected<0||expected!==(previous?.revision||0))fail('planner_conflict',409);
   const value=input.value||{},deleted=input.deleted===true;let snapshot;
-  if(kind==='session'){
+  if(kind==='weight'||kind==='cardio'){snapshot={id,...normaliseHomeEntry(kind,value,now())};
+  }else if(kind==='session'){
    snapshot=normaliseSession({...value,id});if(previous?.status==='complete'&&snapshot.status!=='complete')fail('training_completed',409);
    if(previous&&JSON.stringify(snapshot.source)!==JSON.stringify(previous.source))fail('training_source_changed',409);
    if(previous?.startingTemplate)snapshot.startingTemplate=copy(previous.startingTemplate);

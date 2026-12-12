@@ -1,3 +1,4 @@
+import {accountFor} from './billing-store.js';
 import {createTraining} from './training-store.js';
 import {makeTrainingPDF} from './training-pdf.js';
 import {phoneRequest} from './phone-access.js';
@@ -107,7 +108,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
   if(action==='activity')return json({ok:true});
   if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
-  if(client.status==='left'&&!['bootstrap','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(client.status==='left'&&!['bootstrap','account','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
   if(action==='training-state')return json(await training.state(env,id));
   if(action==='training-item')return json(await training.item(env,id,input.kind,input.id));
   if(action==='training-save')return json(await training.save(env,id,input,actor));
@@ -115,6 +116,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='training-pdf')return trainingPDF(env,id,input,origin);
   if(action==='sync-diagnostic')return json(await diagnostic(env,id,input));
   if(action==='nutrition-pdf')return nutritionPDF(env,id,input,origin);
+  if(action==='account'){const account=await accountFor(env,id);return json({account:account?{status:account.status,paymentMethod:account.method_summary||account.payment_method,nextPaymentAt:account.next_payment_at,nextPaymentAmount:account.next_payment_amount,cancelAt:account.cancel_at}:null});}
   if(action==='documents')return json(await documents.list(env,id,input));
   if(action==='document-file')return documents.file(env,id,input);
   if(action==='seen'){

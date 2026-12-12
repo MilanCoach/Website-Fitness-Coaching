@@ -1,3 +1,8 @@
+import {homeHeading,homePage} from './home.js';
+import {createSettings} from './settings.js';
+import {documentsPage} from './documents.js';
+import {unlockMenu,contractActions,contactSelector,unlockLanguage,rememberLanguage,installKeyboardLayout} from './app-controls.js';
+import {appText} from './app-locale.js';
 import {createTrainingClient} from '../training/client.js';
 import {tabNavigation,tabSwipes} from './navigation.js';
 import {icon} from './icons.js';
@@ -29,24 +34,19 @@ let lastRefresh=0,personalPlans=[],nutritionChoice='coach',nutritionDefaultSet=f
 let data,view='home',selected={},daily=null,personal=null,ownPlan=null,editPlan=null,baseVersionId=null,editSource='adjustments',ownSelected=false,nutritionTab='plan',dayDate=today(),revision=0,dirty=false,saving=false,saveFailure=false,saveTimer,savePromise=null,saveStatus,refreshing=false,nutritionRender=0,loadGeneration=0,firstVisit=false,lastActivity=Date.now(),lastHeartbeat=0,signingOut=false;
 const lang=()=>data?.profile.preferences.language||'en',t=key=>translate(lang(),key),foodLanguage=()=>data?.profile.preferences.foodLanguage||'en';
 async function webauthn(){if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use a current browser or contact your coach.');return import('/assets/vendor/simplewebauthn/index.js');}
-function brand(){return e('span',{class:'portal-wordmark','aria-label':'Milan Grubor'},e('span',{class:'monogram','aria-hidden':'true'}));}
-function headerControls({signedIn=false}={}){
- if(!signedIn||view!=='home')return null;
- return e('div',{class:'portal-header-actions'},e('button',{type:'button',class:'portal-settings-button','aria-label':t('settings'),onclick:safe(()=>setView('settings'))},icon('settings')));
-}
-async function login({expired=false}={}){
- clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup'),box=e('section',{class:'portal-login'},e('div',{class:'portal-header'},brand()),e('h1',{},setupToken?'Set up your passkey':'Your portal'),p(setupToken?'Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.':'Use your device PIN, Face ID, fingerprint or security key to sign in.','muted'));
+async function login({expired=false,auto=false,quiet=false}={}){
+ clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup'),box=e('section',{class:'portal-login'},unlockMenu(()=>login({expired})),e('h1',{},setupToken?'Set up your passkey':appText(unlockLanguage(),'yourPortal')),p(setupToken?'Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.':appText(unlockLanguage(),'signInHint'),'muted'));
  if(expired)box.append(p('Logged out due to inactivity. Sign in again to continue.','notice'));
  let setupCode='';const code=setupToken?field('Setup code','',value=>setupCode=value,{placeholder:'e.g. 1A2B3-4C5D6',required:true}):null;
  let signingIn=false;
- const action=button(setupToken?'Create passkey':'Sign in with a passkey',safe(async()=>{
+ let action;const authenticate=async()=>{
   if(signingIn)return;
   box.querySelector('[data-portal-error]')?.remove();
   if(setupToken&&!setupCode.trim())throw new Error('Enter the separate setup code Milan sent you.');
-  signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await rawApi(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await (pwa?pwa.onlineAuthentication(options.options):client.startAuthentication({optionsJSON:options.options}));const authenticated=await rawApi(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});if(pwa)await pwa.afterLogin(authenticated);history.replaceState(null,'',pwa?'/':'/client');lastActivity=Date.now();await open();if(pwa)void pwa.downloads();}catch(error){pwa?.discardAuthentication();if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error('Sign-in was not completed. Tap Sign in to try again, or choose another device that has your passkey.');throw error;}finally{signingIn=false;action.disabled=false;}
- }),'');
+  signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await rawApi(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await (pwa?pwa.onlineAuthentication(options.options):client.startAuthentication({optionsJSON:options.options}));const authenticated=await rawApi(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});if(pwa)await pwa.afterLogin(authenticated);history.replaceState(null,'',pwa?'/':'/client');lastActivity=Date.now();await open();if(pwa)void pwa.downloads();return !!data;}catch(error){pwa?.discardAuthentication();if(!setupToken||quiet)return false;if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error('Sign-in was not completed. Tap Sign in to try again, or choose another device that has your passkey.');throw error;}finally{signingIn=false;action.disabled=false;}
+ };action=button(setupToken?'Create passkey':appText(unlockLanguage(),'unlock'),safe(authenticate),'');
  if(code){box.append(code);code.querySelector('input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();action.click();}});}
- box.append(action,p(e('span',{},'Lost access? ',e('a',{href:'mailto:info@milangrubor.com?subject=Portal%20access%20recovery'},'Contact me'),' to get back in.'),'muted'),e('nav',{class:'portal-login-footer','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary'},'Cancel contract'),e('a',{href:'/cancel#withdraw',class:'button secondary'},'Withdraw from contract')));root.append(box);
+ box.append(action,button(appText(unlockLanguage(),'cantSignIn'),()=>contactSelector(unlockLanguage()),'quiet'),contractActions(unlockLanguage()));root.append(box);
  if(setupToken){
   action.disabled=true;
   const status=p('','portal-recovery-note'),requestCode=button('Request WhatsApp code',safe(async()=>{
@@ -63,14 +63,14 @@ async function login({expired=false}={}){
   try{const context=await refresh();code.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null),status,e('div',{class:'planner-actions'},requestCode,button('Check number verification',safe(refresh),'quiet')));}
   catch(error){action.before(p(error.message,'notice error'));}
  }
-
+ if(auto)return authenticate();
 }
 async function loadData({initial=false,background=false}={}){
  const generation=++loadGeneration,previous=data,editRevision=revision,editEpoch=mutationEpoch,next=await api('bootstrap');lastRefresh=Date.now();
  if(generation!==loadGeneration||background&&(navigation.busy()||dirty||saving||saveFailure||mutationCount||editEpoch!==mutationEpoch||revision!==editRevision||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))return false;
  for(const kind of ['nutrition','training'])if(initial||!selected[kind]||selected[kind].id===previous?.current[kind]?.id)selected[kind]=next.current[kind];
  if(initial)firstVisit=next.firstVisit;data=next;personal=data.personalPlan;ownPlan=data.ownPlan||null;personalPlans=data.personalPlans||data.ownPlan&&[data.ownPlan]||[];if(initial||!nutritionDefaultSet){const preferred=data.profile.preferences.nutritionDefault||'auto';nutritionChoice=preferred==='auto'?(data.current.nutrition?.plan.mode==='targets'?'diary':'coach'):preferred;if(nutritionChoice.startsWith('personal:')&&!personalPlans.some(row=>'personal:'+row.id===nutritionChoice))nutritionChoice=data.current.nutrition?.plan.mode==='targets'?'diary':'coach';nutritionDefaultSet=true;}
- if(ownSelected&&!ownPlan)ownSelected=false;if(!background)daily=null;document.documentElement.lang=lang();return true;
+ if(ownSelected&&!ownPlan)ownSelected=false;if(!background)daily=null;document.documentElement.lang=lang();rememberLanguage(lang());return true;
 }
 const appTabs=['home','nutrition','training','checkins'];
 const transitionCover=e('div',{class:'portal-transition',hidden:true,'aria-hidden':'true'},e('span',{class:'monogram'}));document.body.append(transitionCover);
@@ -78,23 +78,25 @@ const navigation=tabNavigation({cover:transitionCover,current:()=>view,onError:s
  if(!data)return;await flush();if(saveFailure||!data)return;
  const previous=view;view=next;
  try{await render();}catch(error){view=previous;await render();throw error;}
- window.scrollTo({top:0,behavior:'instant'});void markSeen(next).catch(()=>{});
+ root.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});void markSeen(next).catch(()=>{});
 }});
 tabSwipes({tabs:appTabs,current:navigation.destination,navigate:setView,enabled:()=>!!data});
+const settingsController=createSettings({getData:()=>data,api,navigate:setView,renderApp:render,setProfile:profile=>{if(data)data.profile=profile;},signOut:()=>signOut(false),webauthn,getPWA:()=>pwa,onPreferencesChanged:async patch=>{if(!data)return;document.documentElement.lang=lang();if(patch.nutritionDefault){nutritionChoice=patch.nutritionDefault==='auto'?(data.current.nutrition?.plan.mode==='targets'?'diary':'coach'):patch.nutritionDefault;nutritionDefaultSet=true;}if(patch.language||view==='settings'||patch.exerciseLanguage&&view==='training'||patch.foodLanguage&&view==='nutrition'){await flush();await render({preserveTraining:view==='training'});}}});
+installKeyboardLayout();
 async function open(){try{await loadData({initial:true});view='home';nutritionTab='plan';await render();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
-async function setView(next){if(!data)return;await navigation.go(next);void refreshOnReturn({force:true});}
+async function setView(next){if(!data)return;if(next==='settings'&&view!=='settings')settingsController.reset();await navigation.go(next);void refreshOnReturn({force:true});}
 function hasUpdate(key){const state=data.portalState||{};if(key==='checkins')return data.checkins.some(row=>(row.created_at||0)>(state.seen_checkin_at||0))||(data.checkinSummary?.last?.reviewedAt||0)>(state.seen_checkin_at||0);return ['nutrition','training'].includes(key)&&data.current[key]&&data.current[key].id!==state['seen_'+key];}
 function navLabel(key){return e('span',{},t(key),hasUpdate(key)?e('span',{class:'portal-ping','aria-label':'New update'}):null);}
-async function render(){
+async function render({preserveTraining=false}={}){
  if(!data)return;
  document.documentElement.lang=lang();
  nutritionRender++;root.replaceChildren();
- const header=e('header',{class:'portal-header'+(view==='home'?' portal-home-header':'')},view==='home'?null:brand(),headerControls({signedIn:true})),content=e('div',{class:'portal-content','data-view':view}),nav=e('nav',{class:'portal-nav','aria-label':'Client dashboard'}),shell=e('div',{class:'client-portal','data-view':view},header,content);
+ const header=e('header',{class:'portal-header'+(view==='home'?' portal-home-header':'')},view==='home'?homeHeading(data.profile,()=>setView('settings')):null),content=e('div',{class:'portal-content','data-view':view}),nav=e('nav',{class:'portal-nav','aria-label':'Client dashboard'}),shell=e('div',{class:'client-portal','data-view':view},header,content);
  for(const key of appTabs)nav.append(e('button',{type:'button','aria-current':view===key?'page':null,'aria-label':t(key),'aria-description':hasUpdate(key)?'New update available':null,onclick:safe(()=>setView(key))},icon(key),navLabel(key)));
  nav.append(e('a',{href:'https://wa.me/4915204380224',class:'portal-whatsapp-tab','aria-label':'WhatsApp',target:'_blank',rel:'noopener noreferrer'},icon('whatsapp')));root.append(shell,nav);
  if(data.departure)content.append(e('div',{class:'notice portal-departure'},p('Your portal access ends on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.departure.accessUntil))+' (Europe/Berlin).'),p('You have seven days after departure to download your plans and submitted documents.'),button('Download your documents',()=>setView('documents'),'quiet')));
- if(view==='home')home(content);else if(view==='nutrition')await nutritionPage(content);else if(view==='training')await training(content);else if(view==='checkins')checkins(content);else if(view==='documents')await documentsPage(content);else settings(content);
- if(pwa&&content.isConnected){if(view==='home')pwa.home(content);if(view==='settings')await pwa.settings(content);}
+ if(view==='home')await home(content);else if(view==='nutrition')await nutritionPage(content);else if(view==='training')await training(content,{preserve:preserveTraining});else if(view==='checkins')checkins(content);else if(view==='documents')await documentsPage(content,{language:lang(),api,download:downloadDocument,back:()=>setView('settings')});else await settingsController.render(content);
+
 }
 function checkinState(content){
  const summary=data.checkinSummary||{},last=summary.last,ready=data.checkins.length&&!data.departure,box=e('button',{type:'button',class:'planner-home-card portal-card',onclick:safe(()=>view==='checkins'&&ready?openCheckin():setView('checkins'))},view==='checkins'?null:e('h2',{},t('checkins')));
@@ -105,12 +107,7 @@ function checkinState(content){
  if(last&&!last.reviewedAt)box.append(p('Feedback is due within 48 hours after a complete check-in.','muted'));content.append(box);
 }
 async function openCheckin(){if(pwa)return pwa.openCheckin();try{const result=await api('checkin-link');location.assign(result.url);}catch(error){if(error.code==='checkin_not_available'){await loadData();await render();}showError(error);}}
-function home(content){
- content.append(e('h1',{},(firstVisit?'Welcome, ':'Welcome back, ')+data.profile.name));checkinState(content);
- for(const key of ['nutrition','training']){const version=data.current[key];content.append(e('button',{type:'button',class:'planner-home-card portal-card',onclick:()=>setView(key)},e('h2',{},navLabel(key)),p(version?version.title:'Your coach has not issued a plan yet.','muted')));}
- content.append(e('button',{type:'button',class:'planner-home-card portal-card',onclick:()=>setView('documents')},e('h2',{},'Your documents'),p('Download your submitted contracts, questionnaires and check-ins.','muted')));
- for(const [key,label]of Object.entries({overview:t('notes'),sleep:'Sleep',hydration:'Hydration',activity:'Activity',supplements:t('supplements'),trainingSetup:'Training setup'}))if(data.profile.guides[key])content.append(e('section',{class:'planner-home-card'},e('h2',{},label),p(data.profile.guides[key],'planner-prose')));
-}
+async function home(content){await homePage(content,{data,api,navigate:setView,openCheckin,openTemplate:async id=>{await setView('training');if(view==='training')await trainingController?.previewTemplate(id);},refresh:async()=>{await loadData();await render();}});}
 function versionPicker(kind,onChange){
  const versions=data.versions.filter(version=>version.kind===kind),select=e('select',{'aria-label':'Plan version'},versions.map(version=>e('option',{value:version.id},version.title+' · v'+version.sequence)));
  select.value=selected[kind]?.id||'';select.addEventListener('change',safe(async()=>{await flush();const result=await api('version',{id:select.value});selected[kind]=result.version;await onChange();}));return e('div',{class:'portal-version'},select);
@@ -208,28 +205,14 @@ async function copyDay(changed,renderMeals){
   results.append(button('Copy whole day',safe(async()=>{if(!await confirm('Copy whole day','Replace the foods on '+dayDate+' with a copy of '+sourceDate+'?'))return;editPlan.meals=clone(source.meals).map(meal=>({...meal,id:uid()}));changed();renderMeals();close(true);})));for(const meal of source.meals){const row=e('details',{},e('summary',{},meal.name),button('Copy meal',()=>{editPlan.meals.push({...clone(meal),id:uid()});changed();renderMeals();close(true);},'quiet'));for(const ingredient of meal.ingredients)row.append(button('Copy '+foodName(ingredient.food,foodLanguage()),()=>{let target=editPlan.meals.at(-1);if(!target){target=newMeal();target.name='Copied foods';editPlan.meals.push(target);}target.ingredients.push({...clone(ingredient),id:uid()});changed();renderMeals();close(true);},'quiet'));results.append(row);}
  })),results);});
 }
-async function training(content){trainingController??=createTrainingClient({api,getPWA:()=>pwa});await trainingController.mount(content,data);}
+async function training(content,options){trainingController??=createTrainingClient({api,getPWA:()=>pwa});await trainingController.mount(content,data,options);}
 function checkins(content){content.append(e('h1',{},t('checkins')),p('Your coach can see your logged nutrition and workouts for the check-in period.','muted'));checkinState(content);content.append(e('div',{class:'planner-actions'},button('Past submissions and documents',()=>setView('documents'),'quiet')));}
-async function documentsPage(content){
- content.append(e('h1',{},'Your documents'),p('Your submitted documents and attachments. Plan versions can be downloaded from Nutrition and Training.','muted'));
- const list=e('div'),loadMore=button('Load more documents',safe(()=>load()),'quiet');content.append(list,loadMore);let cursor=null;
- async function load(){loadMore.disabled=true;try{const result=await api('documents',cursor?{cursor}:{});for(const row of result.documents){const kind={contract:'Coaching contract',guardian:'Guardian approval',questionnaire:'Onboarding questionnaire',checkin:'Check-in'}[row.kind]||'Document',card=e('section',{class:'planner-home-card'},e('h2',{},kind),p(new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeZone:'Europe/Berlin'}).format(new Date(row.createdAt)),'muted'));if(row.archived)card.append(p('Archived. Contact Milan for a copy.','muted'));for(const file of row.files)card.append(button(file.name,safe(()=>downloadDocument(row.id,file)),'quiet'));list.append(card);}if(!result.documents.length&&!cursor)list.append(p('No documents have been submitted yet.','muted'));cursor=result.nextCursor;loadMore.hidden=!cursor;}finally{loadMore.disabled=false;}}
- await load();
-}
 async function downloadDocument(id,file){if(pwa){const saved=await pwa.file('document-file',{id,file:file.id});downloadBlob(saved.blob,file.name);return;}const response=await fetch('/api/onboarding/client/document-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,file:file.id}),cache:'no-store'});if(!response.ok)throw new Error('This document could not be downloaded. Try again or contact Milan.');downloadBlob(await response.blob(),file.name);}
 async function downloadPlan(version,file){if(pwa){try{const saved=await pwa.file('file',{id:version.id,file});downloadBlob(saved.blob,saved.name);}catch(error){showError(error);}return;}const response=await fetch('/api/onboarding/client/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:version.id,file})});if(!response.ok){showError(new Error('The plan download is unavailable.'));return;}downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'plan');}
-function settings(content){
- const back=button('‹ '+t('home'),()=>setView('home'),'quiet portal-back');content.append(back);
- content.append(e('section',{class:'portal-appearance'},selectField('Theme',document.documentElement.dataset.theme||'dark',[['dark','Dark'],['light','Light']],value=>{if(document.documentElement.dataset.theme!==value)window.CoachingTheme?.toggle();})));
- if(data.departure){content.append(e('h1',{},t('settings')),button('Your documents',()=>setView('documents'),'quiet'),button(t('signOut'),()=>signOut(false),'quiet'));return;}
- const profile=clone(data.profile);if(profile.preferences.nutritionDefault?.startsWith('personal:')&&!personalPlans.some(row=>'personal:'+row.id===profile.preferences.nutritionDefault))profile.preferences.nutritionDefault='auto';content.append(e('h1',{},t('settings')),e('div',{class:'planner-grid'},selectField('Interface language',profile.preferences.language,[['en','English'],['de','Deutsch'],['fr','Français'],['sr','Srpski']],value=>profile.preferences.language=value),selectField('Food database language',profile.preferences.foodLanguage||'en',[['en','English'],['fr','Français']],value=>profile.preferences.foodLanguage=value),selectField('Food units',profile.preferences.massUnit,[['g','Grams'],['oz','Ounces'],['lb','Pounds']],value=>profile.preferences.massUnit=value),selectField('Training weight units',profile.preferences.weightUnit,[['kg','Kilograms'],['lb','Pounds']],value=>profile.preferences.weightUnit=value)),selectField('Default nutrition view',profile.preferences.nutritionDefault||'auto',[['auto','Automatic'],['coach','Coach meal plan'],['diary','Food diary'],...personalPlans.map(row=>['personal:'+row.id,row.plan.title])],value=>profile.preferences.nutritionDefault=value),button('Save preferences',safe(async()=>{data.profile=await api('profile',{...profile});nutritionChoice=profile.preferences.nutritionDefault==='auto'?(data.current.nutrition?.plan.mode==='targets'?'diary':'coach'):profile.preferences.nutritionDefault;nutritionDefaultSet=true;await render();})),e('h2',{class:'planner-note'},'Passkeys'),button('Add another passkey',safe(async()=>{const client=await webauthn(),options=await api('register-options'),label=await askText('Passkey label','Name this passkey','Additional passkey');if(label===null)return;const response=await client.startRegistration({optionsJSON:options.options});await api('register-verify',{challengeId:options.challengeId,response,label});await render();}),'quiet'));
- const keys=e('div');content.append(keys);safe(async()=>{const result=await api('passkeys');for(const key of result.passkeys)keys.append(e('div',{class:'saved-plan-row'},e('span',{},key.label),button('Remove',safe(async()=>{if(await confirm('Remove passkey','Remove this passkey from your coaching account?')){await api('revoke-passkey',{id:key.id});await render();}}),'quiet')));})();
- content.append(e('section',{class:'planner-home-card'},e('h2',{},'Account help'),button('Your submitted documents',()=>setView('documents'),'quiet'),p('For payment questions or changes to your coaching, contact Milan through WhatsApp or info@milangrubor.com.','muted')),e('hr'),button(t('signOut'),safe(()=>signOut(false)),'quiet'));
-}
 async function refreshOnReturn({force=false}={}){
  if(data&&Date.now()-lastActivity>=3600000){await signOut(true);return;}
  if(!data||document.hidden||refreshing||navigation.busy()||!force&&Date.now()-lastRefresh<30000||dirty||saving||saveFailure||trainingController?.pending()||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
- refreshing=true;try{const before=JSON.stringify([data.current,data.personalPlan,data.personalPlans,data.ownPlan,data.checkins,data.checkinSummary]);if(!await loadData({background:true}))return;if(before!==JSON.stringify([data.current,data.personalPlan,data.personalPlans,data.ownPlan,data.checkins,data.checkinSummary])){daily=null;await render();}}catch(error){if(error.code==='client_sign_in_required'&&!dirty&&!saving&&!saveFailure){data=null;await login();}else showError(error);}finally{refreshing=false;}
+ refreshing=true;try{const before=JSON.stringify([data.profile,data.current,data.personalPlan,data.personalPlans,data.ownPlan,data.checkins,data.checkinSummary]);if(!await loadData({background:true}))return;if(before!==JSON.stringify([data.profile,data.current,data.personalPlan,data.personalPlans,data.ownPlan,data.checkins,data.checkinSummary])){daily=null;await render();}}catch(error){if(error.code==='client_sign_in_required'&&!dirty&&!saving&&!saveFailure){data=null;await login();}else showError(error);}finally{refreshing=false;}
 }
 async function markSeen(kind){
  if(!['nutrition','training','checkins'].includes(kind))return;
@@ -239,7 +222,7 @@ async function markSeen(kind){
 }
 async function signOut(expired=false){
  if(expired&&pwa){try{await flush();}catch{}pwa.lock('Logged out due to inactivity');return;}
- if(signingOut)return;signingOut=true;
+ if(signingOut)return;signingOut=true;settingsController.cancel();
  try{try{await flush();}catch{}await rawApi('logout').catch(()=>{});if(pwa)await pwa.signOut();trainingController?.dispose();trainingController=null;data=null;nutritionDefaultSet=false;personalPlans=[];dirty=false;saving=false;saveFailure=false;personal=null;ownPlan=null;daily=null;editPlan=null;selected={};for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();await login({expired});}finally{signingOut=false;}
 }
 const activity=event=>{if(!event.isTrusted||!data||signingOut)return;if(Date.now()-lastActivity>=3600000){void signOut(true);return;}lastActivity=Date.now();if(Date.now()-lastHeartbeat>15000){lastHeartbeat=Date.now();api('activity').catch(error=>{if(error.code==='client_sign_in_required')void signOut(true);});}};
@@ -248,5 +231,5 @@ const idleInterval=setInterval(()=>{if(data&&Date.now()-lastActivity>=3600000)vo
 window.addEventListener('focus',()=>{if(data&&Date.now()-lastActivity>=3600000)void signOut(true);else void refreshOnReturn();});document.addEventListener('visibilitychange',refreshOnReturn);
 window.addEventListener('pagehide',()=>{if(dirty)void flush().catch(()=>{});});
 window.addEventListener('beforeunload',event=>{if(dirty||saving||saveFailure||trainingController?.pending()){event.preventDefault();event.returnValue='';}});
-if(document.documentElement.dataset.mgApp==='true')pwa=createPWA({root,transport:rawApi,getBootstrap:()=>data,clearPrivate:()=>{trainingController?.dispose();trainingController=null;clearTimeout(saveTimer);loadGeneration++;nutritionRender++;data=null;personal=null;ownPlan=null;daily=null;editPlan=null;selected={};dirty=false;saveFailure=false;saving=false;saveStatus=null;signingOut=false;for(const dialog of document.querySelectorAll('dialog')){if(dialog.open)dialog.close();else dialog.remove();}root.replaceChildren();},onOpen:open,onLogin:login,onRefresh:async()=>{await loadData();await render();}});
+if(document.documentElement.dataset.mgApp==='true')pwa=createPWA({root,transport:rawApi,getBootstrap:()=>data,clearPrivate:()=>{settingsController.cancel();trainingController?.dispose();trainingController=null;clearTimeout(saveTimer);loadGeneration++;nutritionRender++;data=null;personal=null;ownPlan=null;daily=null;editPlan=null;selected={};dirty=false;saveFailure=false;saving=false;saveStatus=null;signingOut=false;for(const dialog of document.querySelectorAll('dialog')){if(dialog.open)dialog.close();else dialog.remove();}root.replaceChildren();},onOpen:open,onLogin:login,onRefresh:async()=>{await loadData();await render();}});
 if(pwa)await pwa.start();else if(new URLSearchParams(location.hash.slice(1)).has('setup'))await login();else await open();

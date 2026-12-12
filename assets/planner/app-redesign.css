@@ -1,0 +1,124 @@
+:root[data-app-theme=black]{color-scheme:dark;--page:#000;--bg:#000;--surface:#191919;--paper:#191919;--glass:rgb(25 25 25 / 95%);--quiet:#191919;--field:#191919;--text:#e9e9e9;--supporting:#b5b5b5;--muted:#969696;--hint:#969696;--divider:#242424;--border:#242424;--outline:#6d6d6d;--shadow:none}
+:root[data-app-theme=black] .mg-client .planner{--pl-bg:#000;--pl-surface:#191919;--pl-field:#191919;--pl-text:#e9e9e9;--pl-muted:#969696;--pl-line:#242424;--pl-accent:#e9e9e9}
+html:has(body.mg-client){-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;scroll-padding-block:24px calc(24px + var(--app-keyboard,0px))}
+body.mg-client{background:var(--page);color:var(--text);overscroll-behavior-y:contain}
+html:has(body.mg-client #portal){height:100%;overflow:hidden}
+body.mg-client:has(#portal){position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+.mg-client #portal{position:fixed;left:0;right:0;top:var(--app-viewport-top,0px);height:var(--app-viewport-height,100svh);min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-block:20px;}
+.mg-client .client-portal{padding-top:max(2px,env(safe-area-inset-top,0px));padding-bottom:calc(var(--app-bottom-space) + 24px)}
+.app-keyboard-open .mg-client .client-portal{padding-bottom:28px}
+.mg-client .planner-dialog{max-height:calc(var(--app-viewport-height,100svh) - 24px)}
+.mg-client .portal-header{min-height:0;margin:0;padding:0;display:block}
+.mg-client .portal-header:empty{display:none}
+.mg-client .planner input,.mg-client .planner textarea,.mg-client .planner select,.mg-client .pwa-cover select{font-size:16px!important}
+.mg-client button,.mg-client a,.mg-client input,.mg-client summary,.mg-client label{-webkit-tap-highlight-color:transparent}
+.mg-client .training-action:active,.mg-client .training-workout-name:active,.mg-client .training-timer button:active{background:transparent;box-shadow:none}
+.mg-client button:focus-visible,.mg-client a:focus-visible,.mg-client summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.mg-client .app-keyboard-open .portal-nav,.app-keyboard-open .mg-client .portal-nav{display:none}
+.app-keyboard-open .mg-client .pwa-status{bottom:12px}
+.mg-client .portal-home-header{margin-bottom:20px}
+.mg-client .home-heading{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:0 6px}
+.mg-client .home-heading .home-greeting{font-size:19px;font-weight:600;letter-spacing:-.3px;line-height:1.35;margin:0;min-width:0;padding-top:12px;white-space:nowrap;overflow:hidden}
+.mg-client .home-greeting-wrap .home-first-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mg-client .home-heading .portal-settings-button{margin-right:-8px;margin-top:3px;justify-self:end;padding:12px}
+.mg-client .home-heading .portal-settings-button svg{width:19px;height:19px}
+.mg-client .home-date{grid-column:1/-1;color:var(--pl-muted);font-size:11px;font-weight:400;margin:1px 0 0;line-height:1.5}
+.mg-client .home-section{border:0;border-bottom:1px solid var(--pl-line);padding:17px 0 20px;margin:0;background:transparent}
+.mg-client .home-section:first-child{padding-top:0}
+.mg-client .home-section:last-child{border-bottom:0}
+.mg-client .home-section h2{font-size:15px;font-weight:600;line-height:1.4;margin:0 0 9px;letter-spacing:-.15px}
+.mg-client .home-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:30px}
+.mg-client .home-section-heading h2{margin:0}
+.mg-client .home-add{display:grid;place-items:center;min-width:44px;min-height:44px;margin:-7px -8px -7px 0;padding:12px;border:0;background:transparent;color:var(--pl-text)}
+.mg-client .home-add svg{width:16px;height:16px}
+.mg-client .home-task{display:flex;align-items:center;gap:8px;min-height:36px;width:100%;padding:5px 0;border:0;background:transparent;text-align:left;color:var(--pl-text);font:inherit;font-size:13px}
+.mg-client .home-task>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}
+.mg-client .home-task>svg{width:13px;height:13px;color:var(--pl-muted);margin-left:auto}
+.mg-client .home-task-circle{width:13px;height:13px;flex:none;border-radius:50%;background:var(--pl-muted);display:grid;place-items:center}
+.mg-client .home-task-circle svg{width:10px;height:10px;color:var(--pl-bg);stroke-width:2.5}
+.mg-client .home-task-complete{color:var(--pl-muted)}
+.mg-client .home-completed{border:0;margin:3px 0 -3px;padding:0;background:transparent}
+.mg-client .home-completed>summary{display:flex;align-items:center;gap:5px;min-height:36px;width:100%;padding:6px 0;list-style:none;font-size:11px;color:var(--pl-muted);cursor:pointer}
+.mg-client .home-completed>summary::-webkit-details-marker{display:none}
+.mg-client .home-completed>summary svg{width:12px;height:12px}
+.mg-client .home-completed[open]>summary svg{transform:rotate(180deg)}
+.mg-client .home-weight-value,.mg-client .home-cardio-numbers{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mg-client .home-weight-value>strong{font-size:23px;font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums}
+.mg-client .home-weight-value>.button{font-size:11px;min-height:36px;padding:6px 0;color:var(--pl-muted)}
+.mg-client .home-secondary{color:var(--pl-muted);font-size:11px;line-height:1.5;margin:4px 0 0;font-weight:400}
+.mg-client .home-weight-chart{display:block;width:100%;height:66px;margin:12px 0 -1px;color:var(--pl-text);overflow:visible}
+.mg-client .home-weight-chart polyline{fill:none;stroke:currentColor;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.mg-client .home-weight-chart circle{fill:currentColor}
+.mg-client .home-cardio-numbers strong{font-size:13px;font-weight:600}
+.mg-client .home-cardio-numbers p{margin:0}
+.mg-client .home-cardio progress{display:block;appearance:none;width:100%;height:4px;margin:10px 0 12px;border:0;border-radius:10px;overflow:hidden;background:var(--pl-surface);accent-color:var(--pl-muted)}
+.mg-client .home-cardio progress::-webkit-progress-bar{background:var(--pl-surface)}
+.mg-client .home-cardio progress::-webkit-progress-value{background:var(--pl-muted);border-radius:10px}
+.mg-client .home-cardio progress::-moz-progress-bar{background:var(--pl-muted);border-radius:10px}
+.mg-client .home-upcoming{padding-top:26px}
+.mg-client .home-upcoming-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 0;min-height:58px;border:0;background:transparent;color:var(--pl-text);text-align:left;font:inherit}
+.mg-client .home-upcoming-item strong{font-size:13px;font-weight:500}
+.mg-client .home-upcoming-item svg{width:14px;height:14px;color:var(--pl-muted)}
+.mg-client .portal-content.app-settings{display:block;padding-top:0}
+.mg-client .app-page-heading{display:flex;align-items:center;gap:6px;margin:0 0 7px;min-height:48px}
+.mg-client .app-page-heading h1{min-width:0;overflow-wrap:anywhere;font-size:21px;margin:0;font-weight:600;letter-spacing:-.3px}
+.mg-client .app-back-icon{display:grid;place-items:center;border:0;padding:10px 6px 10px 0;margin-left:-3px;min-width:28px;min-height:44px;background:transparent;color:var(--pl-text)}
+.mg-client .app-back-icon svg{width:18px;height:18px}
+.mg-client .app-settings-group{margin:0 0 20px}
+.mg-client .app-settings-group h2{color:var(--pl-muted);text-transform:uppercase;font-size:11px;font-weight:400;margin:7px 0 2px}
+.mg-client .app-settings-row,.mg-client .app-contact-option{display:flex;align-items:center;gap:10px;min-height:59px;width:100%;border:0;border-bottom:1px solid var(--pl-line);border-radius:0;padding:12px 0;background:transparent;color:var(--pl-text);font:inherit;font-size:14px;text-decoration:none;text-align:left;cursor:pointer}
+.mg-client .app-settings-row svg,.mg-client .app-contact-option svg{width:17px;height:17px;flex:none}
+.mg-client .app-settings-row>svg:last-child,.mg-client .app-contact-option>svg:last-child{width:15px;height:15px;color:var(--pl-muted);margin-left:auto}
+.mg-client .app-row-label{min-width:0;flex:1;overflow-wrap:anywhere}
+.mg-client .app-settings-row small{font-size:12px;color:var(--pl-muted)}
+.mg-client .app-sign-out{color:var(--red,#ff9299);border-top:1px solid var(--pl-line);border-bottom:0;min-height:59px;margin-top:4px}
+.mg-client .app-sign-out>svg:last-child{display:none}
+.mg-client .app-sign-out>svg:first-child{display:block;color:inherit}
+.mg-client .app-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;font-size:11px;line-height:1.5;color:var(--supporting);margin:12px 0 2px}
+.mg-client .app-breadcrumb button{border:0;background:transparent;color:inherit;padding:5px 0;min-height:28px;font:inherit}
+.mg-client .app-information-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--pl-line);font-size:13px}
+.mg-client .app-information-row>span:last-child{text-align:right;overflow-wrap:anywhere;min-width:0}
+.mg-client .app-document-group{padding:12px 0 20px;border-bottom:1px solid var(--pl-line);margin:0 0 7px}
+.mg-client .app-document-group:last-of-type{border-bottom:0}
+.mg-client .app-document-group h2{color:var(--pl-muted);font-size:13px;font-weight:400;margin:5px 0 9px}
+.mg-client .app-document-row{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 0}
+.mg-client .app-document-row>svg{width:18px;height:18px;flex:none}
+.mg-client .app-document-info{min-width:0;flex:1}
+.mg-client .app-document-info strong{display:block;font-size:15px;line-height:1.3;font-weight:400;overflow-wrap:anywhere}
+.mg-client .app-document-info p{margin:4px 0 0;font-size:12px}
+.mg-client .app-document-download{display:grid;place-items:center;min-width:44px;min-height:44px;padding:12px;margin-right:-8px;border:0;background:transparent;color:var(--pl-text);text-decoration:none}
+.mg-client .app-document-download svg{width:17px;height:17px}
+.mg-client .app-language-row{touch-action:pan-y;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;border-bottom:1px solid var(--pl-line);font-size:14px}
+.mg-client .app-language-control{display:flex;align-items:center;flex:none}
+.mg-client .app-language-control button{border:0;background:transparent;color:var(--pl-text);font:inherit;min-height:44px;padding:7px;font-size:12px}
+.mg-client .app-language-arrow{display:grid;place-items:center;min-width:32px}
+.mg-client .app-language-arrow svg{width:14px;height:14px;color:var(--pl-muted)}
+.mg-client .app-language-value{min-width:66px;text-align:center}
+.mg-client .app-language-overlay{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgb(0 0 0 / 65%);color:#fff;font:14px/1.5 system-ui;backdrop-filter:blur(1px)}
+.mg-client .app-language-overlay p{margin:0}
+.mg-client .app-spinner{display:block;width:27px;height:27px;border:2px solid rgb(255 255 255 / 28%);border-top-color:#fff;border-radius:50%;animation:app-spin .75s linear infinite}
+@keyframes app-spin{to{transform:rotate(360deg)}}
+.mg-client .app-record-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--pl-line)}
+.mg-client .app-settings .planner-field{margin:16px 0}
+.mg-client .app-settings .pwa-settings{background:transparent;border:0;padding:0;margin:10px 0}
+.mg-client .app-settings .pwa-settings h2{display:none}
+.mg-client .app-settings .pwa-settings .saved-plan-row{border-bottom:1px solid var(--pl-line);padding:14px 0}
+.mg-client .pwa-cover{background:var(--page);padding:16px;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;top:var(--app-viewport-top,0px);bottom:auto;height:var(--app-viewport-height,100svh);overflow-y:auto}
+.mg-client .pwa-lock-card,.mg-client .portal-login{position:relative}
+.mg-client .pwa-lock-card{max-width:360px;gap:16px}
+.mg-client .pwa-lock-card h1{font:600 26px/1.3 system-ui;margin:0 0 12px}
+.mg-client .portal-login{padding-top:90px;max-width:440px}
+.mg-client .app-unlock-menu{position:absolute;top:3px;right:0;z-index:2;border:0;background:transparent;margin:0;padding:0;text-align:left}
+.mg-client .pwa-lock-card .app-unlock-menu{position:fixed;top:max(6px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
+.mg-client .app-unlock-menu>summary{list-style:none;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer;color:var(--text)}
+.mg-client .app-unlock-menu>summary::-webkit-details-marker{display:none}
+.mg-client .app-unlock-menu>summary svg{width:19px;height:19px}
+.mg-client .app-unlock-options{position:absolute;right:0;min-width:220px;padding:15px;border:1px solid var(--divider);border-radius:9px;background:var(--surface);color:var(--text);box-shadow:0 7px 28px #0003}
+.mg-client .app-unlock-options label{display:grid;gap:5px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+.mg-client .app-unlock-options select{min-height:44px;background:var(--field);color:var(--text);border:1px solid var(--divider);border-radius:5px;padding:7px;width:100%}
+.mg-client .app-contract-actions{display:flex;flex-direction:column;gap:4px;margin-top:25px;padding-top:15px;border-top:1px solid var(--divider)}
+.mg-client .app-contract-actions a.button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;background:transparent;color:var(--muted);font-size:12px;text-align:center;text-decoration:none}
+.mg-client .pwa-lock-card>.button{min-height:46px;font:14px/1.4 system-ui;border:1px solid var(--divider);border-radius:7px;background:var(--surface);color:var(--text);padding:10px}
+.mg-client .pwa-lock-card>.button.quiet{border:0;background:transparent;color:var(--muted)}
+@media(max-width:350px){.mg-client .app-language-row{font-size:12px;gap:4px}.mg-client .app-language-control button{font-size:11px;padding-inline:4px}.mg-client .app-language-arrow{min-width:28px}.mg-client .home-heading .home-greeting{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.mg-client .app-spinner{animation-duration:1.5s}}

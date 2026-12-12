@@ -1,7 +1,7 @@
 (()=>{
  const root=document.documentElement,key='mg_theme';
  const stored=()=>{try{return document.cookie.split('; ').find(item=>item.startsWith(key+'='))?.split('=')[1];}catch{return null;}};
- const apply=value=>{root.dataset.theme=value;root.style.colorScheme=value;document.querySelector('meta[name=theme-color]')?.setAttribute('content',value==='dark'?'#111111':'#f7f8fa');for(const button of document.querySelectorAll('[data-theme-toggle],#theme')){button.setAttribute('aria-label',value==='dark'?'Use light mode':'Use dark mode');button.setAttribute('aria-pressed',String(value==='dark'));}};
+ const apply=value=>{root.dataset.theme=value;root.style.colorScheme=value;document.querySelector('meta[name=theme-color]')?.setAttribute('content',root.dataset.appTheme==='black'?'#000000':value==='dark'?'#111111':'#f7f8fa');for(const button of document.querySelectorAll('[data-theme-toggle],#theme')){button.setAttribute('aria-label',value==='dark'?'Use light mode':'Use dark mode');button.setAttribute('aria-pressed',String(value==='dark'));}};
  const current=stored();apply(['dark','light'].includes(current)?current:'dark');
  const toggle=()=>{const value=root.dataset.theme==='dark'?'light':'dark';apply(value);try{document.cookie=key+'='+value+'; Path=/; Max-Age=31536000; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}catch{}};
  document.addEventListener('click',event=>{if(event.target.closest('[data-theme-toggle],#theme'))toggle();});

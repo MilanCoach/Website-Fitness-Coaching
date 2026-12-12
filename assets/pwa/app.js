@@ -1,3 +1,5 @@
+import {unlockMenu,contractActions,contactSelector,unlockLanguage} from '../planner/app-controls.js';
+import {appText} from '../planner/app-locale.js';
 import {RETRY_DELAYS,retryable,diagnosticFields} from './retry.js';
 import {PrivateVault} from './vault.js';
 import {assertion} from './passkeys.js';
@@ -11,10 +13,10 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  const listeners=[];function listen(target,name,callback,options){target.addEventListener(name,callback,options);listeners.push([target,name,callback,options]);}
  const vault=new PrivateVault(),cover=e('section',{id:'pwa-cover',class:'pwa-cover',hidden:true,'aria-live':'polite'}),status=e('div',{class:'pwa-status',role:'status'});
  document.body.append(cover,status);let onlineAssertion=null,syncing=false,downloading=false,lastPersist=0,lastActivity=Date.now(),onlineRequired=false,opening=false,checkinDispose=null,onlineOnly=false,storageAvailable=true,writesInProgress=0,editorSaving=false,networkUnavailable=false,connectivityTimer=null,retryTimer=null,retryAttempt=0,statusTimer=null;
- const diagnostics=new Map();
+ let trainingSeed=null;const diagnostics=new Map();
  const connected=()=>navigator.onLine&&!networkUnavailable;
  const remoteTransport=transport;
- transport=async(...args)=>{try{const result=await remoteTransport(...args);networkUnavailable=false;return result;}catch(error){if(disconnected(error)){networkUnavailable=true;announce();scheduleConnectivity();}throw error;}};
+ transport=async(...args)=>{try{const result=await remoteTransport(...args);if(args[0]==='training-state'&&!vault.enabled)trainingSeed=structuredClone(result);networkUnavailable=false;return result;}catch(error){if(disconnected(error)){networkUnavailable=true;announce();scheduleConnectivity();}throw error;}};
  function scheduleConnectivity(){if(connectivityTimer)return;connectivityTimer=setTimeout(()=>{connectivityTimer=null;void checkConnectivity();},5000);connectivityTimer.unref?.();}
  async function checkConnectivity(){
   if(!navigator.onLine||!networkUnavailable)return;
@@ -32,8 +34,13 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  function announce(message){status.textContent=!connected()?'Offline':message||((syncing||writesInProgress||editorSaving)?'Saving…':'');if(onlineRequired&&connected())status.append(button('Sign in',safe(async()=>{await vault.persist();lock();cover.hidden=true;await onLogin();}),'quiet'));}
  function saving(value){editorSaving=!!value;announce();}
  function concealed(value){document.documentElement.classList.toggle('mg-concealed',value);}
- function lock(message='Unlock MG Coaching'){
-  checkinDispose?.();checkinDispose=null;onlineOnly=false;vault.lock();clearPrivate();onlineAssertion?.prf?.fill(0);onlineAssertion=null;cover.hidden=false;cover.replaceChildren(e('div',{class:'pwa-lock-card'},e('img',{src:'/assets/pwa/icon.svg',alt:'',width:80,height:80}),e('h1',{},message),p('Your encrypted local changes stay on this device.','muted'),vault.meta?.tested&&!vault.meta.requiresOnline?button('Unlock with your passkey',safe(unlock)):null,button('Sign in online',safe(async()=>{if(!connected())throw new Error('Connect to the internet to sign in online.');cover.hidden=true;onlineRequired=true;await onLogin();}),'quiet'),e('a',{href:'mailto:info@milangrubor.com?subject=MG%20Coaching%20access'},'Lost your passkey? Contact Milan')));announce();
+ function lock(message=null){
+  checkinDispose?.();checkinDispose=null;trainingSeed=null;onlineOnly=false;vault.lock();clearPrivate();onlineAssertion?.prf?.fill(0);onlineAssertion=null;cover.hidden=false;
+  const lang=unlockLanguage();cover.replaceChildren(e('div',{class:'pwa-lock-card'},unlockMenu(()=>lock(message)),e('h1',{},message||appText(lang,'unlockTitle')),button(appText(lang,'unlock'),safe(unlock)),button(appText(lang,'cantSignIn'),()=>contactSelector(lang),'quiet'),contractActions(lang)));announce();
+ }
+ async function onlineUnlock(){
+  if(!connected())return false;cover.hidden=true;onlineRequired=true;
+  try{const opened=await onLogin({auto:true,quiet:true});if(!opened)lock();return opened;}catch{lock();return false;}
  }
  async function checkTime(){
   if(!vault.unlocked)return;
@@ -51,6 +58,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  async function unlock(){
   if(opening)return;opening=true;let response;
   try{
+   if(!vault.meta?.tested||vault.meta.requiresOnline||vault.meta.failures>=3){await onlineUnlock();return;}
    const challenge=random();response=await assertion({challenge,rpId:location.hostname,timeout:120000},{salt:vault.meta.salt,credentialId:vault.meta.credentialId});
    if(!response.prf)throw Object.assign(new Error('This passkey provider cannot unlock offline data here. Use online sign-in or a compatible provider.'),{name:'OfflineCompatibilityError'});
    await vault.restore(response.prf);await vault.validateAssertion(response.json,challenge);
@@ -59,7 +67,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
    }
    if(connected()){try{await authorize();}catch(error){if(!disconnected(error)&&!retryable(error))throw error;scheduleRetry();}}
    vault.meta.failures=0;lastActivity=Date.now();await vault.touch();await recoverWorkingNutrition();await recoverWorkingTraining();cover.hidden=true;concealed(false);await onOpen();void synchronize();
-  }catch(error){if(!cancel(error)){await vault.failure(error);vault.lock();lock();cover.querySelector('.pwa-lock-card')?.append(p(error.message,'notice error'));throw error;}}
+  }catch(error){if(!cancel(error)){await vault.failure(error);vault.lock();if(connected())await onlineUnlock();else lock();}}
   finally{response?.prf?.fill(0);opening=false;}
  }
  async function onlineAuthentication(options){const result=await assertion(options,{salt:vault.meta?.salt});onlineAssertion={...result,challenge:options.challenge};return result.json;}
@@ -78,7 +86,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   const salt=random(),id=random(),options=await transport('auth-options'),result=await assertion(options.options,{salt});
   try{
    if(!result.prf)throw new Error('This browser and passkey provider did not return an encryption key. Online coaching remains available. See /app for compatible providers.');
-   await transport('auth-verify',{challengeId:options.challengeId,response:result.json});
+   await transport('auth-verify',{challengeId:options.challengeId,response:result.json});trainingSeed=await transport('training-state');
    const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),privateKey=await crypto.subtle.exportKey('jwk',keys.privateKey),publicKey=await crypto.subtle.exportKey('jwk',keys.publicKey),label=/iPhone|iPad/.test(navigator.userAgent)?'Apple mobile device':/Android/.test(navigator.userAgent)?'Android device':'Computer';
    const authorization=await transport('device-register',{id,publicKey,label});
    await navigator.storage?.persist?.().catch(()=>false);
@@ -96,7 +104,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
     if(!result.prf)throw new Error('This provider cannot unlock encrypted data offline. Connect again and use online sign-in.');
     await vault.restore(result.prf);await vault.validateAssertion(result.json,nonce);
     await vault.enable(result.json);
-    const bootstrap=getBootstrap();if(bootstrap)await vault.remember('bootstrap',{},bootstrap);
+    const bootstrap=getBootstrap();if(bootstrap)await vault.remember('bootstrap',{},bootstrap);if(trainingSeed){await vault.remember('training-state',{},trainingSeed);trainingSeed=null;}
     lastActivity=Date.now();body.replaceChildren(e('h2',{},'Offline unlock passed'),p('Your encrypted plans can now be saved on this installation. Turn connectivity back on to download all plan versions and renew access.'),button('Continue',()=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());if(bootstrap)void onOpen();}));announce();
    }catch(error){if(!cancel(error)){await vault.failure(error);vault.lock();}throw error;}finally{result.prf?.fill(0);}
   })));
@@ -166,7 +174,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
     }}
     if(action==='training-state'&&vault.pending){
      const previous=vault.cached('training-state');
-     const fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests'};
+     const fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests',weight:'bodyWeights',cardio:'cardioLogs'};
      for(const operation of vault.state.queue.filter(op=>op.action==='training-save')){
       const payload=operation.payload;if(payload.kind==='settings'){result.settings=previous?.settings;continue;}
       const field=fields[payload.kind];result[field]=(result[field]||[]).filter(row=>row.id!==payload.id);const local=previous?.[field]?.find(row=>row.id===payload.id);if(local&&!payload.deleted)result[field].push(local);
@@ -179,7 +187,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   }
   if(cached!==undefined)return structuredClone(cached);
   if(action==='day'){const boot=vault.cached('bootstrap'),plan=boot?.current.nutrition;if(plan){const result={...makeDiary(plan,body.date),meals:[],offlineDraft:true};await vault.remember(action,body,result);return result;}}
-  if(action==='training-item'){const data=vault.cached('training-state'),fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests'};return body.kind==='settings'?data?.settings||null:data?.[fields[body.kind]]?.find(row=>row.id===body.id)||null;}
+  if(action==='training-item'){const data=vault.cached('training-state'),fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests',weight:'bodyWeights',cardio:'cardioLogs'};return body.kind==='settings'?data?.settings||null:data?.[fields[body.kind]]?.find(row=>row.id===body.id)||null;}
   if(action==='templates')return {templates:vault.cached('bootstrap')?.templates||[]};
   if(action==='foods')return {foods:[]};
   throw new Error('This item has not been downloaded yet. Connect once to save it for offline use.');
@@ -265,7 +273,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  const activity=event=>{if(!event.isTrusted||document.hidden)return;lastActivity=Date.now();if(vault.unlocked){vault.meta.lastActivity=lastActivity;if(Date.now()-lastPersist>30000){lastPersist=Date.now();void vault.touch().catch(error=>{lock(error.message);});}}};
  for(const name of ['pointerdown','keydown','input','touchstart','wheel'])listen(document,name,activity,{passive:true});
  listen(document,'visibilitychange',()=>{if(document.hidden){concealed(true);if(vault.unlocked)void vault.persist();}else void (async()=>{await checkTime();if(vault.unlocked)vault.mono={wall:Date.now(),mono:performance.now()};concealed(false);void synchronize();})();});
- listen(window,'pagehide',()=>{concealed(true);if(vault.unlocked)void vault.persist();vault.lock();clearPrivate();});
+ listen(window,'pagehide',()=>{trainingSeed=null;concealed(true);if(vault.unlocked)void vault.persist();vault.lock();clearPrivate();});
  listen(window,'pageshow',event=>{if(event.persisted){concealed(false);if(vault.meta?.tested)lock();else void onLogin();}});
  listen(window,'blur',()=>{concealed(true);if(vault.unlocked)void vault.persist();});
  listen(window,'focus',()=>{if(networkUnavailable)void checkConnectivity();if(!document.hidden)void (async()=>{await checkTime();if(vault.unlocked)vault.mono={wall:Date.now(),mono:performance.now()};concealed(false);void synchronize();})();});

@@ -1,0 +1,114 @@
+[
+  {
+    "path": "assets/admin/home-schedule.js",
+    "existed": false
+  },
+  {
+    "path": "assets/admin/plans.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/app-controls.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/app-locale.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/app-redesign.css",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/client.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/documents.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/home-model.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/home.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/icons.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/settings.js",
+    "existed": false
+  },
+  {
+    "path": "assets/pwa/app.js",
+    "existed": true
+  },
+  {
+    "path": "assets/pwa/vault.js",
+    "existed": true
+  },
+  {
+    "path": "assets/theme.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/client.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/editor.js",
+    "existed": true
+  },
+  {
+    "path": "assets/training/review.js",
+    "existed": true
+  },
+  {
+    "path": "client.html",
+    "existed": true
+  },
+  {
+    "path": "migrations/onboarding/0017_home_progress.sql",
+    "existed": false
+  },
+  {
+    "path": "server/coaching-planner.js",
+    "existed": true
+  },
+  {
+    "path": "server/planner-store.js",
+    "existed": true
+  },
+  {
+    "path": "server/portal-documents.js",
+    "existed": true
+  },
+  {
+    "path": "server/training-store.js",
+    "existed": true
+  },
+  {
+    "path": "tests/app-redesign-browser.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/app-redesign.test.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/code-audit-diary.test.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/planner-ui.test.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/pwa-app.test.mjs",
+    "existed": true
+  }
+]
