@@ -2,7 +2,7 @@ import {createCheckinsClient} from '../check-in/client.js';
 import {homeHeading,homePage} from './home.js';
 import {createSettings} from './settings.js';
 import {documentsPage} from './documents.js';
-import {unlockMenu,contractActions,contactSelector,unlockLanguage,rememberLanguage,installKeyboardLayout} from './app-controls.js';
+import {loginScreen,unlockMenu,contractActions,contactSelector,unlockLanguage,rememberLanguage,installKeyboardLayout} from './app-controls.js';
 import {appText} from './app-locale.js';
 import {createTrainingClient} from '../training/client.js';
 import {createNutritionClient} from './nutrition/client.js';
@@ -38,18 +38,19 @@ let data,view='home',selected={},daily=null,personal=null,ownPlan=null,editPlan=
 const lang=()=>data?.profile.preferences.language||'en',t=key=>translate(lang(),key),foodLanguage=()=>lang();
 async function webauthn(){if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use a current browser or contact your coach.');return import('/assets/vendor/simplewebauthn/index.js');}
 async function login({expired=false,auto=false,quiet=false}={}){
- clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup'),box=e('section',{class:'portal-login'},unlockMenu(()=>login({expired})),e('h1',{},setupToken?'Set up your passkey':appText(unlockLanguage(),'yourPortal')),p(setupToken?'Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.':appText(unlockLanguage(),'signInHint'),'muted'));
- if(expired)box.append(p('Logged out due to inactivity. Sign in again to continue.','notice'));
+ clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup');
+ if(pwa&&!setupToken){pwa.lock(expired?'Logged out due to inactivity. Sign in again to continue.':null);if(auto)return pwa.unlock();return;}
+ const standard=setupToken?null:loginScreen({onUnlock:()=>authenticate(),onRefresh:()=>login({expired}),message:expired?'Logged out due to inactivity. Sign in again to continue.':''}),box=standard?.screen||e('section',{class:'portal-login'},unlockMenu(()=>login({expired})),e('h1',{},'Set up your passkey'),p('Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.','muted'));
  let setupCode='';const code=setupToken?field('Setup code','',value=>setupCode=value,{placeholder:'e.g. 1A2B3-4C5D6',required:true}):null;
  let signingIn=false;
- let action;const authenticate=async()=>{
+ let action=standard?.action;const authenticate=async()=>{
   if(signingIn)return;
   box.querySelector('[data-portal-error]')?.remove();
   if(setupToken&&!setupCode.trim())throw new Error('Enter the separate setup code Milan sent you.');
   signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await rawApi(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await (pwa?pwa.onlineAuthentication(options.options):client.startAuthentication({optionsJSON:options.options}));const authenticated=await rawApi(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});if(pwa)await pwa.afterLogin(authenticated);history.replaceState(null,'',pwa?'/':'/client');lastActivity=Date.now();await open();if(pwa)void pwa.downloads();return !!data;}catch(error){pwa?.discardAuthentication();if(!setupToken||quiet)return false;if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error('Sign-in was not completed. Tap Sign in to try again, or choose another device that has your passkey.');throw error;}finally{signingIn=false;action.disabled=false;}
- };action=button(setupToken?'Create passkey':appText(unlockLanguage(),'unlock'),safe(authenticate),'');
+ };if(setupToken)action=button('Create passkey',safe(authenticate),'');
  if(code){box.append(code);code.querySelector('input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();action.click();}});}
- box.append(action,button(appText(unlockLanguage(),'cantSignIn'),()=>contactSelector(unlockLanguage()),'quiet'),contractActions(unlockLanguage()));root.append(box);
+ if(setupToken)box.append(action,button(appText(unlockLanguage(),'cantSignIn'),()=>contactSelector(unlockLanguage()),'quiet'),contractActions(unlockLanguage()));root.append(box);
  if(setupToken){
   action.disabled=true;
   const status=p('','portal-recovery-note'),requestCode=button('Request WhatsApp code',safe(async()=>{
@@ -86,7 +87,7 @@ const navigation=tabNavigation({cover:transitionCover,current:()=>view,onError:s
 tabSwipes({tabs:appTabs,current:navigation.destination,navigate:setView,enabled:()=>!!data});
 const settingsController=createSettings({getData:()=>data,api,navigate:setView,renderApp:render,setProfile:profile=>{if(data)data.profile=profile;},signOut:()=>signOut(false),webauthn,getPWA:()=>pwa,onPreferencesChanged:async patch=>{if(!data)return;document.documentElement.lang=lang();if(patch.nutritionDefault){nutritionChoice=patch.nutritionDefault==='auto'?(data.current.nutrition?.plan.mode==='targets'?'diary':'coach'):patch.nutritionDefault;nutritionDefaultSet=true;}if(patch.language||view==='settings'||patch.exerciseLanguage&&view==='training'){await flush();await render({preserveTraining:view==='training'});}}});
 installKeyboardLayout();
-async function open(){try{await loadData({initial:true});view='home';nutritionTab='plan';await render();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
+async function open(){try{await loadData({initial:true});lastActivity=Date.now();lastHeartbeat=0;view='home';nutritionTab='plan';await render();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
 async function setView(next){if(!data)return;if(next==='settings'&&view!=='settings')settingsController.reset();await navigation.go(next);void refreshOnReturn({force:true});}
 function hasUpdate(key){const state=data.portalState||{};if(key==='checkins')return data.checkins.some(row=>(row.created_at||0)>(state.seen_checkin_at||0))||(data.checkinSummary?.last?.reviewedAt||0)>(state.seen_checkin_at||0);return ['nutrition','training'].includes(key)&&data.current[key]&&data.current[key].id!==state['seen_'+key];}
 function navLabel(key){return e('span',{},t(key),hasUpdate(key)?e('span',{class:'portal-ping','aria-label':'New update'}):null);}

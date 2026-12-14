@@ -1,6 +1,7 @@
 const paths={
  schedule:['M8 3v4M16 3v4M3 10h11','M20 11V6a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v12a1 1 0 0 0 1 1h7','M22 17a5 5 0 1 1-10 0 5 5 0 0 1 10 0M17 14v3l2 1'],
  menu:['M4 6h16M4 12h16M4 18h16'],
+ 'unlock-menu':['M4 8h16M4 16h10'],
  chevron:['m9 6 6 6-6 6'],
  'chevron-down':['m6 9 6 6 6-6'],
  back:['m15 6-6 6 6 6'],

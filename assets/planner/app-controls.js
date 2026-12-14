@@ -1,4 +1,4 @@
-import {e,p,button,panel,selectField} from './ui.js';
+import {e,p,button,panel,selectField,safe} from './ui.js';
 import {icon} from './icons.js';
 import {appText,interfaceLanguages} from './app-locale.js';
 let mode='system',language='en';
@@ -20,11 +20,19 @@ export function contactSelector(lang='en'){
  const t=key=>appText(lang,key);
  return panel(t('contact'),body=>body.append(e('a',{href:'https://wa.me/4915204380224',target:'_blank',rel:'noopener noreferrer',class:'app-contact-option'},icon('whatsapp'),e('span',{},'WhatsApp'),icon('chevron')),e('a',{href:'mailto:info@milangrubor.com',class:'app-contact-option'},icon('mail'),e('span',{},t('email')),icon('chevron'))));
 }
-export function contractActions(lang='en'){
- const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary'},t('cancelContract')),e('a',{href:'/cancel#withdraw',class:'button secondary'},t('withdrawContract')));
+export function contractActions(lang='en',{compact=false}={}){
+ const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary',...(compact?{'aria-label':t('cancelContract')}:{})},t(compact?'cancelShort':'cancelContract')),e('a',{href:'/cancel#withdraw',class:'button secondary',...(compact?{'aria-label':t('withdrawContract')}:{})},t(compact?'withdrawShort':'withdrawContract')));
+}
+export function loginScreen({onUnlock,onRefresh,message=''}={}){
+ const lang=unlockLanguage(),action=button(appText(lang,'unlock'),safe(onUnlock),'app-login-unlock'),notice=p(message,'app-login-notice');notice.hidden=!message;
+ const screen=e('section',{class:'portal-login app-login-screen','aria-label':appText(lang,'unlockTitle')},
+  e('header',{class:'app-login-header'},e('span',{class:'monogram',role:'img','aria-label':'MG Coaching'}),unlockMenu(onRefresh)),
+  e('div',{class:'app-login-content'},notice,action,button(appText(lang,'cantSignIn'),()=>contactSelector(lang),'quiet app-login-secondary app-login-help')),
+  contractActions(lang,{compact:true}));
+ return {screen,action};
 }
 export function unlockMenu(refresh=()=>{}){
- const t=key=>appText(language,key),menu=e('details',{class:'app-unlock-menu'}),summary=e('summary',{'aria-label':t('settings')},icon('menu'));
+ const t=key=>appText(language,key),menu=e('details',{class:'app-unlock-menu'}),summary=e('summary',{'aria-label':t('settings')},icon('unlock-menu'));
  let timer;
  const choose=value=>{clearTimeout(timer);timer=setTimeout(async()=>{
   if(!menu.isConnected||value===language)return;const host=menu.closest('#pwa-cover')||document.querySelector('#portal'),overlay=e('div',{class:'app-language-overlay',role:'status'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));host.inert=true;document.body.append(overlay);

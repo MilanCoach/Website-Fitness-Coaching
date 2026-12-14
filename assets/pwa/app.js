@@ -1,5 +1,4 @@
-import {unlockMenu,contractActions,contactSelector,unlockLanguage} from '../planner/app-controls.js';
-import {appText} from '../planner/app-locale.js';
+import {loginScreen} from '../planner/app-controls.js';
 import {RETRY_DELAYS,retryable,diagnosticFields} from './retry.js';
 import {PrivateVault} from './vault.js';
 import {assertion} from './passkeys.js';
@@ -34,16 +33,12 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  async function sendDiagnostics(){if(!connected())return;for(const [id,body]of diagnostics){try{await transport('sync-diagnostic',body);diagnostics.delete(id);}catch{return;}}if(vault.unlocked){vault.state.diagnostics=[...diagnostics.values()];try{await vault.persist();}catch{}}}
  function scheduleRetry(){clearTimeout(retryTimer);const wait=RETRY_DELAYS[Math.min(retryAttempt,RETRY_DELAYS.length-1)];retryTimer=setTimeout(()=>{retryTimer=null;void synchronize();},wait);retryTimer.unref?.();}
 
- function announce(message){status.textContent=!connected()?'Offline':message||((syncing&&vault.state?.queue?.some(row=>row.action!=='training-save')||writesInProgress>quietWrites||editorSaving)?'Saving…':'');if(onlineRequired&&connected())status.append(button('Sign in',safe(async()=>{await vault.persist();lock();cover.hidden=true;await onLogin();}),'quiet'));}
+ function announce(message){status.textContent=!connected()?'Offline':message||((syncing&&vault.state?.queue?.some(row=>row.action!=='training-save')||writesInProgress>quietWrites||editorSaving)?'Saving…':'');if(cover.hidden&&onlineRequired&&connected())status.append(button('Sign in',safe(async()=>{await vault.persist();lock();}),'quiet'));}
  function saving(value){editorSaving=!!value;announce();}
  function concealed(value){document.documentElement.classList.toggle('mg-concealed',value);}
  function lock(message=null){
   draftMemory.clear();checkinDispose?.();checkinDispose=null;trainingSeed=null;onlineOnly=false;vault.lock();clearPrivate();onlineAssertion?.prf?.fill(0);onlineAssertion=null;cover.hidden=false;
-  const lang=unlockLanguage();cover.replaceChildren(e('div',{class:'pwa-lock-card'},unlockMenu(()=>lock(message)),e('h1',{},message||appText(lang,'unlockTitle')),button(appText(lang,'unlock'),safe(unlock)),button(appText(lang,'cantSignIn'),()=>contactSelector(lang),'quiet'),contractActions(lang)));announce();
- }
- async function onlineUnlock(){
-  if(!connected())return false;cover.hidden=true;onlineRequired=true;
-  try{const opened=await onLogin({auto:true,quiet:true});if(!opened)lock();return opened;}catch{lock();return false;}
+  cover.replaceChildren(loginScreen({onUnlock:unlock,onRefresh:()=>lock(message),message:message||''}).screen);announce();
  }
  async function checkTime(){
   if(!vault.unlocked)return;
@@ -59,27 +54,41 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   }
  }
  async function unlock(){
-  if(opening)return;opening=true;let response;
+  if(opening)return false;opening=true;let response;
+  const action=cover.querySelector('.app-login-unlock'),menu=cover.querySelector('.app-unlock-menu');if(action)action.disabled=true;if(menu)menu.inert=true;
+  cover.querySelector('[data-portal-error]')?.remove();
   try{
-   if(!vault.meta?.tested||vault.meta.requiresOnline||vault.meta.failures>=3){await onlineUnlock();return;}
+   // Online sign-in and local decryption share the same server-challenge assertion.
+   // Only a failed connection before requesting a passkey may fall back offline.
+   let options,connectionError;
+   if(connected())try{options=await transport('auth-options');}catch(error){if(!disconnected(error)&&!retryable(error))throw error;connectionError=error;}
+   if(options){
+    const credential=await onlineAuthentication(options.options),authenticated=await transport('auth-verify',{challengeId:options.challengeId,response:credential});
+    await afterLogin(authenticated);history.replaceState(null,'','/');lastActivity=Date.now();cover.hidden=true;concealed(false);await onOpen();void downloads();return true;
+   }
+   if(!vault.meta?.tested||vault.meta.requiresOnline||vault.meta.failures>=3)throw connectionError||new Error('Connect to the internet to sign in.');
    const challenge=random();response=await assertion({challenge,rpId:location.hostname,timeout:120000},{salt:vault.meta.salt,credentialId:vault.meta.credentialId});
    if(!response.prf)throw Object.assign(new Error('This passkey provider cannot unlock offline data here. Use online sign-in or a compatible provider.'),{name:'OfflineCompatibilityError'});
    await vault.restore(response.prf);await vault.validateAssertion(response.json,challenge);
    if(!vault.meta.tested){
     vault.lock();throw new Error('Complete the offline test in Settings before enabling offline access.');
    }
-   if(connected()){try{await authorize();}catch(error){if(!disconnected(error)&&!retryable(error))throw error;scheduleRetry();}}
    vault.meta.failures=0;lastActivity=Date.now();await vault.touch();await recoverWorkingNutrition();await recoverWorkingTraining();cover.hidden=true;concealed(false);await onOpen();void synchronize();
-  }catch(error){if(!cancel(error)){await vault.failure(error);vault.lock();if(connected())await onlineUnlock();else lock();}}
-  finally{response?.prf?.fill(0);opening=false;}
+   return true;
+  }catch(error){
+   if(!cancel(error)&&vault.meta)await vault.failure(error);lock();if(!cancel(error))showError(error);return false;
+  }
+  finally{response?.prf?.fill(0);onlineAssertion?.prf?.fill(0);onlineAssertion=null;opening=false;if(action)action.disabled=false;if(menu)menu.inert=false;}
  }
  async function onlineAuthentication(options){const result=await assertion(options,{salt:vault.meta?.salt});onlineAssertion={...result,challenge:options.challenge};return result.json;}
  async function afterLogin(authenticated={}){
-  onlineRequired=false;onlineOnly=true;lastActivity=Date.now();
-  if(vault.meta&&onlineAssertion?.json.id===vault.meta.credentialId&&onlineAssertion.prf){
-   try{if(Number.isSafeInteger(authenticated.serverNow))vault.meta.clockOffset=authenticated.serverNow-Date.now();await vault.restore(onlineAssertion.prf,{online:true});await vault.validateAssertion(onlineAssertion.json,onlineAssertion.challenge);await authorize();await recoverWorkingNutrition();await recoverWorkingTraining();cover.hidden=true;concealed(false);}catch(error){vault.lock();throw error;}
-   finally{onlineAssertion.prf.fill(0);onlineAssertion=null;}
-  }else if(onlineAssertion){onlineAssertion.prf?.fill(0);onlineAssertion=null;}
+  onlineRequired=false;onlineOnly=true;lastActivity=Date.now();const authenticatedAssertion=onlineAssertion;onlineAssertion=null;
+  try{
+   if(vault.meta&&authenticatedAssertion?.json.id===vault.meta.credentialId&&authenticatedAssertion.prf){
+    if(Number.isSafeInteger(authenticated.serverNow))vault.meta.clockOffset=authenticated.serverNow-Date.now();await vault.restore(authenticatedAssertion.prf,{online:true});await vault.validateAssertion(authenticatedAssertion.json,authenticatedAssertion.challenge);await authorize();await recoverWorkingNutrition();await recoverWorkingTraining();
+   }
+  }catch(error){vault.lock();throw error;}
+  finally{authenticatedAssertion?.prf?.fill(0);}
  }
  async function setup(){
   if(!connected())throw new Error('Connect to the internet to set up offline access.');
@@ -302,7 +311,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  for(const name of ['pointerdown','keydown','input','touchstart','wheel'])listen(document,name,activity,{passive:true});
  listen(document,'visibilitychange',()=>{if(document.hidden){concealed(true);if(vault.unlocked)void vault.persist();}else void (async()=>{await checkTime();if(vault.unlocked)vault.mono={wall:Date.now(),mono:performance.now()};concealed(false);void synchronize();})();});
  listen(window,'pagehide',()=>{trainingSeed=null;concealed(true);if(vault.unlocked)void vault.persist();vault.lock();clearPrivate();});
- listen(window,'pageshow',event=>{if(event.persisted){concealed(false);if(vault.meta?.tested)lock();else void onLogin();}});
+ listen(window,'pageshow',event=>{if(event.persisted){concealed(false);lock();void unlock();}});
  listen(window,'blur',()=>{concealed(true);if(vault.unlocked)void vault.persist();});
  listen(window,'focus',()=>{if(networkUnavailable)void checkConnectivity();if(!document.hidden)void (async()=>{await checkTime();if(vault.unlocked)vault.mono={wall:Date.now(),mono:performance.now()};concealed(false);void synchronize();})();});
  listen(window,'online',()=>{networkUnavailable=false;retryAttempt=0;void synchronize().then(downloads);void sendDiagnostics();announce();});
@@ -311,10 +320,11 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  async function start(){
   try{await vault.init();}catch{storageAvailable=false;announce('Private browser storage is unavailable. Online coaching remains available.');}
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>announce('Offline files could not be prepared. Online coaching remains available.'));
-  if(vault.meta?.tested&&!new URLSearchParams(location.hash.slice(1)).has('setup'))lock();else await onLogin();
+  if(new URLSearchParams(location.hash.slice(1)).has('setup'))await onLogin();
+  else{lock();if(connected()||vault.meta?.tested)await unlock();}
  }
  const draftMemory=new Map();
  const readDraft=key=>structuredClone(vault.unlocked?vault.state.nutritionDrafts?.[key]||null:draftMemory.get(key)||null);
  const saveDraft=async(key,value)=>{if(vault.enabled&&vault.unlocked){vault.state.nutritionDrafts??={};if(value===null)delete vault.state.nutritionDrafts[key];else vault.state.nutritionDrafts[key]=structuredClone(value);await vault.persist();}else{if(value===null)draftMemory.delete(key);else draftMemory.set(key,structuredClone(value));}};
- return {dispose:()=>{draftMemory.clear();clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,readDraft,saveDraft,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,checkinContext,checkinRequest:onboardingRequest,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){draftMemory.clear();if(vault.unlocked)await vault.persist();lock('Signed out');}};
+ return {dispose:()=>{draftMemory.clear();clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,unlock,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,readDraft,saveDraft,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,checkinContext,checkinRequest:onboardingRequest,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){draftMemory.clear();if(vault.unlocked)await vault.persist();lock('Signed out');}};
 }

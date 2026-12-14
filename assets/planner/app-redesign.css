@@ -120,13 +120,10 @@ body.mg-client:has(#portal){position:fixed;inset:0;width:100%;height:100%;overfl
 .mg-client .app-settings .pwa-settings{background:transparent;border:0;padding:0;margin:10px 0}
 .mg-client .app-settings .pwa-settings h2{display:none}
 .mg-client .app-settings .pwa-settings .saved-plan-row{border-bottom:1px solid var(--pl-line);padding:14px 0}
-.mg-client .pwa-cover{background:var(--page);padding:16px;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;top:var(--app-viewport-top,0px);bottom:auto;height:var(--app-viewport-height,100svh);overflow-y:auto}
-.mg-client .pwa-lock-card,.mg-client .portal-login{position:relative}
-.mg-client .pwa-lock-card{max-width:360px;gap:16px}
-.mg-client .pwa-lock-card h1{font:600 26px/1.3 system-ui;margin:0 0 12px}
+.mg-client .pwa-cover{background:var(--page);padding:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;top:var(--app-viewport-top,0px);bottom:auto;height:var(--app-viewport-height,100svh);overflow-y:auto}
+.mg-client .portal-login{position:relative}
 .mg-client .portal-login{padding-top:90px;max-width:440px}
 .mg-client .app-unlock-menu{position:absolute;top:3px;right:0;z-index:2;border:0;background:transparent;margin:0;padding:0;text-align:left}
-.mg-client .pwa-lock-card .app-unlock-menu{position:fixed;top:max(6px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px))}
 .mg-client .app-unlock-menu>summary{list-style:none;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer;color:var(--text)}
 .mg-client .app-unlock-menu>summary::-webkit-details-marker{display:none}
 .mg-client .app-unlock-menu>summary svg{width:19px;height:19px}
@@ -135,7 +132,25 @@ body.mg-client:has(#portal){position:fixed;inset:0;width:100%;height:100%;overfl
 .mg-client .app-unlock-options select{min-height:44px;background:var(--field);color:var(--text);border:1px solid var(--divider);border-radius:5px;padding:7px;width:100%}
 .mg-client .app-contract-actions{display:flex;flex-direction:column;gap:4px;margin-top:25px;padding-top:15px;border-top:1px solid var(--divider)}
 .mg-client .app-contract-actions a.button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;background:transparent;color:var(--muted);font-size:12px;text-align:center;text-decoration:none}
-.mg-client .pwa-lock-card>.button{min-height:46px;font:14px/1.4 system-ui;border:1px solid var(--divider);border-radius:7px;background:var(--surface);color:var(--text);padding:10px}
-.mg-client .pwa-lock-card>.button.quiet{border:0;background:transparent;color:var(--muted)}
+/* One shared screen for online sign-in, offline unlock and expired sessions. */
+.mg-client .app-login-screen,.mg-client .app-login-screen *{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+.mg-client .portal-login.app-login-screen{--login-edge:max(26px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));display:grid;grid-template-rows:auto minmax(72px,2.5fr) auto minmax(72px,1fr) auto;width:100%;max-width:none;height:var(--app-viewport-height,100svh);min-height:400px;margin:0;padding:0;border:0;border-radius:0;background:var(--page);box-shadow:none;color:var(--text)}
+.mg-client .app-login-header{grid-row:1;display:flex;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) var(--login-edge) 0;min-height:62px}
+.mg-client .app-login-header .monogram{width:44px;height:32px;left:0}
+.mg-client .app-login-header .app-unlock-menu{position:relative;inset:auto}
+.mg-client .app-login-header .app-unlock-menu>summary{display:flex;align-items:center;justify-content:flex-end;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none}
+.mg-client .app-login-header .app-unlock-menu>summary svg{width:20px;height:20px}
+.mg-client .app-login-header .app-unlock-options{max-width:calc(100vw - 2*var(--login-edge))}
+.mg-client .app-login-content{grid-row:3;width:calc(100% - 86px);max-width:440px;margin:0 auto}
+.mg-client .app-login-content>.button.app-login-unlock{display:block;width:100%;min-height:44px;margin:0;padding:9px 12px;border:1px solid var(--outline,var(--divider));border-radius:8px;background:var(--surface);color:var(--text);box-shadow:none;font-size:16px;font-weight:400;line-height:24px;text-align:center}
+.mg-client .app-login-content>.app-login-unlock:disabled{opacity:.65;cursor:wait}
+.mg-client .app-login-screen .app-login-content>.button.app-login-secondary,.mg-client .portal-login.app-login-screen .app-contract-actions a.button{min-height:44px;margin:0;padding:10px 0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none;color:var(--muted);font-size:14px!important;font-weight:400;line-height:24px;text-decoration:none}
+.mg-client .app-login-content>.app-login-help{display:block;width:100%;text-align:left}
+.mg-client .app-login-screen .app-contract-actions{grid-row:5;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:stretch;width:100%;margin:0;padding:0 0 max(8px,env(safe-area-inset-bottom,0px));border:0}
+.mg-client .app-login-screen .app-contract-actions::before{content:"";position:absolute;top:0;left:50%;height:44px;border-left:1px solid var(--divider);pointer-events:none}
+.mg-client .app-login-screen .app-contract-actions a.button{display:flex;align-items:center;justify-content:center;min-width:0;padding-inline:12px;white-space:normal}
+.mg-client .app-login-notice{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.45;text-align:left}
+.mg-client .app-login-notice[hidden]{display:none}
+.mg-client .app-login-screen>[data-portal-error]{grid-row:4;align-self:start;margin:12px 43px 0;font-size:14px}
 @media(max-width:350px){.mg-client .app-language-row{font-size:12px;gap:4px}.mg-client .app-language-control button{font-size:11px;padding-inline:4px}.mg-client .app-language-arrow{min-width:28px}.mg-client .home-heading .home-greeting{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.mg-client .app-spinner{animation-duration:1.5s}}
