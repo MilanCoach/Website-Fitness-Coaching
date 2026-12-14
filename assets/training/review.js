@@ -44,3 +44,5 @@ export function statisticsView({sessions,language='en',exerciseLanguage=language
  };
  search.addEventListener('input',renderOptions);select.addEventListener('change',()=>{selected=select.value;render();});root.append(rangeControls(render,{language}),search,select,content);renderOptions();render();return root;
 }
+
+export function cardioHistoryView({rows=[],language='en',onRemove}={}){const t=key=>tr(language,key);return sheet(t('cardioHistory'),body=>{if(!rows.length)body.append(p(t('noCardio'),'muted'));for(const entry of [...rows].sort((a,b)=>(b.recordedAt||0)-(a.recordedAt||0))){const row=e('div',{class:'training-history-row'},p(entry.minutes+' min · '+(entry.activity||t('cardio'))),e('small',{},entry.date));if(onRemove)row.append(action(t('remove'),async()=>{if(await onRemove(entry))row.remove();}));body.append(row);}},language);}

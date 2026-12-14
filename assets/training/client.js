@@ -1,6 +1,6 @@
 import {e,p,field,selectField,downloadBlob,showError,validateFields} from '../planner/ui.js';
 import {action,sheet,choose,promptText,confirmAction,workoutEditor,noteBlock} from './editor.js';
-import {historyView,statisticsView,workoutDetails,totals,metricLabel,metricValue} from './review.js';
+import {historyView,statisticsView,workoutDetails,cardioHistoryView,totals,metricLabel,metricValue} from './review.js';
 import {copy,id,template,startWorkout,structure,reusable,normaliseSession,completeSets,summary,sessionRecords,legacySessions,csv,day,exerciseName} from './model.js';
 import {tr} from './locale.js';
 import {durationText} from './rest.js';
@@ -149,7 +149,7 @@ export function createTrainingClient({api,getPWA=()=>null,onChanged=async()=>{}}
  async function recordCardio(prescription=null,workout=null){
   let minutes=prescription?.minutes||'',activity=prescription?.activity||'',date=localDay();return sheet(t('logCardio'),(body,close)=>{body.append(field(t('minutesLabel'),minutes,value=>minutes=value,{type:'number',min:.1,step:'any',required:true}),field(t('date'),date,value=>date=value,{type:'date',required:true}),field(t('activity'),activity,value=>activity=value));let entry=null;body.append(action(t('saveCardio'),async()=>{validateFields(body);entry??={id:id(),date,recordedAt:date===localDay()?Date.now():new Date(date+'T12:00').getTime(),minutes:Number(minutes),activity,...(workout?{sessionId:workout.id,templateId:workout.source?.id||''}:{})};await mutate('cardio',entry);close();render();await onChanged();},{primary:true}),action(t('cardioHistory'),()=>cardioHistory()));},language());
  }
- function cardioHistory(){return sheet(t('cardioHistory'),body=>{const rows=[...(state.cardioLogs||[])].sort((a,b)=>b.recordedAt-a.recordedAt);if(!rows.length)body.append(p(t('noCardio'),'muted'));for(const entry of rows){const row=e('div',{class:'training-history-row'},p(entry.minutes+' min · '+(entry.activity||t('cardio'))),e('small',{},entry.date));if(!readOnly())row.append(action(t('remove'),async()=>{if(!await confirmAction(t('remove'),entry.minutes+' min · '+entry.date,language()))return;await mutate('cardio',entry,{deleted:true});row.remove();if(container?.isConnected)render();await onChanged();}));body.append(row);}},language());}
+ function cardioHistory(){return cardioHistoryView({rows:state.cardioLogs||[],language:language(),onRemove:readOnly()?null:async entry=>{if(!await confirmAction(t('remove'),entry.minutes+' min · '+entry.date,language()))return false;await mutate('cardio',entry,{deleted:true});if(container?.isConnected)render();await onChanged();return true;}});}
  function dateField(value,changed){const local=new Date(value.startedAt-new Date(value.startedAt).getTimezoneOffset()*60000).toISOString().slice(0,16);return field(t('date'),local,text=>{const parsed=Date.parse(text);if(!Number.isFinite(parsed))return;value.startedAt=parsed;value.date=day(parsed);changed();},{type:'datetime-local',required:true});}
  async function saveCorrection(row){validateFields(drawer||container);normaliseSession(row.value);await touch(row,{immediate:true});editing=null;navigate('history');}
  async function logPast(){const value=startWorkout(null,[],Date.now(),settings());value.name=t('logPast');value.status='complete';value.completedAt=Date.now();value.durationSeconds=0;openSession(value);}

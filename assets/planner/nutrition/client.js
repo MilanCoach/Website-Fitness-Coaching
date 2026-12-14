@@ -13,8 +13,8 @@ import {createFoodSearch} from './search.js';
 import {createCopying} from './copy.js';
 import {requestComposer,effectivePlan} from './request.js';
 import {createSupplements} from './supplements.js';
-export function createNutritionClient({api,getPWA=()=>null,getData,download}={}){
- let host=null,screens=null,store=null,analysis=null,search=null,copying=null,supplements=null,shopping=null,date=localDay(),reference=null,clientId=null,unsub=null,renderQueued=false;
+export function createNutritionClient({api,getPWA=()=>null,getData,download,initialDate=localDay()}={}){
+ let host=null,screens=null,store=null,analysis=null,search=null,copying=null,supplements=null,shopping=null,date=initialDate,reference=null,clientId=null,unsub=null,renderQueued=false;
  const calendarStates=new Map(),lang=()=>getData().profile.preferences.language||'en',editable=()=>!getData().departure,minimum=()=>getData()?.profile.coachingStart||'1900-01-01';
  function changed(changedDate){if(!screens||renderQueued)return;renderQueued=true;queueMicrotask(()=>{renderQueued=false;if(host?.isConnected)screens.refresh();});}
  function initialize(){host=e('div',{class:'nutrition-app'});screens=createScreens(host);store=createNutritionStore({api,getPWA,getData});reference=population(getData().profile,date);unsub=store.subscribe(changed);analysis=createAnalysis({screens,getDay:store.get,getLanguage:lang,getReference:()=>reference,onDay:openDay,onMeal:openMeal,onIngredient:openIngredient,openCalendar:calendar,minimum:minimum()});copying=createCopying({screens,store,getData,api,language:lang,calendar,minimum:minimum()});search=createFoodSearch({screens,store,api,getData,language:lang,calendar,analysis,copy:copying.open,openIngredient,dayChanged:changed});supplements=createSupplements({screens,store,api,getData,language:lang,calendar,analysis,request:requestChanges});shopping=createShopping({screens,api,getPWA,getData,store,search,copying,language:lang});clientId=getData().profile.clientId;void search.preload();}
@@ -79,4 +79,12 @@ export function createNutritionClient({api,getPWA=()=>null,getData,download}={})
  async function mount(content){if(!host||clientId!==getData().profile.clientId){dispose();initialize();}content.classList.add('nutrition-surface');content.append(host);if(!screens.current)await openDay(date,{root:true});else screens.refresh();}
  function dispose(){unsub?.();screens?.dispose();store?.dispose();shopping?.dispose();document.querySelectorAll('.nut-menu,.nut-toast').forEach(node=>node.remove());host=null;screens=null;store=null;clientId=null;calendarStates.clear();}
  return {mount,flush:()=>store?.flush(),pending:()=>store?.pending()||false,failed:()=>store?.failed()||false,dispose,openDay,openMeal,openIngredient,calendar};
+}
+
+// Reuse the diary, meal, ingredient and nutrient screens for the frozen check-in
+// record. This instance has no write transport or access to live diary records.
+export function showNutritionSnapshot(record,profile={}){
+ const prescribed=record.prescribed||record.day?.prescribed||null,plan=prescribed||{id:'checkin-snapshot',plan:{kind:'nutrition',mode:'targets',language:'en',targets:record.targets||{},meals:record.day?.meals||[],instructions:''}},data={profile:{clientId:'snapshot',preferences:{language:'en',weightUnit:'kg'},...profile},current:{nutrition:plan,training:null},versions:[plan],personalPlans:[],reviews:[],departure:{downloadsOnly:true}};
+ const api=async(action,input)=>{if(action==='day'&&input.date===record.date)return clone({...record.day,date:record.date,baseline:plan,prescribed:plan});if(action==='nutrition-foods')return {foods:[],recent:[]};if(action==='week')return {days:[record]};throw new Error('This view contains the records saved with this check-in.');};
+ let controller;return panel('Nutrition · '+formatDay(record.date,'en-GB'),async body=>{controller=createNutritionClient({api,getData:()=>data,initialDate:record.date,download:async()=>{}});await controller.mount(body);body.querySelectorAll('.nut-week-day,.nut-today-button,.nut-plan-selector,.nut-day-template-selector').forEach(button=>button.disabled=true);},{wide:true}).finally(()=>controller?.dispose());
 }

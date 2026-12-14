@@ -45,13 +45,14 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  const proofs=submissionProofs({now,fetch,verify:turnstileVerify}),uploader=createUploadPipeline({now,proofs,sanitize});
  const bankPayments=createBankPayments({now,mail,getJSON}),downloads=createDownloads({now,fetch,getJSON}),cancellations=createCancellations({now,mail,payments}),billingRequests=createBillingRequests({now,mail,payments});
  const replacements=createReplacements({now,getJSON,contractRecord,issue});
- const checkins=createCheckins({now,fetch,issue,contractRecord,getJSON,mail});
+ const checkins=createCheckins({now,fetch,issue,contractRecord,getJSON,mail,checkinService:planner.checkinService});
  async function active(env,token,kind){
   if(!tokenOK(token))fail('invitation_unavailable',410);
   let invite=await env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_invites WHERE token_hash=?1').bind(await hash(token)).first();
   if(!invite&&token.startsWith('c1e7c1e7c1e7c1e7'))invite=await env.ONBOARDING_DB.prepare('SELECT i.* FROM onboarding_invites i JOIN planner_checkin_access a ON a.invite_id=i.id WHERE a.token_hash=?1 AND a.expires_at>?2').bind(await hash(token),now()).first();
-  if(!invite||invite.status!=='active'||invite.expires_at<=now()||(kind&&invite.kind!==kind))fail('invitation_unavailable',410);
-  return invite;
+  const appAccess=token.startsWith('c1e7c1e7c1e7c1e7')&&invite?.kind==='checkin'&&['active','expired'].includes(invite?.status);
+  if(!invite||!appAccess&&(invite.status!=='active'||invite.expires_at<=now())||(kind&&invite.kind!==kind))fail('invitation_unavailable',410);
+  return {...invite,appAccess};
  }
  async function issue(env,{kind='contract',name,email,startDate,parent,approvedBy,origin,clientId,offer,snapshot:givenSnapshot,extra={},deliveryChannel='email',occurrenceKey=null,scheduleContext=null}){
   await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET status='expired',draft_key=NULL WHERE status='active' AND expires_at<=?1").bind(now()).run();
@@ -84,7 +85,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(!row.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);
    result.identity=record.data.identity;result.permissions=record.data.consents;const client=await env.ONBOARDING_DB.prepare('SELECT preferred_channel FROM coaching_clients WHERE id=?1').bind(invite.client_id).first();result.preferredChannel=client?.preferred_channel?.startsWith('whatsapp')?'whatsapp':'email';
   }
-  if(invite.kind==='checkin')result.loggedTraining=await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end);
+  if(invite.kind==='checkin'){result.loggedTraining=await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end);Object.assign(result,await planner.checkinService.context(env,invite));}
   if(invite.kind==='guardian'){
    const {record}=await contractRecord(env,invite.client_id);
    result.client=record.data.identity;result.consents=record.data.consents;
@@ -120,7 +121,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    const identity=validateIdentity(body.identity||record.data.identity,invite.email,now());
    if(identity.birthDate!==record.data.identity.birthDate)fail('contact_coach_to_change_birth_date',400,'birthDate');
 
-   if(invite.kind==='checkin'){if(!record.data.consents.health)fail('health_consent_required',403);data={identity,checkin:{...validateCheckIn(body.checkin,snap.checkinWeek),loggedTraining:await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end)},accurate:true,consents:record.data.consents};}else{const answers=validateAnswers(body.answers,record.data.consents,snap.questionnaireSections);data={identity,answers,accurate:true,consents:record.data.consents};}
+   if(invite.kind==='checkin'){if(!record.data.consents.health)fail('health_consent_required',403);data={identity,checkin:{...(snap.checkinQuestions?await planner.checkinService.prepareSubmission(env,invite,body.checkin):validateCheckIn(body.checkin,snap.checkinWeek)),loggedTraining:await planner.training.period(env,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end)},accurate:true,consents:record.data.consents};}else{const answers=validateAnswers(body.answers,record.data.consents,snap.questionnaireSections);data={identity,answers,accurate:true,consents:record.data.consents};}
    if(!Array.isArray(body.attachments)||body.attachments.length>MAX_FILES)fail('too_many_files');
    if(body.attachments.length&&!record.data.consents.media)fail('media_consent_required',403);
    const seen=new Set();
@@ -132,7 +133,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    }
   }
   if(attachments.reduce((sum,file)=>sum+(file.source_size||file.size),0)>UPLOAD_MAX_TOTAL)fail('total_upload_limit',413);
-  const lease=await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET request_id=?1,lease_until=?2 WHERE id=?3 AND status='active' AND expires_at>?4 AND lease_until<=?4 RETURNING id").bind(await hash(attempt),now()+120000,invite.id,now()).first();
+  const lease=await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET request_id=?1,lease_until=?2 WHERE id=?3 AND status IN ('active','expired') AND (expires_at>?4 OR ?5=1) AND lease_until<=?4 RETURNING id").bind(await hash(attempt),now()+120000,invite.id,now(),invite.appAccess?1:0).first();
   if(!lease)fail('submission_in_progress',409);
   const id=crypto.randomUUID(),receipt=random(),prefix=`submissions/${id}/`,createdAt=now();
   const record={id,clientId:invite.client_id,kind:invite.kind,snapshot:snap,data,createdAt,approvals:[],evidence:{invitationId:invite.id,invitedEmail:invite.email,providerApprovalAt:snap.approvedAt,contractHash:snap.hash,acceptanceMethod:'unchecked boxes selected by client; final payment-obligation button',consentVersion:snap.version}};
@@ -142,6 +143,10 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     const a=attachments[i],object=await env.ONBOARDING_FILES.get(a.object_key);if(!object)fail('attachment_upload_required',409);
     const key=prefix+`attachments/${i+1}-${safeName(a.name)}`;await env.ONBOARDING_FILES.put(key,object.body,{httpMetadata:{contentType:a.mime}});
     files.push({id:`attachment-${i}`,name:a.name,key,size:a.size,description:a.description,sha256:a.checksum,scanState:a.scan_state,sanitized:!!a.sanitized,sanitizerVersion:a.sanitizer_version,mime:a.mime,originalName:a.original_name,width:a.width,height:a.height});
+   }
+   if(invite.kind==='checkin'&&data.checkin._attachments){
+    for(const a of data.checkin._attachments){const object=await env.ONBOARDING_FILES.get(a.objectKey);if(!object)fail('attachment_upload_required',409);const key=prefix+'attachments/'+a.id+'-'+safeName(a.originalName);await env.ONBOARDING_FILES.put(key,object.body,{httpMetadata:{contentType:a.mime}});files.push({id:'attachment-'+a.id,name:a.name,originalName:a.originalName,key,mime:a.mime,size:a.size,sha256:a.sha256,description:a.description,scanState:'clean',sanitized:true,sanitizerVersion:'shared-nutrition-v1',section:a.section,group:a.group,duration:a.duration,metadata:a.metadata});}
+    delete data.checkin._attachments;
    }
    const documentName=shortName(data.identity)+'-'+(invite.kind==='contract'?'Contract':invite.kind==='checkin'?'Check-in-'+snap.checkinWeek.start:'Questionnaire')+'.pdf';
    const pdfBytes=await pdf({env,origin,kind:invite.kind,snapshot:snap,data,createdAt,submissionId:id,attachments});
@@ -155,7 +160,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    await putJSON(env,prefix+'result.json',result);
 
    const states=await env.ONBOARDING_DB.batch([
-    env.ONBOARDING_DB.prepare("INSERT INTO onboarding_submissions (id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key,payment_route,contract_state) SELECT ?1,id,client_id,kind,?2,email,?3,?4,?5,?6,?7,?8,?9,?10 FROM onboarding_invites WHERE id=?11 AND status='active' AND request_id=?12 AND expires_at>?13 RETURNING id").bind(id,data.identity.name,createdAt,prefix+'manifest.json',await hash(receipt),now()+7*DAY,await hash(body.token+attempt),prefix+'result.json',data.paymentRoute||null,data.minor?'guardian_pending':'complete',invite.id,await hash(attempt),now()),
+    env.ONBOARDING_DB.prepare("INSERT INTO onboarding_submissions (id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key,payment_route,contract_state) SELECT ?1,id,client_id,kind,?2,email,?3,?4,?5,?6,?7,?8,?9,?10 FROM onboarding_invites WHERE id=?11 AND status IN ('active','expired') AND request_id=?12 AND (expires_at>?13 OR ?14=1) RETURNING id").bind(id,data.identity.name,createdAt,prefix+'manifest.json',await hash(receipt),now()+7*DAY,await hash(body.token+attempt),prefix+'result.json',data.paymentRoute||null,data.minor?'guardian_pending':'complete',invite.id,await hash(attempt),now(),invite.appAccess?1:0),
     ...(invite.kind==='checkin'?[env.ONBOARDING_DB.prepare('INSERT INTO coaching_checkins (submission_id,client_id,week_start,week_end,average_kg,weights,created_at) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM onboarding_submissions WHERE id=?1)').bind(id,invite.client_id,snap.checkinWeek.start,snap.checkinWeek.end,data.checkin.averageKg,JSON.stringify(data.checkin.weights),createdAt),env.ONBOARDING_DB.prepare('UPDATE coaching_clients SET preferred_channel=?1,updated_at=?2 WHERE id=?3 AND EXISTS(SELECT 1 FROM onboarding_submissions WHERE id=?4)').bind(data.checkin.preferredChannel,now(),invite.client_id,id)]:[]),
     env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET status='submitted',submission_id=?1,draft_key=NULL,lease_until=0 WHERE id=?2 AND EXISTS(SELECT 1 FROM onboarding_submissions WHERE id=?1) RETURNING id").bind(id,invite.id),
     env.ONBOARDING_DB.prepare('UPDATE coaching_submission_proofs SET used_at=?1 WHERE id=?2 AND EXISTS(SELECT 1 FROM onboarding_submissions WHERE id=?3)').bind(now(),proof.id,id)
@@ -295,7 +300,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(request.method!=='POST')fail('invalid_request',405);
    const origin=request.headers.get('Origin');if(origin!==url.origin&&!((isAdmin||isSync)&&!origin&&request.headers.has('Authorization')))fail('invalid_origin',403);
    if(path==='/api/onboarding/upload')return await upload(request,env);
-   const body=await readJSON(request,path.endsWith('/nutrition-upload')?15*1024*1024:path.endsWith('/workout-import')?9*1024*1024:/\/(?:day-save|device-sync|nutrition-review)$/.test(path)?3*1024*1024:512*1024);
+   const body=await readJSON(request,(path.endsWith('/nutrition-upload')||path.endsWith('/checkin-upload')||path.endsWith('/client/form'))?15*1024*1024:path.endsWith('/workout-import')?9*1024*1024:/\/(?:day-save|device-sync|nutrition-review)$/.test(path)?3*1024*1024:512*1024);
    if(!isAdmin&&!isSync&&[body.email,body.identity?.email].some(value=>typeof value==='string'&&['info@milangrubor.com','milan@milangrubor.com'].includes(value.trim().toLowerCase())))fail('sneaky',400);
    if(path==='/api/onboarding/whatsapp-verification-context')return json(await whatsapp.info(env,body.token));
    if(path==='/api/onboarding/whatsapp-verification-confirm')return json(await whatsapp.confirm(env,body.token));
@@ -305,7 +310,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path.startsWith('/api/onboarding/admin/plans/')){const response=await planner.admin(env,path.split('/').at(-1),body,owner,url.origin);if(response)return response;fail('not_found',404);}
    if(path==='/api/onboarding/client/form'){
     const identity=await planner.auth.identity(request,env),action=body.formAction,input=body.formBody;
-    if(!['view','started','begin-submission','submit','recover'].includes(action)||!input||typeof input.token!=='string')fail('invalid_request',400);
+    if(!['view','started','begin-submission','submit','recover','checkin-draft-save','checkin-records','checkin-upload','checkin-media'].includes(action)||!input||typeof input.token!=='string')fail('invalid_request',400);
     if(body.installationId)await planner.installations.proof(env,identity,body,url.origin);
     const digest=await hash(input.token),invitation=await env.ONBOARDING_DB.prepare('SELECT client_id FROM onboarding_invites WHERE token_hash=?1 UNION ALL SELECT client_id FROM planner_checkin_access WHERE token_hash=?1 LIMIT 1').bind(digest).first();
     if(!invitation||invitation.client_id!==identity.client_id)fail('checkin_not_available',404);
@@ -330,6 +335,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     const invite=await active(env,body.token);const changed=await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET started_at=?1 WHERE id=?2 AND started_at IS NULL AND status='active' AND expires_at>?1 RETURNING client_id,kind").bind(now(),invite.id).first();
     if(changed)await recordEvent(env,{clientId:invite.client_id,subjectId:invite.id,kind:'invitation_started',at:now(),detail:invite.kind,key:'started:'+invite.id});return json({ok:true});
    }
+   if(['/api/onboarding/checkin-draft-save','/api/onboarding/checkin-records','/api/onboarding/checkin-upload','/api/onboarding/checkin-media'].includes(path)){const invite=await active(env,body.token,'checkin');return await planner.checkinService.actions(env,invite,path.split('/').at(-1),body);}
    if(path==='/api/onboarding/begin-submission'){const invite=await active(env,body.token),proof=await proofs.issue(request,env,{inviteId:invite.id,attempt:body.attempt,token:body.turnstileToken,action:invite.kind==='checkin'?'checkin':'onboarding'});if(['questionnaire','checkin'].includes(invite.kind))await uploader.reset(env,invite,body.attempt);return json(proof);}
    if(path==='/api/onboarding/view')return json(await view(env,await active(env,body.token)));
    if(path==='/api/onboarding/submit')return await submit(env,body,url.origin);

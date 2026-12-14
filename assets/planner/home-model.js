@@ -29,7 +29,8 @@ export function homeTasks({schedule,state,checkins=[],checkinSummary={},now=new 
  const date=localDay(now),tasks=[],weights=(state.bodyWeights||[]).filter(row=>!row.deleted);
  if(schedule.weightDaily)tasks.push({id:'weight',kind:'weight',key:'logWeight',complete:weights.some(row=>row.date===date)});
  const last=checkinSummary.last,submitted=last?.submittedAt&&localDay(last.submittedAt)===date;
- if(checkins.length||checkinSummary.nextDue&&checkinSummary.nextDue<=date||submitted)tasks.push({id:'checkin',kind:'checkin',key:'completeCheckin',complete:!!submitted});
+ const outstanding=checkinSummary.active?.length??checkins.length;
+ if(outstanding||submitted)tasks.push({id:'checkin',kind:'checkin',key:'completeCheckin',complete:!outstanding&&!!submitted});
  for(const row of schedule.workouts.filter(row=>row.weekdays.includes(now.getDay()))){const entry=(state.coachTemplates||[]).find(entry=>entry.id===row.templateId);if(entry)tasks.push({id:'workout:'+entry.id,kind:'workout',label:entry.template.name,templateId:entry.id,complete:(state.sessions||[]).some(session=>!session.deleted&&session.status==='complete'&&session.date===date&&session.source?.kind==='coach'&&session.source.id===entry.id)});}
  return tasks;
 }

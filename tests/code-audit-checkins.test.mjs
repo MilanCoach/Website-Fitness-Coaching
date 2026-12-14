@@ -33,7 +33,7 @@ test('manual WhatsApp schedules expose a valid preference and remain manual afte
  assert.equal((await f.api('admin/checkins/schedule',schedule,true)).status,200);
  const sent=await f.api('admin/checkins/send',{clientId:inv.invite.clientId,periodEnd:'2026-12-04'},true),message=await f.api('admin/checkins/manual-message',{id:sent.body.id},true),token=new URLSearchParams(new URL(message.body.actionUrl).hash.slice(1)).get('token');
  const view=(await f.api('view',{token})).body;assert.equal(view.preferredChannel,'whatsapp');
- assert.equal((await f.api('submit',{token,attempt:random(),accurate:true,checkin:{accurate:true,preferredChannel:view.preferredChannel,weights:{text:''}},attachments:[]})).status,201);
+ assert.equal((await f.api('submit',{token,attempt:random(),accurate:true,checkin:{scores:{trainingEnjoyment:4,activity:4,nutrition:4,sleep:4,feel:4,coaching:4},accurate:true,preferredChannel:view.preferredChannel,weights:{text:''}},attachments:[]})).status,201);
  const next=await f.api('admin/checkins/send',{clientId:inv.invite.clientId,periodEnd:'2026-12-05'},true);assert.equal(next.status,201);
  assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT delivery_channel FROM onboarding_invites WHERE id=?1').bind(next.body.id).first()).delivery_channel,'whatsapp_manual');
 });
@@ -42,7 +42,7 @@ test('coach review opens submitted check-ins at the 62, 63 and 90 day boundaries
  const f=intakeFixture(),inv=await f.invite();await f.api('submit',f.contract(inv.token));
  for(const days of [62,63,90]){
   assert.equal((await f.api('admin/checkins/send',{clientId:inv.invite.clientId,periodEnd:'2026-12-04',periodDays:days},true)).status,201);
-  const token=f.newestToken(),submitted=await f.api('submit',{token,attempt:random(),accurate:true,checkin:{accurate:true,weights:{text:'82kg 04.12'},preferredChannel:'email'},attachments:[]});assert.equal(submitted.status,201);
+  const token=f.newestToken(),submitted=await f.api('submit',{token,attempt:random(),accurate:true,checkin:{scores:{trainingEnjoyment:4,activity:4,nutrition:4,sleep:4,feel:4,coaching:4},accurate:true,weights:{text:'82kg 04.12'},preferredChannel:'email'},attachments:[]});assert.equal(submitted.status,201);
   const row=await f.env.ONBOARDING_DB.prepare('SELECT submission_id FROM coaching_checkins ORDER BY rowid DESC LIMIT 1').first(),review=await f.api('admin/checkins/detail',{id:row.submission_id},true);
   assert.equal(review.status,200,JSON.stringify(review));assert.equal(review.body.nutrition.days.length,days);
  }

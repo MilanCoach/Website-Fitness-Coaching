@@ -4,7 +4,7 @@ import {CHECKIN_SCALES,CHECKIN_TIPS,parseWeights} from './schema.js';
 import {el as e,button,paragraph as p,tip,heading} from '../coaching/ui.js';
 import {checkinDraftStore,invitationHash,clearDraft,sweepExpired} from '../onboarding/drafts.js';
 const messages={weight_line_format:'Use one dated weight per line, for example 84.2 kg 17.12. Dates use day.month order.',weight_date_format:'Use dates as YYYY-MM-DD or day.month.',weight_date_outside_week:'Every measurement must be dated within the check-in period shown above.',duplicate_weight_date:'Use only one measurement for each date. Remove any repeated day.',too_many_weights:'Use one measurement per day within the displayed check-in period.',invalid_weight:'Enter a valid weight in kg or lb.',invalid_score:'Choose a score from 1 to 5, or leave it unanswered.'};
-export async function startCheckin({app,api,renderReceipt,token:providedToken,storeFactory,clientMode=false}){
+async function legacyStartCheckin({app,api,renderReceipt,token:providedToken,storeFactory,clientMode=false}){
  if(!storeFactory)await sweepExpired().catch(()=>{});let token=providedToken||new URLSearchParams(location.hash.slice(1)).get('token');if(!token)throw new Error('Use the private check-in link sent to you.');const draftId=await invitationHash(token);let view;try{view=await api('view',{token});}catch(error){if(!storeFactory)await clearDraft(draftId).catch(()=>{});throw error;}if(view.kind!=='checkin')throw new Error('Use the exact check-in link sent to you.');
  const week=view.snapshot.checkinWeek;let store=null,files=[],data={weights:{mode:'paste',text:'',rows:[],unit:'kg'},scores:{},trainingLog:'',notes:'',preferredChannel:view.preferredChannel||'email',accurate:false},pending=Promise.resolve(),finished=false,savingTimer,expiry,poll,dirty=false;
  try{store=await (storeFactory?storeFactory(view):checkinDraftStore(view.inviteId,view.draftKey,view.expiresAt));const saved=await store.load();if(saved){data={...data,...saved.data};for(const meta of saved.files||[]){const file=await store.loadFile(meta);if(file)files.push({...meta,file});}}}catch{store=null;}
@@ -40,4 +40,14 @@ export async function startCheckin({app,api,renderReceipt,token:providedToken,st
  }catch(value){if(attempt){try{const recovered=await api('recover',{token,attempt});await clear();await renderReceipt(recovered.receipt,true);return;}catch{}}if(value.code==='invitation_unavailable'){await expired();return;}showError(value);submit.disabled=false;submit.textContent='Submit check-in';}});
  const deadline=Date.now()+view.expiresAt-view.serverNow;expiry=setTimeout(expired,Math.max(1,deadline-Date.now()));const check=async()=>{if(finished)return;if(Date.now()>=deadline)return expired();try{await api('view',{token});}catch(value){if(value.code==='invitation_unavailable')await expired();}};poll=setInterval(check,30000);const visibility=()=>{if(!document.hidden)check();};document.addEventListener('visibilitychange',visibility);window.addEventListener('pageshow',check);
  return ()=>{finished=true;clearTimeout(savingTimer);clearTimeout(expiry);clearInterval(poll);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pageshow',check);};
+}
+
+export async function startCheckin(options){
+ const token=options.token||new URLSearchParams(location.hash.slice(1)).get('token');
+ const view=await options.api('view',{token});
+ if(!view.configuration)return legacyStartCheckin(options);
+ const {checkinForm}=await import('./form.js');
+ const store=options.storeFactory?await options.storeFactory(view):await checkinDraftStore(view.inviteId,view.draftKey,Math.max(view.expiresAt,Date.now()+86400000));
+ const controller=await checkinForm({app:options.app,view,token,api:options.api,store,onBack:()=>{options.app.replaceChildren(e('h1',{},'Check-ins'),button('Continue check-in',()=>startCheckin(options)));},onSubmitted:result=>options.renderReceipt(result.receipt,true)});
+ return ()=>controller.dispose();
 }

@@ -1,3 +1,4 @@
+import {recordChart} from './record-chart.js';
 import {e,p,button,field,panel,safe,validateFields,confirm} from './ui.js';
 import {icon} from './icons.js';
 import {uid} from './model.js';
@@ -36,8 +37,4 @@ export async function homePage(content,{data,api,navigate,openCheckin,openTempla
  }
  async function history(){return panel(t('bodyWeight')+' · '+t('history'),body=>{if(!weights.length)body.append(p(t('noWeight'),'muted'));for(const row of [...weights].reverse()){const entry=e('div',{class:'app-record-row'},e('span',{},e('strong',{},display(row.valueKg)),p(new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(row.recordedAt)),'home-secondary')));if(!data.departure)entry.append(button(t('remove'),safe(async()=>{if(!await confirm(t('remove'),display(row.valueKg)+' · '+row.date+'?'))return;await api('training-save',{kind:'weight',id:row.id,value:row,revision:row.revision,operationId:uid(),deleted:true});entry.remove();await refresh();}),'quiet'));body.append(entry);}});}
 }
-function weightChart(weights,label){
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),values=weights.map(row=>row.valueKg),min=Math.min(...values),range=Math.max(...values)-min||1;
- svg.setAttribute('viewBox','0 0 320 66');svg.setAttribute('class','home-weight-chart');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
- const points=weights.map((row,i)=>[weights.length===1?160:8+i*304/(weights.length-1),54-(row.valueKg-min)/range*40]),line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',points.map(point=>point.join(',')).join(' '));svg.append(line);const last=points.at(-1),dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',last[0]);dot.setAttribute('cy',last[1]);dot.setAttribute('r','2.5');svg.append(dot);return svg;
-}
+function weightChart(weights,label){return recordChart(weights.map(row=>({date:row.date,value:row.valueKg})),{label,compact:true});}

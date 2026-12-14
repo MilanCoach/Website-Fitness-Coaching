@@ -1,3 +1,4 @@
+import {createCheckinService} from './checkin-service.js';
 import {planTemplates,planDay} from '../assets/planner/nutrition/day-templates.js';
 import {accountFor} from './billing-store.js';
 import {createTraining} from './training-store.js';
@@ -19,6 +20,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
  const training=createTraining({now,store}),installations=createInstallations({now,mail,store,diary,training});
  const nutritionService=createNutritionService({now,store,diary,fetch});
+ const checkinService=createCheckinService({now,store,diary,training,nutritionService});
  const meta=v=>{const {plan,...rest}=v;return rest;};
  async function templates(env,id,scope){return {templates:((await db(env).prepare('SELECT * FROM planner_templates WHERE scope=?1 AND (client_id=?2 OR (?1=\'coach\' AND client_id IS NULL)) AND kind<>\'personal-plan\' ORDER BY updated_at DESC LIMIT 200').bind(scope,id||null).all()).results||[]).map(row=>({...row,snapshot:JSON.parse(row.snapshot)}))};}
  async function saveTemplate(env,id,input,actor,scope){
@@ -101,7 +103,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  }
  async function checkinSummary(env,id){
   const schedule=await db(env).prepare('SELECT checkin_schedule_enabled,checkin_interval_days,checkin_next_date FROM coaching_clients WHERE id=?1').bind(id).first(),last=await db(env).prepare('SELECT week_start,week_end,created_at,reviewed_at FROM coaching_checkins WHERE client_id=?1 ORDER BY created_at DESC LIMIT 1').bind(id).first();
-  return {nextDue:schedule?.checkin_schedule_enabled?schedule.checkin_next_date:null,intervalDays:schedule?.checkin_interval_days||7,last:last?{periodStart:last.week_start,periodEnd:last.week_end,submittedAt:last.created_at,reviewedAt:last.reviewed_at}:null};
+  const checkins=await checkinService.list(env,id);return {active:checkins.active,previous:checkins.previous,nextDue:schedule?.checkin_schedule_enabled?schedule.checkin_next_date:null,intervalDays:schedule?.checkin_interval_days||7,last:last?{periodStart:last.week_start,periodEnd:last.week_end,submittedAt:last.created_at,reviewedAt:last.reviewed_at}:null};
  }
  async function client(request,env,action,input,origin){
   if(env.DOMAIN_MIGRATION_STAGE==='pwa'&&!phoneRequest(request))fail('mobile_device_required',403);
@@ -133,7 +135,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   }
   if(action==='register-options')return json(await auth.registrationOptions(env,input,origin,client));
   if(action==='register-verify')return auth.registrationVerify(request,env,input,origin,client);
-  if(action==='bootstrap'){const versions=await store.versions(env,id),first=await db(env).prepare('INSERT INTO planner_portal_state(client_id,first_seen_at) VALUES (?1,?2) ON CONFLICT(client_id) DO NOTHING RETURNING client_id').bind(id,now()).first(),state=await db(env).prepare('SELECT * FROM planner_portal_state WHERE client_id=?1').bind(id).first();return json({firstVisit:!!first,portalState:state,departure:client.status==='left'?{accessUntil:client.portal_access_until,downloadsOnly:true}:null,profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),personalPlans:await diary.personalPlans(env,id),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,created_at,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).all()).results||[]});}
+  if(action==='bootstrap'){const versions=await store.versions(env,id),first=await db(env).prepare('INSERT INTO planner_portal_state(client_id,first_seen_at) VALUES (?1,?2) ON CONFLICT(client_id) DO NOTHING RETURNING client_id').bind(id,now()).first(),state=await db(env).prepare('SELECT * FROM planner_portal_state WHERE client_id=?1').bind(id).first();return json({firstVisit:!!first,portalState:state,departure:client.status==='left'?{accessUntil:client.portal_access_until,downloadsOnly:true}:null,profile:await store.profile(env,id),versions:versions.map(meta),current:{nutrition:versions.find(v=>v.kind==='nutrition')||null,training:versions.find(v=>v.kind==='training')||null},personalPlan:await diary.personalPlan(env,id),ownPlan:await diary.personalPlan(env,id,{source:'own'}),personalPlans:await diary.personalPlans(env,id),checkinSummary:await checkinSummary(env,id),...await reviews(env,id),...await templates(env,id,'client'),checkins:(await db(env).prepare("SELECT id,created_at,expires_at,snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status IN ('active','expired') ORDER BY created_at DESC").bind(id).all()).results||[]});}
   if(action==='version')return json({version:await store.version(env,input.id,id)});
   if(action==='profile')return json(await store.saveProfile(env,id,input,actor));
   if(action==='foods')return json(await foods(env));
@@ -151,8 +153,10 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='workouts')return json(await workouts.list(env,id,input.start,input.end));
   if(action==='passkeys')return json({passkeys:(await db(env).prepare('SELECT id,label,created_at,last_used_at FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).all()).results||[]});
   if(action==='revoke-passkey'){const count=await db(env).prepare('SELECT COUNT(*) AS n FROM planner_passkeys WHERE client_id=?1 AND revoked_at IS NULL').bind(id).first();if(count.n<2)fail('keep_at_least_one_passkey');const removed=await db(env).prepare('UPDATE planner_passkeys SET revoked_at=?1 WHERE client_id=?2 AND id=?3 AND revoked_at IS NULL AND (SELECT COUNT(*) FROM planner_passkeys WHERE client_id=?2 AND revoked_at IS NULL)>1 RETURNING id').bind(now(),id,input.id).first();if(!removed)fail('keep_at_least_one_passkey');return json({ok:true});}
-  if(action==='checkin-link'){const row=await db(env).prepare("SELECT id FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status='active' AND expires_at>?2 ORDER BY created_at DESC LIMIT 1").bind(id,now()).first();if(!row)fail('checkin_not_available',404);const {keyedToken}=await import('./onboarding-downloads.js');const token='c1e7c1e7c1e7c1e7'+uid().replaceAll('-','')+uid().replaceAll('-','').slice(0,16);await db(env).prepare('INSERT INTO planner_checkin_access (token_hash,invite_id,client_id,expires_at) VALUES (?1,?2,?3,?4)').bind(await hash(token),row.id,id,now()+86400000).run();return json({url:origin+'/check-in#token='+token});}
+  if(action==='checkin-list')return json(await checkinService.list(env,id));
+  if(action==='checkin-submission')return json(await checkinService.submission(env,id,input.id));
+  if(action==='checkin-link'){const row=input.id?await checkinService.inviteFor(env,id,input.id):await db(env).prepare("SELECT id FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status IN ('active','expired') ORDER BY created_at DESC LIMIT 1").bind(id).first();if(!row)fail('checkin_not_available',404);const {keyedToken}=await import('./onboarding-downloads.js');const token='c1e7c1e7c1e7c1e7'+uid().replaceAll('-','')+uid().replaceAll('-','').slice(0,16);await db(env).prepare('INSERT INTO planner_checkin_access (token_hash,invite_id,client_id,expires_at) VALUES (?1,?2,?3,?4)').bind(await hash(token),row.id,id,now()+86400000).run();return json({url:origin+'/check-in#token='+token});}
   return null;
  }
- return {admin,client,store,diary,auth,workouts,training,installations,nutritionService,cleanup:async env=>{await auth.cleanup(env);await nutritionService.cleanup(env);}};
+ return {admin,client,store,diary,auth,workouts,training,installations,nutritionService,checkinService,cleanup:async env=>{await auth.cleanup(env);await nutritionService.cleanup(env);}};
 }

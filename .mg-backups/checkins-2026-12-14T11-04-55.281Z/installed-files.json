@@ -1,0 +1,177 @@
+[
+  {
+    "path": "CHECKINS-IMPLEMENTATION.txt",
+    "before": null,
+    "after": "e5d5732053072854799ac984b8f70b1d6068b5671c1a2db756946834500c6226"
+  },
+  {
+    "path": "assets/admin/checkin-questions.js",
+    "before": null,
+    "after": "a669df5e85b49b98098f6c5005bbcdc6c4b4ea189919b10ecd1fe3a705ebfe78"
+  },
+  {
+    "path": "assets/admin/checkin-schedule.js",
+    "before": "eee73d862bfccf72e6f6d741912d44b94229f8217414085161bf2e43255da868",
+    "after": "5307e46abef5d0d9228cdc885ebcf6c04f7a907fe1a9dc146a4fe20972d0151a"
+  },
+  {
+    "path": "assets/admin/checkins.js",
+    "before": "334ad52f18a3b0deae2795ae63eaac2952f0838fbaff37f16011b739c1a65bd7",
+    "after": "cfcb27892cc05c6a432f722941ef67cd48166f304efd437a0fdb965944911895"
+  },
+  {
+    "path": "assets/admin/client.js",
+    "before": "ba62217747f79b8096a53aa6f720eaa99dcd8dd4ae10b196d186e64a9796ca40",
+    "after": "22e07fdab5e52ee5a57cde6824fb11174892107c7bd4de18b800392b7167bc18"
+  },
+  {
+    "path": "assets/admin/plans.js",
+    "before": "b53cd24c790773fc48b1885456f9678cfa36dc65faa19bbd3f2ac80db80fdf0b",
+    "after": "caa37b3fd877edff3443e8d75f6f2eab71bf281e22a40c02c78570d62af35e2f"
+  },
+  {
+    "path": "assets/check-in/app.js",
+    "before": "ddc22aa3d61ca8f2422316cb0377579638a3fd2c1d24e4343780f06cb41d3c34",
+    "after": "61518129929f8b6842b842c6bfdca4fe12acd2edc9f8d0f4f660f87e82691816"
+  },
+  {
+    "path": "assets/check-in/checkins.css",
+    "before": null,
+    "after": "b11580e7f6ae1f0ce039417c0145a615c1fc394cbe9a6b2c14b46fd1a32b6e12"
+  },
+  {
+    "path": "assets/check-in/client.js",
+    "before": null,
+    "after": "79addb4d133ee9659a65b54767e9ccbdf5dc9cd556625658a9c978f2c5bcb954"
+  },
+  {
+    "path": "assets/check-in/form.js",
+    "before": null,
+    "after": "11926935514c8b15ac7a0c0269ef2a25aa626db530d95d919f6949002de2cce4"
+  },
+  {
+    "path": "assets/check-in/model.js",
+    "before": null,
+    "after": "599079dc0e0f13f04825046c0cb013e5e8b0719e15c87dce9f480838226c495f"
+  },
+  {
+    "path": "assets/check-in/schedule.js",
+    "before": "3a53d7df69d8d7691e56a1fabce42710da3b3146abbc927f4b35c1b31c2be79f",
+    "after": "a406a8545ed1129cb3ba5dc4531e709a1f6c36dd100ba2126c91f0dc790253bd"
+  },
+  {
+    "path": "assets/planner/client.js",
+    "before": "8b5681b55dea83afef11552938192db5d47b16811a7e79f07ea27e36605710b7",
+    "after": "a1b5eb883f9843a6bd41eab2b94d6114174fa6921f4858562d296c5ea546acbd"
+  },
+  {
+    "path": "assets/planner/home-model.js",
+    "before": "fd70e26017c6434d765d07e1c3f0a0dac1370ef39f7e035cdfd4f85c38c03849",
+    "after": "33214385bab118da4a81680b75f2f3b14ed7d6d1274c7bc5f10dc8b5a6b46629"
+  },
+  {
+    "path": "assets/planner/home.js",
+    "before": "7bb577baae05b69ab96e324aab08d574b80d7e7fb1ea7d8c5423f2f2176e24c9",
+    "after": "e8269aa6bbf05d08333a0293a218b115c4b3e9d923ef7b19ac31a2f830e9fe3f"
+  },
+  {
+    "path": "assets/planner/nutrition/client.js",
+    "before": "7af6a068626d9905bc9754ae5899a9e96991e70536219d4b55a3006f1e4ca114",
+    "after": "b395612345ae2ceba753925a91aa2288f4900a710bd31fc3f50a08becbfbc826"
+  },
+  {
+    "path": "assets/planner/nutrition/multimedia.js",
+    "before": null,
+    "after": "73d548529e521cd841732be75f20e5a62976e1c942267a199860adc8c7695391"
+  },
+  {
+    "path": "assets/planner/nutrition/request.js",
+    "before": "8a114d84918afa944abec7325ddc15c401ed29717ae0046aff5fc80e3f3d717e",
+    "after": "d9370013ae529c3dc72119c965c999b6b41af31953029978c58ca5ee4a17b48c"
+  },
+  {
+    "path": "assets/planner/record-chart.js",
+    "before": null,
+    "after": "e36aad25411c37e6827419ab50c877ef36fc9387c6e49a7c9d3f3c7ad7bdba32"
+  },
+  {
+    "path": "assets/pwa/app.js",
+    "before": "77f53a55dfb22a1013f8887bea4ed43a3614fc459d48dd585361345060c65545",
+    "after": "47023a2beb9866ea0f9edbb71d2e7643f418bf04f5e186b91645265e7fb49f72"
+  },
+  {
+    "path": "assets/training/client.js",
+    "before": "3b3f9a09e37ed74f9273c4c2a8d821b789d09a7442090b09304e2d04049ec941",
+    "after": "cd8a9c182a45a57b8de0acb2ecb851313c74658211b1e4dd8f4c3963ac7cf223"
+  },
+  {
+    "path": "assets/training/review.js",
+    "before": "0ca556c1a28408d655c1b6eeb18e375e48816725d0087d37b33fa12107626acd",
+    "after": "927b8102413dc5157434a4308e49d4d5b75b62cd546897bafd6c09e299375cf4"
+  },
+  {
+    "path": "migrations/onboarding/0020_checkin_redesign.sql",
+    "before": null,
+    "after": "7f627f44f80ca378e29660b534e4306ce99d36e6b5041e94a5fbd7357423f42f"
+  },
+  {
+    "path": "server/checkin-pdf.js",
+    "before": "6a229e7c9ea15cd881af28e5ae276823a51ba13a1b03f5550ad063e1bc22fa40",
+    "after": "73b2262e48e0afbe8111cd966d45d50eaacfe1af12b38a6b6bde6a1e400c46ae"
+  },
+  {
+    "path": "server/checkin-service.js",
+    "before": null,
+    "after": "6eb892750f58c8b1b7e00202ccadecdca8f2b11646f1ef61486cdb1e22a07c7a"
+  },
+  {
+    "path": "server/coaching-checkins.js",
+    "before": "6603ef5501b8a41f25cc3a84b9b37a3bf44aaaf2ea5202a9bdc2c29398ee0f66",
+    "after": "03491b8aa9b1753ed95ef693a0cf70c8daf0f01587cd99842a9041cc7a5d0756"
+  },
+  {
+    "path": "server/coaching-planner.js",
+    "before": "1398499d896ee2f1041be7b86fad5d3e4429b7322a6ef466aac9e1867ae49ff4",
+    "after": "eaa877e748941698a380b7508073810b23cc1f60539ccc1eb5c84fbf436ab3e7"
+  },
+  {
+    "path": "server/nutrition-service.js",
+    "before": "91298a8165b51ac2eabf57983ca508376be9c190fefd09bfe2f39f8f06ac118c",
+    "after": "71650f611d2ffaa1001538ede23b0bf9ebaefac2ba11d2a51059c43145ffbd69"
+  },
+  {
+    "path": "server/onboarding.js",
+    "before": "3c3165e949e9346cf682c813a1bce7d6adb282fc980eabf16443d6527f6f8f7a",
+    "after": "086916a1985a4081d9b366cd6aa68efb726b4d4ce0ccd39630e0bb3853ddfbc6"
+  },
+  {
+    "path": "server/uploads/sanitize.js",
+    "before": "99a49184d1e6c29aaabcbfe1a7a352d64e13d75e1549c276f6b533a03ae86e3f",
+    "after": "5256939bd352aabce731abe7dda846ec0ce8317e7affdb60ef1903a53d6a560d"
+  },
+  {
+    "path": "tests/checkin-flow.test.mjs",
+    "before": "b89f9e04a5a160ad313caeb9e8c4c9a6369ac8e02147ac838d862e5aa68d20f7",
+    "after": "34ece5dc6593fc922296fe54233b0c641cc4d9e1a0eb8fb151c37af01af2bf6a"
+  },
+  {
+    "path": "tests/checkin-redesign-browser.mjs",
+    "before": null,
+    "after": "e360e11ec786f1e968acd7c084545abfef1168e2787426255fa6608a6d4e09ce"
+  },
+  {
+    "path": "tests/checkin-redesign.test.mjs",
+    "before": null,
+    "after": "f8454643aca512384db5f825834437b52ef970b4611c5728269cf97acad39d0a"
+  },
+  {
+    "path": "tests/code-audit-checkins.test.mjs",
+    "before": "1d9da73f351844d687b71fb0a9f6bacb6060302f8792af9b0b0314d6cae7009e",
+    "after": "7748cc167eca81187741da77c9af03bc7b79b91dee0791ae589680c0462a8bfb"
+  },
+  {
+    "path": "tests/mac-sync-workflow.test.mjs",
+    "before": "3c97cd21efc5817f4cc85bd3d5a74191ea286ba6022817eb450be841f6bec802",
+    "after": "6817de5c51af1a61c630a70b6b4684394d0284f202aa928b59d878688ae43b19"
+  }
+]

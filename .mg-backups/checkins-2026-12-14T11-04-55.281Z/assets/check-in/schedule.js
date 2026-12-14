@@ -1,0 +1,7 @@
+import {isoDate,addDays,daysBetween} from '../coaching/billing-rules.js';
+export const MAX_CHECKIN_DAYS=90;
+export const berlinDate=now=>new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+export const berlinTime=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(now));
+export function intervalDays(value=7){const days=Number(value);if(!Number.isInteger(days)||days<1||days>MAX_CHECKIN_DAYS)throw new RangeError('Choose an interval from 1 to '+MAX_CHECKIN_DAYS+' days.');return days;}
+export function checkinPeriod({start,end,days=7}){days=intervalDays(days);if(start!==undefined&&!isoDate(start)||end!==undefined&&!isoDate(end)||start===undefined&&end===undefined)throw new RangeError('Choose a valid check-in date.');if(!start)start=addDays(end,1-days);if(!end)end=addDays(start,days-1);if(daysBetween(start,end)!==days-1)throw new RangeError('The dates do not match the check-in interval.');return {start,end};}
+export function dueCheckin({nextDate,time,days=7},now){days=intervalDays(days);if(!isoDate(nextDate)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time||''))throw new RangeError('Choose a valid schedule date and time.');const today=berlinDate(now);let index=Math.floor(daysBetween(nextDate,today)/days);if(index<0)return null;let date=addDays(nextDate,index*days);if(date===today&&berlinTime(now)<time){index--;if(index<0)return null;date=addDays(nextDate,index*days);}return {date,nextDate:addDays(date,days),period:checkinPeriod({end:addDays(date,-1),days})};}

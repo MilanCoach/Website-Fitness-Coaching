@@ -1,0 +1,91 @@
+MG Coaching - Check-ins implementation (14 December 2026)
+
+Applies to repository baseline 72460bf (shoppinglist). The supplied updated
+Training and Nutrition screenshots override those sections of the full form.
+
+Client behavior
+- Check-ins is a normal app tab with current and previous reporting periods.
+- Six required ratings; up to three independently activated meal-plan questions.
+- Ratings have no defaults; notes and progress photos never affect completion.
+- Removed questions are announced once in the next period and can be restored
+  for that check-in alone. Their historical answers are retained.
+- Training and Nutrition use actual date-based records and a shared chart.
+- Bodyweight and calories use neutral average differences; missing and
+  unconfirmed intake are excluded. The default comparison is seven days against
+  the previous seven days, including for fortnightly check-ins.
+- Custom Range uses the Shopping list calendar. Its comparison is against the
+  immediately preceding period of equal length.
+- Days logged and weight measurements expand inline. Diary links preserve the
+  active form, ratings, notes, attachments, expanded sections and scroll position
+  for ten minutes. Expiration opens the Check-ins landing page; the draft remains.
+- Notes reuse the Nutrition request multimedia editor, recorder, player and
+  attachment viewer. Progress photos can be inspected and removed in a draft.
+- Drafts are stored in the encrypted app vault and synchronized to the server
+  with optimistic revision checks. Unfinished recording samples stay in the
+  encrypted device draft. They must be attached or deleted before submission.
+- Submission refreshes the collected records and stores an immutable snapshot
+  with validated attachment copies and the normal PDF/Mac archive export.
+- Historical submissions reuse the form in read-only mode. Their recorded diary
+  entries open the existing Nutrition screens against frozen data.
+- Client-visible feedback is separate from the pre-existing private coach notes.
+
+Training calculation approved in chat
+For each exercise/session, use the first completed normal working set, excluding
+warm-ups, drop/failure sets and estimates above 30 repetitions. Calculate
+S = effective load * (1 + reps / 30). Match exercise identity and weight mode
+between the two periods. Average S per exercise/period, calculate each exercise's
+percentage change, then average those percentage changes with equal exercise
+weights. Additional exercises, sets or volume cannot inflate this score.
+Unweighted bodyweight work is excluded. Loaded bodyweight work uses same-day
+recorded bodyweight plus external load; assisted work uses recorded bodyweight
+minus assistance. If the required bodyweight or a valid positive load is absent,
+exclude the observation. Muscle filters use the same calculation and appear only
+where comparable data exists. Daily graph points are actual observed relative
+performance, indexed to the comparable exercise's previous-period mean.
+
+Admin controls
+Client profile > Check-ins > Recurring schedule:
+choose interval (7 or 14 days), next invitation date, client IANA time zone,
+local time and delivery method. Calendar recurrence survives daylight-saving
+changes and submission never advances the schedule. Missed periods remain
+separate and authenticated app access can reopen overdue check-ins after the
+original seven-day invitation link expires.
+
+Client profile > Check-ins > Check-in questions:
+independently enable taste, ease of preparation and affordability. Set a number
+of upcoming check-ins, or leave the number blank until manually removed.
+The same controls appear in the nutrition plan publication review and associate
+selected questions with the published plan version. Publishing a plan never
+indiscriminately enables all three questions.
+Coach review uses the submitted form and provides a client-feedback field and a
+separate private-notes field. Audio playback supports speeds up to 3x.
+
+Deployment
+Migration migrations/onboarding/0020_checkin_redesign.sql is required.
+Use the repository's existing deployment scripts: npm run deploy:test for the
+sandbox or npm run deploy:live for production. They apply outstanding migrations.
+The installer changes local files only and does not deploy anything.
+
+Media configuration
+Uses the existing private ONBOARDING_FILES storage and Nutrition malware scanner
+(NUTRITION_SCANNER service binding, or NUTRITION_SCAN_URL plus scan token). Uploads
+fail closed when scanning is unavailable. The same file validation, safe PDF
+rewriting, PCM WAV validation, exact-byte scan binding and authorized downloads
+apply to Check-ins.
+Optional Worker variables independently configure this module:
+CHECKIN_MAX_VOICES (default 5 across notes), CHECKIN_MAX_FILES (default 5 across
+notes), CHECKIN_MAX_PHOTOS (default 10), CHECKIN_MAX_FILE_BYTES (default 10485760,
+maximum 10 MiB), CHECKIN_MAX_TOTAL_BYTES (default 52428800).
+
+Validation
+408 automated tests pass, including the new check-in behavior and security tests.
+Mobile Chromium checks cover form completion, graph metrics and range calendar,
+draft saving, return from Nutrition, attachment upload, microphone recording,
+immutable history and feedback. Nutrition overview and Nutrition multimedia
+browser regressions also pass. Physical iOS Safari and Android device testing
+remains a release check; browser emulation does not establish device behavior.
+
+Post-launch scope retained
+Existing roadmap items remain in place. Check-in follow-ups are supported health
+integration for automatic steps, further performance analytics improvements,
+a full admin visual redesign, and integration with future in-app messaging.

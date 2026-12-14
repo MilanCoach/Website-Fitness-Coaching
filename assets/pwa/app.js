@@ -225,15 +225,15 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  async function onboardingRequest(action,body){
   if(connected()){
    writeActivity(true);let result;try{result=vault.enabled&&vault.unlocked?await signed('form',{formAction:action,formBody:body}):await transport('form',{formAction:action,formBody:body});}finally{writeActivity(false);}
-   if(action==='view')await vault.remember('checkin-view',body,result);return result;
+   if(action==='view'||action==='checkin-records')await vault.remember('checkin-'+action,body,result);return result;
   }
-  if(action==='view'){const saved=vault.cached('checkin-view',body);if(saved)return structuredClone(saved);}
+  if(action==='view'||action==='checkin-records'){const saved=vault.cached('checkin-'+action,body);if(saved)return structuredClone(saved);}
   if(action==='started')return {ok:true};
   throw new Error('Your encrypted check-in draft stays on this device. Reconnect to submit it.');
  }
- async function checkinContext(){
-  if(connected()){const link=await transport('checkin-link'),token=new URLSearchParams(new URL(link.url).hash.slice(1)).get('token');await vault.remember('checkin-context',{}, {token});await onboardingRequest('view',{token});return {token};}
-  const context=vault.cached('checkin-context');if(!context)throw new Error('Open this check-in once online to download it first.');return context;
+ async function checkinContext(id){
+  if(connected()){const link=await transport('checkin-link',{id}),token=new URLSearchParams(new URL(link.url).hash.slice(1)).get('token');await vault.remember('checkin-context',{id}, {token});await onboardingRequest('view',{token});return {token};}
+  const context=vault.cached('checkin-context',{id});if(!context)throw new Error('Open this check-in once online to download it first.');return context;
  }
  async function openCheckin(){
   const context=await checkinContext(),memory=new Map();let dispose;
@@ -298,5 +298,5 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  const draftMemory=new Map();
  const readDraft=key=>structuredClone(vault.unlocked?vault.state.nutritionDrafts?.[key]||null:draftMemory.get(key)||null);
  const saveDraft=async(key,value)=>{if(vault.enabled&&vault.unlocked){vault.state.nutritionDrafts??={};if(value===null)delete vault.state.nutritionDrafts[key];else vault.state.nutritionDrafts[key]=structuredClone(value);await vault.persist();}else{if(value===null)draftMemory.delete(key);else draftMemory.set(key,structuredClone(value));}};
- return {dispose:()=>{draftMemory.clear();clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,readDraft,saveDraft,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){draftMemory.clear();if(vault.unlocked)await vault.persist();lock('Signed out');}};
+ return {dispose:()=>{draftMemory.clear();clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,readDraft,saveDraft,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,checkinContext,checkinRequest:onboardingRequest,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){draftMemory.clear();if(vault.unlocked)await vault.persist();lock('Signed out');}};
 }
