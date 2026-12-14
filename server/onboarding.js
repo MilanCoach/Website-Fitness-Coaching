@@ -36,7 +36,7 @@ import { DAY, IntakeError, fail, json, allowedTestEmail, random, hash, hashBytes
 const binaryHeaders=(name,mime='application/octet-stream')=>({'Content-Type':mime,'Content-Disposition':`attachment; filename="${name.replace(/[^\x20-\x7e]|["\\/]/g,'_')}"; filename*=UTF-8''${encodeURIComponent(name)}`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});
 const safeName=value=>clean(value,180).replace(/[\\/<>:"|?*\x00-\x1f]/g,'_').replace(/^\.+/,'').trim()||'attachment';
 const shortName=identity=>identity.name.normalize('NFKD').replace(/[^a-zA-Z0-9 -]/g,'').trim().replace(/\s+/g,'-').slice(0,70)||'Client';
-const pageHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com"};
+const pageHeaders={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; style-src 'self'; font-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com"};
 export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=makePDF,turnstileVerify=verifyTurnstile,sanitize=sanitizeUpload,stripeFactory}={}){
  const mail=createIntakeMail({now,fetch}),payments=createIntakePayments({now,fetch,mail,...(stripeFactory?{client:stripeFactory}:{})});
  const getJSON=async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();};
@@ -295,7 +295,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(request.method!=='POST')fail('invalid_request',405);
    const origin=request.headers.get('Origin');if(origin!==url.origin&&!((isAdmin||isSync)&&!origin&&request.headers.has('Authorization')))fail('invalid_origin',403);
    if(path==='/api/onboarding/upload')return await upload(request,env);
-   const body=await readJSON(request,path.endsWith('/workout-import')?9*1024*1024:512*1024);
+   const body=await readJSON(request,path.endsWith('/nutrition-upload')?15*1024*1024:path.endsWith('/workout-import')?9*1024*1024:/\/(?:day-save|device-sync|nutrition-review)$/.test(path)?3*1024*1024:512*1024);
    if(!isAdmin&&!isSync&&[body.email,body.identity?.email].some(value=>typeof value==='string'&&['info@milangrubor.com','milan@milangrubor.com'].includes(value.trim().toLowerCase())))fail('sneaky',400);
    if(path==='/api/onboarding/whatsapp-verification-context')return json(await whatsapp.info(env,body.token));
    if(path==='/api/onboarding/whatsapp-verification-confirm')return json(await whatsapp.confirm(env,body.token));

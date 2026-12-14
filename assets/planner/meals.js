@@ -48,6 +48,7 @@ export function mealCard(meal,{api,language='en',changed=()=>{},coach=false,edit
  if(compact)heading.addEventListener('click',event=>event.preventDefault());
  if(editable)title.addEventListener('click',event=>event.stopPropagation());
  heading.append(e('span',{class:'meal-title'},title),summary);root.append(heading,body);
+ if(coach&&meal.originalName&&meal.originalName!==meal.name)heading.querySelector('.meal-title').append(e('small',{class:'planner-authored-note'},'(Renamed from: '+meal.originalName+')'));
  if(editable){const menu=button('⋯',safe(async()=>{await panel('Meal actions',(box,close)=>{
   if(duplicate)box.append(button('Duplicate meal',()=>{duplicate();close(true);},'quiet'));
   if(move)box.append(button('Move earlier',()=>{move(-1);close(true);},'quiet'),button('Move later',()=>{move(1);close(true);},'quiet'));

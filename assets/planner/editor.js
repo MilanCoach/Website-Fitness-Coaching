@@ -4,6 +4,7 @@ import {copyMeal} from './content.js';
 import {e,button,p,field,selectField,panel,foodPicker,macroText,analysis,ringSummary,nutrientStrip,askText,askQuantity,validateFields,safe,confirm} from './ui.js';
 import {mealCard,newMeal,trainingView} from './meals.js';
 import {NUTRIENTS,nutrition,grams,entries,clone,uid,normalisePlan,DEFAULT_NUTRIENTS,portionMeal} from './model.js';
+import {supplementEditor} from './nutrition/supplements.js';
 export function planEditor({plan,api,changed=()=>{},foodLanguage='en',language='en',templates=[],saveMeal}={}){
  const root=e('div',{class:'planner-editor'}),header=e('div'),contents=e('div'),totals=e('div');root.append(header,totals,contents);
  const save=()=>{changed(plan);recalculate();};
@@ -16,7 +17,7 @@ export function planEditor({plan,api,changed=()=>{},foodLanguage='en',language='
    contents.append(settings,targets,e('details',{class:'planner-note'},e('summary',{},'General nutrition instructions (optional)'),field('Nutrition instructions',plan.instructions,value=>{plan.instructions=value;save();},{multiline:true})));
    const meals=e('div'),renderMeals=(openedIds=null)=>{meals.replaceChildren();for(const [index,meal]of plan.meals.entries())meals.append(mealCard(meal,{api,language:foodLanguage,coach:true,open:openedIds?openedIds.includes(meal.id):index===0,changed:save,remove:()=>{plan.meals=plan.meals.filter(m=>m!==meal);save();renderMeals();},duplicate:()=>{const copy=copyMeal(meal);plan.meals.splice(plan.meals.indexOf(meal)+1,0,copy);save();renderMeals();},move:direction=>{const at=plan.meals.indexOf(meal),to=at+direction;if(to>=0&&to<plan.meals.length){plan.meals.splice(at,1);plan.meals.splice(to,0,meal);save();renderMeals();}},saveMeal}));};mealReordering(meals,{meals:()=>plan.meals,changed:save,render:renderMeals});
    contents.append(meals,e('div',{class:'planner-actions'},button('+ Add meal',()=>{plan.meals.push(newMeal());save();renderMeals();},'quiet'),button('Import saved meal',safe(async()=>{const selected=await chooseMealTemplate(api?(await api('templates')).templates:templates);if(selected){plan.meals.push(selected);save();renderMeals();}}),'quiet')),field('Optional supplements',plan.supplements,value=>{plan.supplements=value;save();},{multiline:true}),button('Nutrients and reference values',()=>nutrientSettings(plan,save),'quiet'));
-   renderMeals();
+   const supplements=e('section'),renderSupplements=()=>{supplements.replaceChildren(e('h3',{},'Supplement prescriptions'));for(const item of plan.supplementItems||[])supplements.append(e('div',{class:'saved-plan-row'},e('strong',{},item.name),p(item.prescribedQuantity+' '+item.prescribedUnit+' · '+item.frequency),button('Edit',()=>supplementEditor({value:item,coach:true,onSave:value=>{plan.supplementItems[plan.supplementItems.indexOf(item)]={...value,origin:'coach'};save();renderSupplements();}}),'quiet'),button('Remove',()=>{plan.supplementItems=plan.supplementItems.filter(row=>row!==item);save();renderSupplements();},'quiet')));supplements.append(button('Add supplement prescription',()=>supplementEditor({coach:true,onSave:value=>{plan.supplementItems??=[];plan.supplementItems.push({...value,origin:'coach'});save();renderSupplements();}}),'quiet'));};contents.append(supplements);renderSupplements();renderMeals();
   }else{contents.append(programmeEditor({plan,api,changed:save,language}));}
 
   recalculate();

@@ -1,0 +1,71 @@
+import {e,p,button,selectField,safe,showError,panel,askText,confirm} from './ui.js';
+import {icon} from './icons.js';
+import {appText,appLocale,interfaceLanguages} from './app-locale.js';
+import {settingsRow,nestedHeading,contactSelector,contractActions,themeMode,applyAppTheme,rememberLanguage} from './app-controls.js';
+export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged}){
+ let screen='root',timer,pending={},picks={},saving=Promise.resolve(),generation=0;
+ const lang=()=>getData()?.profile.preferences.language||'en',t=key=>appText(lang(),key),row=(key,fn,options={})=>settingsRow(t(key),safe(fn),options);
+ const show=async next=>{screen=next;await renderApp();};
+ function cancel(){generation++;clearTimeout(timer);pending={};picks={};screen='root';}
+ async function savePreferences(patch,{switching=false}={}){
+  const currentGeneration=generation;
+  const work=async()=>{
+   if(currentGeneration!==generation||!getData())return;const profile=getData().profile,clientId=profile.clientId;
+   let overlay;const started=performance.now(),root=document.querySelector('#portal');
+   if(switching){overlay=e('div',{class:'app-language-overlay',role:'status','aria-live':'assertive'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));document.body.append(overlay);root.inert=true;root.setAttribute('aria-busy','true');}
+   try{const next=await api('profile',{...profile,preferences:{...profile.preferences,...patch}});if(currentGeneration!==generation||getData()?.profile.clientId!==clientId)return;setProfile(next);if(patch.language)rememberLanguage(patch.language);if(patch.theme)applyAppTheme(patch.theme);for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];await onPreferencesChanged(patch);}
+   finally{if(overlay)await new Promise(resolve=>setTimeout(resolve,Math.max(0,250-(performance.now()-started))));overlay?.remove();if(switching){root.inert=false;root.removeAttribute('aria-busy');}}
+  };
+  const result=saving.catch(()=>{}).then(work);saving=result;return result;
+ }
+ function queueLanguage(key,value,update){picks[key]=value;pending[key]=value;update();clearTimeout(timer);timer=setTimeout(()=>{const patch=pending;pending={};void savePreferences(patch,{switching:!!patch.language&&patch.language!==getData()?.profile.preferences.language}).catch(error=>{for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];showError(error);});},2000);}
+ function languageRow(key,label,options){
+  const current=()=>picks[key]||getData().profile.preferences[key]||'en',value=e('button',{type:'button',class:'app-language-value','aria-label':t(label)}),left=e('button',{type:'button',class:'app-language-arrow','aria-label':t(label)+' · '+t('previousLanguage')},icon('back')),right=e('button',{type:'button',class:'app-language-arrow','aria-label':t(label)+' · '+t('nextLanguage')},icon('chevron'));
+  const update=()=>{value.textContent=options.find(([code])=>code===current())?.[1]||current();value.dataset.language=current();};
+  const shift=offset=>{const at=options.findIndex(([code])=>code===current()),next=options[(at+offset+options.length)%options.length][0];queueLanguage(key,next,update);};
+  left.onclick=()=>shift(-1);right.onclick=()=>shift(1);value.onclick=safe(()=>panel(t(label),(body,close)=>{for(const [code,name]of options)body.append(e('button',{type:'button',class:'app-settings-row','aria-pressed':String(code===current()),onclick:()=>{queueLanguage(key,code,update);close();}},e('span',{class:'app-row-label'},name),code===current()?icon('check'):null));}));
+  const control=e('div',{class:'app-language-control'},left,value,right),result=e('div',{class:'app-language-row'},e('span',{},t(label)),control);let start;
+  result.addEventListener('touchstart',event=>{const touch=event.changedTouches[0];start={x:touch.clientX,y:touch.clientY};},{passive:true});
+  result.addEventListener('touchend',event=>{if(!start)return;const touch=event.changedTouches[0],dx=touch.clientX-start.x,dy=touch.clientY-start.y;start=null;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.5)shift(dx<0?1:-1);},{passive:true});update();return result;
+ }
+ async function render(content){
+  const data=getData();if(!data)return;const profile=data.profile;
+  content.classList.add('app-settings');content.dataset.settingsScreen=screen;
+  const titles={root:'settings',personal:'personal',security:'security',passkeys:'passkeys',devices:'devices',billing:'billing',appearance:'appearance',language:'language',units:'units',legal:'legal',coaching:'notes'},parent=['passkeys','devices'].includes(screen)?'security':'root';
+  nestedHeading(content,{title:t(titles[screen]||'settings'),trail:screen==='root'?[]:[t(['personal','security','passkeys','devices','billing'].includes(screen)?'account':'settings'),...(['passkeys','devices'].includes(screen)?[t('security')]:[]),t(titles[screen])],back:()=>screen==='root'?navigate('home'):show(parent),onTrail:index=>show(index===1&&parent==='security'?'security':'root')});
+  const group=(title,rows)=>content.append(e('section',{class:'app-settings-group'},e('h2',{},t(title)),...rows));
+  if(screen==='root'){
+   group('account',[row('personal',()=>show('personal'),{name:'person'}),row('security',()=>show('security'),{name:'shield'}),row('documents',()=>navigate('documents'),{name:'document'}),row('billing',()=>show('billing'),{name:'card'})]);
+   group('preferences',[row('appearance',()=>show('appearance'),{name:'appearance',detail:t(themeMode())}),row('language',()=>show('language'),{name:'language'}),row('units',()=>show('units'),{name:'sliders'})]);
+   group('support',[row('contact',()=>contactSelector(lang()),{name:'chat'}),row('legal',()=>show('legal'),{name:'info'}),...(Object.values(profile.guides||{}).some(Boolean)?[settingsRow(t('notes'),safe(()=>show('coaching')),{name:'document'})]:[])]);
+   content.append(row('signOut',signOut,{name:'sign-out',className:'app-sign-out'}));return;
+  }
+  if(screen==='personal'){for(const [label,value]of [['name',profile.name],['email',profile.email],['phone',profile.phone]])if(value)content.append(e('div',{class:'app-information-row'},e('span',{},t(label)),e('span',{},value)));content.append(row('contact',()=>contactSelector(lang()),{name:'chat'}));}
+  else if(screen==='security'){content.append(row('passkeys',()=>show('passkeys'),{name:'shield'}));if(getPWA())content.append(row('devices',()=>show('devices'),{name:'devices'}));}
+  else if(screen==='passkeys'){
+   if(!data.departure)content.append(row('addPasskey',async()=>{const client=await webauthn(),options=await api('register-options'),label=await askText(t('addPasskey'),t('name'),'Additional passkey');if(label===null)return;const response=await client.startRegistration({optionsJSON:options.options});await api('register-verify',{challengeId:options.challengeId,response,label});await renderApp();},{name:'plus'}));
+   const list=e('div');content.append(list);const result=await api('passkeys');if(!content.isConnected)return;
+   for(const key of result.passkeys.filter(row=>!row.revoked_at))list.append(e('div',{class:'app-settings-row'},icon('shield'),e('span',{class:'app-row-label'},key.label),data.departure?null:button(t('remove'),safe(async()=>{if(await confirm(t('remove'),key.label+'?')){await api('revoke-passkey',{id:key.id});await renderApp();}}),'quiet')));
+  }
+  else if(screen==='devices')await getPWA()?.settings(content);
+  else if(screen==='appearance')for(const value of ['system','light','dark','black']){const node=e('button',{type:'button',class:'app-settings-row','aria-pressed':String(themeMode()===value),onclick:safe(async()=>{applyAppTheme(value);if(!data.departure)await savePreferences({theme:value});else await renderApp();})},e('span',{class:'app-row-label'},t(value)),themeMode()===value?icon('check'):null);content.append(node);}
+  else if(screen==='language'){
+   if(data.departure)return;
+   content.append(languageRow('language','interface',interfaceLanguages),languageRow('foodLanguage','foodDatabase',[['en','English'],['fr','Français']]),languageRow('exerciseLanguage','exerciseDatabase',interfaceLanguages));
+  }
+  else if(screen==='units'){
+   if(data.departure)return;
+   const preference=(key,label,options)=>selectField(t(label),profile.preferences[key],options,safe(value=>savePreferences({[key]:value})));
+   content.append(preference('massUnit','foodUnits',[['g','g'],['oz','oz'],['lb','lb']]),preference('weightUnit','weightUnits',[['kg','kg'],['lb','lb']]),preference('nutritionDefault','nutritionDefault',[['auto',t('automatic')],['coach',t('coachPlan')],['diary',t('diary')],...(data.personalPlans||[]).map(row=>['personal:'+row.id,row.plan.title])]));
+  }
+  else if(screen==='billing'){
+   const {account}=await api('account');if(!content.isConnected)return;
+   if(account){for(const [label,value]of [['status',account.status?.replaceAll('_',' ')],['paymentMethod',account.paymentMethod],['nextPayment',account.nextPaymentAt?[new Intl.DateTimeFormat(appLocale(lang()),{dateStyle:'long'}).format(new Date(account.nextPaymentAt*1000)),Number.isFinite(account.nextPaymentAmount)?new Intl.NumberFormat(appLocale(lang()),{style:'currency',currency:'EUR'}).format(account.nextPaymentAmount/100):''].filter(Boolean).join(' · '):'']])if(value)content.append(e('div',{class:'app-information-row'},e('span',{},t(label)),e('span',{},value)));}
+   else content.append(p(t('noBilling'),'home-secondary'));
+   content.append(p(t('billingHelp'),'home-secondary'),row('contact',()=>contactSelector(lang()),{name:'chat'}),row('invoices',()=>navigate('documents'),{name:'document'}),contractActions(lang()));
+  }
+  else if(screen==='legal')content.append(e('a',{href:'/privacy-policy',target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('shield'),e('span',{class:'app-row-label'},t('privacy')),icon('chevron')),e('a',{href:'/legal-notice',target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('info'),e('span',{class:'app-row-label'},t('imprint')),icon('chevron')),row('contract',()=>navigate('documents'),{name:'document'}),contractActions(lang()));
+  else if(screen==='coaching')for(const [key,value]of Object.entries(profile.guides||{}))if(value)content.append(e('section',{class:'app-document-group'},e('h2',{},t(key==='overview'?'notes':key)),p(value,'planner-prose')));
+ }
+ return {render,reset:()=>{screen='root';},cancel,show,savePreferences};
+}

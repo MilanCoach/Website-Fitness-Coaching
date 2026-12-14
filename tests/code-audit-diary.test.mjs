@@ -18,8 +18,8 @@ async function fixture(suffix){
   if(action==='day-save')return Response.json({...body.day,revision:body.day.revision+1});
   throw new Error('Unexpected request '+action);
  };
- await import('../assets/planner/client.js?'+suffix);const root=document.querySelector('#portal');findButton(root,'Nutrition').click();await until(()=>root.querySelector('.ingredient-open'));
- return {dom,root,requests,state,change(value){root.querySelector('.ingredient-open').click();const input=document.querySelector('input[aria-label="Quantity of Oats"]');input.value=String(value);input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));findButton(document.querySelector('dialog'),'Close').click();}};
+ await import('../assets/planner/client.js?'+suffix);const root=document.querySelector('#portal');findButton(root,'Nutrition').click();await until(()=>root.querySelector('.nut-meal-name'));root.querySelector('.nut-meal-name').dispatchEvent(new dom.window.CustomEvent('nut-single-tap'));await until(()=>root.querySelector('.ingredient-open'));
+ return {dom,root,requests,state,change(value){const input=document.querySelector('input[aria-label="Quantity of Oats"]');input.value=String(value);input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));}};
 }
 test('returning to an unchanged diary preserves its date, revision and working save controls',async()=>{
  const f=await fixture('unchanged-diary'),before=f.requests.filter(row=>row.action==='bootstrap').length;
@@ -30,7 +30,7 @@ test('returning to an unchanged diary preserves its date, revision and working s
 test('edits made while the focus refresh is waiting are retained and saved',async()=>{
  const f=await fixture('in-flight-diary');let release;f.state.gate=new Promise(resolve=>{release=resolve;});
  Date.now=()=>clock()+31000;f.dom.window.dispatchEvent(new f.dom.window.Event('focus'));f.change(135);release();await new Promise(setImmediate);
- assert.match(f.root.querySelector('.ingredient-open').textContent,/135 g/);
+ assert.equal(f.root.querySelector('input[aria-label="Quantity of Oats"]').value,'135');
  f.state.gate=null;findButton(f.root,'Home').click();await until(()=>!!f.root.querySelector('.home-greeting'));
  assert.equal(f.requests.find(row=>row.action==='day-save').body.day.meals[0].ingredients[0].quantity,135);f.dom.window.close();Date.now=clock;
 });

@@ -51,7 +51,7 @@ export function createSettings({getData,api,navigate,renderApp,setProfile,signOu
   else if(screen==='appearance')for(const value of ['system','light','dark','black']){const node=e('button',{type:'button',class:'app-settings-row','aria-pressed':String(themeMode()===value),onclick:safe(async()=>{applyAppTheme(value);if(!data.departure)await savePreferences({theme:value});else await renderApp();})},e('span',{class:'app-row-label'},t(value)),themeMode()===value?icon('check'):null);content.append(node);}
   else if(screen==='language'){
    if(data.departure)return;
-   content.append(languageRow('language','interface',interfaceLanguages),languageRow('foodLanguage','foodDatabase',[['en','English'],['fr','Français']]),languageRow('exerciseLanguage','exerciseDatabase',interfaceLanguages));
+   content.append(languageRow('language','interface',interfaceLanguages),languageRow('exerciseLanguage','exerciseDatabase',interfaceLanguages));
   }
   else if(screen==='units'){
    if(data.departure)return;

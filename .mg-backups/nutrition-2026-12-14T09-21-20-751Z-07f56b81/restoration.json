@@ -1,0 +1,978 @@
+[
+  {
+    "path": "NUTRITION-SETUP.md",
+    "existed": false
+  },
+  {
+    "path": "assets/admin/nutrition-media.js",
+    "existed": false
+  },
+  {
+    "path": "assets/admin/plans.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/changes.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/ciqual-2025.json",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/client.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/content.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/editor.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/meals.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/model.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/nutrition/analysis.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/audio.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/calendar.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/capture-worklet.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/client.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/components.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/copy.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/core.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/nutrients.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/nutrition.css",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/references.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/request.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/search.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/store.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/supplements.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/usda-sr-2018.json",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/LICENSE-PDFJS",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78ms-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/78ms-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/83pv-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90ms-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90ms-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90msp-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90msp-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90pv-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/90pv-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Add-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Add-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Add-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Add-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-0.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-1.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-3.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-4.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-5.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-6.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-CNS1-UCS2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-0.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-1.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-3.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-4.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-5.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-GB1-UCS2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-0.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-1.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-3.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-4.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-5.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-6.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Japan1-UCS2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Korea1-0.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Korea1-1.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Korea1-2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Adobe-Korea1-UCS2.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/B5pc-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/B5pc-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS1-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS1-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS2-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/CNS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETHK-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETHK-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETen-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETen-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETenms-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/ETenms-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Ext-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Ext-RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Ext-RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Ext-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GB-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GB-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GB-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GB-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBK-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBK-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBK2K-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBK2K-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBKp-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBKp-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBT-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBT-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBT-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBT-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBTpc-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBTpc-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBpc-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/GBpc-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKdla-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKdla-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKdlb-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKdlb-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKgccs-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKgccs-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKm314-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKm314-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKm471-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKm471-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKscs-B5-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/HKscs-B5-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Hankaku.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Hiragana.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-Johab-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-Johab-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCms-UHC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCms-UHC-HW-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCms-UHC-HW-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCms-UHC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCpc-EUC-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/KSCpc-EUC-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Katakana.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/LICENSE",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/NWP-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/NWP-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/RKSJ-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/RKSJ-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/Roman.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UCS2-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UCS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF16-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF16-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF8-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniCNS-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UCS2-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UCS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF16-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF16-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF8-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniGB-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UCS2-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UCS2-HW-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UCS2-HW-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UCS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF16-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF16-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF8-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF16-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF16-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF8-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJIS2004-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISPro-UCS2-HW-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISPro-UCS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISPro-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISX0213-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISX0213-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISX02132004-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniJISX02132004-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UCS2-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UCS2-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF16-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF16-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF32-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF32-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF8-H.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/UniKS-UTF8-V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/V.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/cmaps/WP-Symbol.bcmap",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/pdf.mjs",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/pdf.worker.mjs",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitDingbats.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitFixed.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitFixedBold.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitFixedBoldItalic.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitFixedItalic.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitSerif.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitSerifBold.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitSerifBoldItalic.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitSerifItalic.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/FoxitSymbol.pfb",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LICENSE_FOXIT",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LICENSE_LIBERATION",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LiberationSans-Bold.ttf",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LiberationSans-BoldItalic.ttf",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LiberationSans-Italic.ttf",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/vendor/standard_fonts/LiberationSans-Regular.ttf",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/nutrition/viewer.js",
+    "existed": false
+  },
+  {
+    "path": "assets/planner/settings.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/shopping.js",
+    "existed": true
+  },
+  {
+    "path": "assets/planner/ui.js",
+    "existed": true
+  },
+  {
+    "path": "assets/pwa/app.js",
+    "existed": true
+  },
+  {
+    "path": "assets/pwa/vault.js",
+    "existed": true
+  },
+  {
+    "path": "client.html",
+    "existed": true
+  },
+  {
+    "path": "migrations/onboarding/0018_nutrition_media.sql",
+    "existed": false
+  },
+  {
+    "path": "package.json",
+    "existed": true
+  },
+  {
+    "path": "scripts/import-nutrition-data.py",
+    "existed": false
+  },
+  {
+    "path": "server/coaching-planner.js",
+    "existed": true
+  },
+  {
+    "path": "server/nutrition-media.js",
+    "existed": false
+  },
+  {
+    "path": "server/nutrition-service.js",
+    "existed": false
+  },
+  {
+    "path": "server/onboarding.js",
+    "existed": true
+  },
+  {
+    "path": "server/planner-diary.js",
+    "existed": true
+  },
+  {
+    "path": "server/planner-exports.js",
+    "existed": true
+  },
+  {
+    "path": "server/planner-store.js",
+    "existed": true
+  },
+  {
+    "path": "server/pwa-installations.js",
+    "existed": true
+  },
+  {
+    "path": "server/pwa-routing.js",
+    "existed": true
+  },
+  {
+    "path": "services/nutrition-scanner/server.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/app-redesign.test.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/code-audit-diary.test.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/nutrition-browser.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/nutrition-media-browser.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/nutrition-redesign-browser.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/nutrition-redesign.test.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/nutrition-requests.test.mjs",
+    "existed": false
+  },
+  {
+    "path": "tests/planner-browser-fixture.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/planner-ui.test.mjs",
+    "existed": true
+  },
+  {
+    "path": "tests/pwa-browser.mjs",
+    "existed": true
+  }
+]

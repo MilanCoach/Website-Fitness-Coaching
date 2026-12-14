@@ -6,6 +6,7 @@ import {assertion} from './passkeys.js';
 import {IDLE_MS,b64,bytes,decode,random,sign,signingKey,verifyAuthorization} from './crypto.js';
 import {e,button,p,safe,panel,confirm,showError} from '../planner/ui.js';
 import {makeDiary} from '../planner/model.js';
+import {upgradeDay,monthSummary,localDay} from '../planner/nutrition/core.js';
 
 const disconnected=error=>error instanceof TypeError||error?.name==='TimeoutError'||error?.name==='NetworkError';
 const cancel=error=>['NotAllowedError','AbortError'].includes(error?.name);
@@ -35,7 +36,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  function saving(value){editorSaving=!!value;announce();}
  function concealed(value){document.documentElement.classList.toggle('mg-concealed',value);}
  function lock(message=null){
-  checkinDispose?.();checkinDispose=null;trainingSeed=null;onlineOnly=false;vault.lock();clearPrivate();onlineAssertion?.prf?.fill(0);onlineAssertion=null;cover.hidden=false;
+  draftMemory.clear();checkinDispose?.();checkinDispose=null;trainingSeed=null;onlineOnly=false;vault.lock();clearPrivate();onlineAssertion?.prf?.fill(0);onlineAssertion=null;cover.hidden=false;
   const lang=unlockLanguage();cover.replaceChildren(e('div',{class:'pwa-lock-card'},unlockMenu(()=>lock(message)),e('h1',{},message||appText(lang,'unlockTitle')),button(appText(lang,'unlock'),safe(unlock)),button(appText(lang,'cantSignIn'),()=>contactSelector(lang),'quiet'),contractActions(lang)));announce();
  }
  async function onlineUnlock(){
@@ -134,7 +135,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
    const body=structuredClone(record.body),boot=vault.cached('bootstrap'),queued=vault.state.queue.filter(op=>op.target===key).at(-1);let action,payload,current;
    if(body.source==='day'){action='day-save';current=vault.cached('day',{date:body.day.date});payload={day:{...body.day,revision:current?.revision||body.day.revision||0}};}
    else{action='personal-save';current=body.source==='own'?(boot?.personalPlans||[]).find(row=>row.id===body.id):boot?.personalPlan;payload={...body,revision:current?.revision||body.revision||0};}
-   const content=value=>JSON.stringify(action==='day-save'?value?.day?.meals:value?.plan);
+   const content=value=>JSON.stringify(action==='day-save'?{...value?.day,revision:0}:value?.plan);
    if(!queued||content(queued.payload)!==content(payload))await vault.queue(action,payload,optimistic(action,payload),key);
    delete vault.state.workingNutrition[key];await vault.persist();
   }
@@ -160,7 +161,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
    const payload=structuredClone(body);if((action==='save-template'||action==='personal-save'&&payload.source==='own')&&!payload.id)payload.id=random();
    const result=optimistic(action,payload);writeActivity(true,action==='training-save');try{await vault.queue(action,payload,result,target(action,payload));}finally{writeActivity(false,action==='training-save');}void synchronize();return result;
   }
-  const mutable=['activity','personal-restore','seen','workout-import','workout-notes','revoke-passkey','register-options','register-verify','checkin-link'];
+  const mutable=['activity','personal-restore','seen','workout-import','workout-notes','revoke-passkey','register-options','register-verify','checkin-link','nutrition-upload','nutrition-review','nutrition-request-withdraw','nutrition-food-delete'];
   if(mutable.includes(action)){if(['activity','seen'].includes(action)&&!connected())return {ok:true};if(!connected())throw new Error(action==='activity'||action==='seen'?'This will refresh when online.':'Connect to the internet to complete this action. Your saved plans and food diary remain available offline.');const writing=!['activity','seen','checkin-link'].includes(action);if(writing)writeActivity(true,action==='training-save');try{return await transport(action,body);}finally{if(writing)writeActivity(false,action==='training-save');}}
   const cached=vault.cached(action,body),readEpoch=vault.state.editEpoch||0;
   if(connected()&&!onlineRequired){
@@ -182,11 +183,18 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
     }
     if(action==='training-item'&&vault.state.queue.some(op=>op.target==='training:'+body.kind+':'+body.id))return cached;
     if(action==='day'&&vault.state.queue.some(op=>op.target==='day:'+body.date))return cached;
+    if(action==='week'){
+     // A month response can race a newer local save. Overlay only days still
+     // pending, including edits staged before their encrypted queue write.
+     for(const row of result.days||[])if(vault.state.queue.some(op=>op.target==='day:'+row.date)||vault.state.workingNutrition?.['day:'+row.date]){const local=vault.state.workingNutrition?.['day:'+row.date]?.body.day||vault.cached('day',{date:row.date});if(local){row.day=structuredClone(local);const summary=monthSummary([local]);row.totals=summary.days?summary.totals:null;row.status=summary.days?'with-entries':'unlogged';}}
+     result.daysWithEntries=monthSummary(result.days).days;
+    }
     await vault.remember(action,body,result);return result;
    }catch(error){if(retryable(error)&&cached!==undefined){scheduleRetry();return structuredClone(vault.cached(action,body)??cached);}if(!disconnected(error)){if(error.code==='client_sign_in_required'){onlineRequired=true;announce('Sign in online to sync your encrypted changes.');}else if(['installation_revoked','installation_recovery_required'].includes(error.code)){await authorize();}else throw error;}}
   }
   if(cached!==undefined)return structuredClone(cached);
-  if(action==='day'){const boot=vault.cached('bootstrap'),plan=boot?.current.nutrition;if(plan){const result={...makeDiary(plan,body.date),meals:[],offlineDraft:true};await vault.remember(action,body,result);return result;}}
+  if(action==='day'){const boot=vault.cached('bootstrap'),versions=boot?.versions?.filter(row=>row.kind==='nutrition'&&new Date(row.publishedAt).toLocaleDateString('sv-SE')<=body.date)||[],meta=versions.sort((a,b)=>b.sequence-a.sequence)[0],plan=meta?vault.cached('version',{id:meta.id})?.version:boot?.current.nutrition;if(plan){const result={...upgradeDay({...makeDiary(plan,body.date),meals:[]},plan),offlineDraft:true};await vault.remember(action,body,result);return result;}}
+  if(action==='week'){const days=[];for(let date=body.start;date<=body.end;){const day=vault.cached('day',{date}),summary=day?monthSummary([day]):null;days.push({date,day:day||null,totals:summary?.days?summary.totals:null,status:summary?.days?'with-entries':'unlogged'});const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+1);date=d.toLocaleDateString('sv-SE');}return {start:body.start,end:body.end,days};}
   if(action==='training-item'){const data=vault.cached('training-state'),fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests',weight:'bodyWeights',cardio:'cardioLogs'};return body.kind==='settings'?data?.settings||null:data?.[fields[body.kind]]?.find(row=>row.id===body.id)||null;}
   if(action==='templates')return {templates:vault.cached('bootstrap')?.templates||[]};
   if(action==='foods')return {foods:[]};
@@ -238,7 +246,7 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
  }
  async function downloads(){
   if(downloading||!vault.enabled||!vault.unlocked||!connected())return;downloading=true;
-  try{const boot=await request('bootstrap');for(const version of boot.versions)await request('version',{id:version.id});for(const version of Object.values(boot.current).filter(Boolean)){await file('file',{id:version.id,file:'document'});if(version.kind==='nutrition')await file('nutrition-pdf',{id:version.id,source:'coach'});}for(const plan of boot.personalPlans||[]){if(vault.state?.queue.some(operation=>operation.target==='personal:'+plan.id))continue;try{await file('nutrition-pdf',{id:plan.id,source:'personal',revision:plan.revision});}catch(error){if(error.code!=='planner_conflict')throw error;}}const training=await request('training-state');for(const entry of [...training.coachTemplates,...training.pastTemplates])await file('training-pdf',{id:entry.id,source:'coach',templateVersion:entry.templateVersion});for(const entry of training.templates)if(!vault.state.queue.some(op=>op.target==='training:template:'+entry.id))await file('training-pdf',{id:entry.id,source:'personal',revision:entry.revision});await request('templates');await request('foods');await request('day',{date:new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})});if(boot.checkins.length)await checkinContext();await fetch('/assets/planner/ciqual-2025.json',{cache:'reload'});announce('Plans downloaded for offline use.');clearTimeout(statusTimer);statusTimer=setTimeout(()=>announce(),3000);}catch(error){if(!disconnected(error)&&connected())void report('download-plans',error,random());}finally{downloading=false;}
+  try{const boot=await request('bootstrap');for(const version of boot.versions)await request('version',{id:version.id});for(const version of Object.values(boot.current).filter(Boolean)){await file('file',{id:version.id,file:'document'});if(version.kind==='nutrition')await file('nutrition-pdf',{id:version.id,source:'coach'});}for(const plan of boot.personalPlans||[]){if(vault.state?.queue.some(operation=>operation.target==='personal:'+plan.id))continue;try{await file('nutrition-pdf',{id:plan.id,source:'personal',revision:plan.revision});}catch(error){if(error.code!=='planner_conflict')throw error;}}const training=await request('training-state');for(const entry of [...training.coachTemplates,...training.pastTemplates])await file('training-pdf',{id:entry.id,source:'coach',templateVersion:entry.templateVersion});for(const entry of training.templates)if(!vault.state.queue.some(op=>op.target==='training:template:'+entry.id))await file('training-pdf',{id:entry.id,source:'personal',revision:entry.revision});await request('templates');await request('foods');await request('day',{date:localDay()});if(boot.checkins.length)await checkinContext();await fetch('/assets/planner/ciqual-2025.json',{cache:'reload'});await fetch('/assets/planner/nutrition/usda-sr-2018.json',{cache:'reload'});announce('Plans downloaded for offline use.');clearTimeout(statusTimer);statusTimer=setTimeout(()=>announce(),3000);}catch(error){if(!disconnected(error)&&connected())void report('download-plans',error,random());}finally{downloading=false;}
  }
  async function resolve(operation,useLocal){
   if(!connected())throw new Error('Connect to compare your saved change with the server.');
@@ -285,5 +293,8 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>announce('Offline files could not be prepared. Online coaching remains available.'));
   if(vault.meta?.tested&&!new URLSearchParams(location.hash.slice(1)).has('setup'))lock();else await onLogin();
  }
- return {dispose:()=>{clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){if(vault.unlocked)await vault.persist();lock('Signed out');}};
+ const draftMemory=new Map();
+ const readDraft=key=>structuredClone(vault.unlocked?vault.state.nutritionDrafts?.[key]||null:draftMemory.get(key)||null);
+ const saveDraft=async(key,value)=>{if(vault.enabled&&vault.unlocked){vault.state.nutritionDrafts??={};if(value===null)delete vault.state.nutritionDrafts[key];else vault.state.nutritionDrafts[key]=structuredClone(value);await vault.persist();}else{if(value===null)draftMemory.delete(key);else draftMemory.set(key,structuredClone(value));}};
+ return {dispose:()=>{draftMemory.clear();clearInterval(timer);clearTimeout(retryTimer);clearTimeout(statusTimer);clearTimeout(connectivityTimer);for(const [target,name,callback,options]of listeners)target.removeEventListener(name,callback,options);checkinDispose?.();vault.lock();cover.remove();status.remove();},start,request,saving,stageNutrition,unstageNutrition,stageTraining,unstageTraining,readDraft,saveDraft,onlineAuthentication,afterLogin,discardAuthentication:()=>{onlineAssertion?.prf?.fill(0);onlineAssertion=null;},settings,home,downloads,file,synchronize,openCheckin,lock,vault,announce,isPending:()=>vault.pending>0,async signOut(){draftMemory.clear();if(vault.unlocked)await vault.persist();lock('Signed out');}};
 }

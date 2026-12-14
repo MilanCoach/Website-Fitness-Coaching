@@ -1,4 +1,6 @@
 import {aesKey,b64,bytes,clockState,encryptionKey,random,seal,unseal,verifyAuthorization,verifyAssertion} from './crypto.js';
+import {diaryTotals} from '../planner/model.js';
+import {hasRecordedIntake,monthSummary} from '../planner/nutrition/core.js';
 
 const database=()=>new Promise((resolve,reject)=>{const request=indexedDB.open('mg-coaching-private-v1',1);request.onupgradeneeded=()=>request.result.createObjectStore('records');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
 async function transaction(mode,work){const db=await database();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('records',mode),store=tx.objectStore('records');let result;try{const request=work(store);if(request)request.onsuccess=()=>result=request.result;}catch(error){tx.abort();reject(error);return;}tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Local storage was interrupted'));});}finally{db.close();}}
@@ -39,7 +41,7 @@ export class PrivateVault {
  async erase(){await this.writes;this.lock();await localRecord.clear();this.meta=null;}
  async enable(assertion){this.meta.tested=true;this.meta.failures=0;this.state.testAssertion=assertion;await this.touch();}
  async renew(authorization){if(!this.unlocked)throw new Error('Unlock first');await verifyAuthorization(authorization.token,this.meta.publicKey,{installationId:this.meta.id,credentialId:this.meta.credentialId,origin:location.origin,now:authorization.serverNow});this.state.authorization=authorization.token;this.meta.clock={wall:Date.now()};this.meta.clockOffset=authorization.serverNow-Date.now();this.meta.requiresOnline=false;this.meta.failures=0;await this.persist();}
- cacheKey(action,body){return action+':'+JSON.stringify(body);}
+ cacheKey(action,body){return action+':'+JSON.stringify(action==='day'?{date:body?.date}:body);}
  cached(action,body={}){return this.state?.cache[this.cacheKey(action,body)];}
  async remember(action,body,result){if(!this.unlocked||!this.enabled)return;this.state.cache[this.cacheKey(action,body)]=structuredClone(result);await this.persist();}
  async queue(action,payload,result,target){
@@ -63,7 +65,7 @@ export class PrivateVault {
   if(action==='personal-delete'&&boot){boot.personalPlans=(boot.personalPlans||[]).filter(row=>row.id!==payload.id);if(boot.personalPlan?.id===payload.id)boot.personalPlan=null;if(boot.ownPlan?.id===payload.id)boot.ownPlan=null;}
   if(action==='review'&&boot){boot.reviews=(boot.reviews||[]).filter(row=>row.status!=='pending');boot.reviews.unshift({...structuredClone(result),...structuredClone(payload),status:'pending'});}
   if(action==='profile'&&boot)boot.profile=structuredClone(result);
-  if(action==='day-save')this.state.cache[this.cacheKey('day',{date:payload.day.date})]=structuredClone(result);
-  if(action==='save-template'&&boot){const template={...result,kind:'meal',title:payload.snapshot.name,snapshot:payload.snapshot};boot.templates=boot.templates.filter(row=>row.id!==result.id);boot.templates.push(template);this.state.cache[this.cacheKey('templates',{})]={templates:boot.templates};}
+  if(action==='day-save'){this.state.cache[this.cacheKey('day',{date:payload.day.date})]=structuredClone(result);for(const [key,summary]of Object.entries(this.state.cache))if(key.startsWith('week:')){const row=summary.days?.find(row=>row.date===payload.day.date);if(row){row.day=structuredClone(result);row.totals=hasRecordedIntake(result)?diaryTotals(result):null;row.status=row.totals?'with-entries':'unlogged';summary.daysWithEntries=monthSummary(summary.days).days;}}}
+  if(action==='save-template'&&boot){const template={...result,kind:payload.kind,title:payload.snapshot.name,snapshot:payload.snapshot};boot.templates=boot.templates.filter(row=>row.id!==result.id);boot.templates.push(template);this.state.cache[this.cacheKey('templates',{})]={templates:boot.templates};if(payload.kind==='food'){const foods=this.cached('nutrition-foods')||{foods:[],recent:[]};foods.foods=(foods.foods||[]).filter(row=>row.id!==result.id);foods.foods.push({id:result.id,revision:result.revision,food:payload.snapshot});this.state.cache[this.cacheKey('nutrition-foods',{})]=foods;}}
  }
 }

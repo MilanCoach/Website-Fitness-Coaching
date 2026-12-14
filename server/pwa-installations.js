@@ -2,7 +2,7 @@ import {createTraining} from './training-store.js';
 import {protectNotes} from '../assets/planner/content.js';
 import {decodeCredentialPublicKey} from '@simplewebauthn/server/helpers';
 import {fail,clean,hash} from './onboarding-core.js';
-import {normalisePlan,normaliseMeal,planChanges,uid} from '../assets/planner/model.js';
+import {normalisePlan,normaliseMeal,validFood,planChanges,uid} from '../assets/planner/model.js';
 import {b64,bytes,signAuthorization,signingKey,verify,random,MAX_OFFLINE_MS,verifyAssertion} from '../assets/pwa/crypto.js';
 
 export function credentialJWK(value){
@@ -96,17 +96,17 @@ export function createInstallations({now=()=>Date.now(),mail,store,diary,trainin
    const current=await db(env).prepare("SELECT revision FROM planner_templates WHERE client_id=?1 AND id=?2 AND scope='client' AND kind='personal-plan'").bind(clientId,payload.id).first();if(!current)fail('plan_not_found',404);if(payload.revision!==current.revision)fail('planner_conflict',409);
    response={ok:true,id:payload.id};statements.push(db(env).prepare("DELETE FROM planner_templates WHERE client_id=?1 AND id=?3 AND scope='client' AND kind='personal-plan' AND revision=?4 AND "+gate).bind(clientId,operationId,payload.id,payload.revision));done="NOT EXISTS(SELECT 1 FROM planner_templates WHERE client_id=?1 AND id=json_extract(?3,'$.id'))";
   }else if(action==='day-save'){
-   const current=await diary.getDay(env,clientId,payload.day?.date);if(payload.day.revision!==current.revision)fail('planner_conflict',409);if(!Array.isArray(payload.day.meals)||payload.day.meals.length>50)fail('sync_invalid',400);
-   response={...current,meals:payload.day.meals.map(m=>({...normaliseMeal(m),logged:true,changeKind:'client'})),complete:false,revision:current.revision+1,updatedAt:stamp};
+   const prepared=await diary.prepareDay(env,clientId,payload),current=prepared?.previous||await diary.getDay(env,clientId,payload.day?.date);if(payload.day.revision!==current.revision)fail('planner_conflict',409);if(!Array.isArray(payload.day.meals)||payload.day.meals.length>50)fail('sync_invalid',400);
+   response=prepared?{...prepared.day,updatedAt:stamp}:{...current,meals:payload.day.meals.map(m=>({...normaliseMeal(m),logged:true,changeKind:'client'})),complete:false,revision:current.revision+1,updatedAt:stamp};
    const notePlans=[current,(await store.version(env,current.planId,clientId)).plan,...(await diary.personalPlans(env,clientId)).map(row=>row.plan)];protectNotes(response,notePlans,'client');
    statements.push(db(env).prepare('INSERT INTO planner_diaries(client_id,date,snapshot,revision,updated_at,updated_by,offline_operation) SELECT ?1,?3,?4,1,?5,?6,?2 WHERE '+gate+' ON CONFLICT(client_id,date) DO UPDATE SET snapshot=excluded.snapshot,revision=planner_diaries.revision+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by,offline_operation=excluded.offline_operation WHERE planner_diaries.revision=?7 AND '+gate).bind(clientId,operationId,current.date,JSON.stringify(response),stamp,actor,current.revision));
    statements.push(db(env).prepare('INSERT INTO planner_diary_history(id,client_id,date,revision,snapshot,actor,created_at) SELECT ?2,?1,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_diaries WHERE client_id=?1 AND offline_operation=?2) ON CONFLICT DO NOTHING').bind(clientId,operationId,current.date,response.revision,JSON.stringify(response),actor,stamp));
    done='EXISTS(SELECT 1 FROM planner_diaries WHERE client_id=?1 AND offline_operation=?2)';
   }else if(action==='save-template'){
-   if(payload.kind!=='meal')fail('sync_action_online_only',409);
-   const snapshot=normaliseMeal(payload.snapshot),templateId=payload.id;if(!id(templateId))fail('sync_invalid',400);
+   if(!['meal','food'].includes(payload.kind))fail('sync_action_online_only',409);
+   const snapshot=payload.kind==='food'?validFood(payload.snapshot):normaliseMeal(payload.snapshot),templateId=payload.id;if(!id(templateId))fail('sync_invalid',400);
    const current=await db(env).prepare('SELECT client_id,scope,revision FROM planner_templates WHERE id=?1').bind(templateId).first(),expected=payload.revision||0;if(current&&(current.client_id!==clientId||current.scope!=='client'))fail('template_not_found',404);if(expected!==(current?.revision||0))fail('planner_conflict',409);
-   response={id:templateId,revision:expected+1};statements.push(db(env).prepare("INSERT INTO planner_templates(id,client_id,scope,kind,title,snapshot,revision,created_at,updated_at,author,offline_operation) SELECT ?3,?1,'client','meal',?4,?5,1,?6,?6,?7,?2 WHERE "+gate+' ON CONFLICT(id) DO UPDATE SET title=excluded.title,snapshot=excluded.snapshot,revision=planner_templates.revision+1,updated_at=excluded.updated_at,offline_operation=excluded.offline_operation WHERE planner_templates.revision=?8 AND '+gate).bind(clientId,operationId,templateId,snapshot.name,JSON.stringify(snapshot),stamp,actor,expected));done='EXISTS(SELECT 1 FROM planner_templates WHERE client_id=?1 AND offline_operation=?2)';
+   response={id:templateId,revision:expected+1};statements.push(db(env).prepare("INSERT INTO planner_templates(id,client_id,scope,kind,title,snapshot,revision,created_at,updated_at,author,offline_operation) SELECT ?3,?1,'client',?9,?4,?5,1,?6,?6,?7,?2 WHERE "+gate+' ON CONFLICT(id) DO UPDATE SET title=excluded.title,snapshot=excluded.snapshot,revision=planner_templates.revision+1,updated_at=excluded.updated_at,offline_operation=excluded.offline_operation WHERE planner_templates.revision=?8 AND '+gate).bind(clientId,operationId,templateId,snapshot.name,JSON.stringify(snapshot),stamp,actor,expected,payload.kind));done='EXISTS(SELECT 1 FROM planner_templates WHERE client_id=?1 AND offline_operation=?2)';
   }else if(action==='review'){
    const {base,plan}=await diary.prepareReview(env,clientId,payload);response={id:operationId,status:'pending',baseVersionId:base.id,plan,note:clean(payload.note||'',8000)};
    statements.push(db(env).prepare("UPDATE planner_reviews SET status='superseded',resolved_at=?3,resolved_by=?4 WHERE client_id=?1 AND status='pending' AND "+gate).bind(clientId,operationId,stamp,actor));

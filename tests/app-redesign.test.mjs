@@ -55,10 +55,10 @@ test('weight and cardio saves are scoped, idempotent, revision checked and delet
  await assert.rejects(f.planner.training.save(f.env,'client-a',{...input,revision:1,operationId:id()},'Coach'),{code:'training_logs_read_only'});
  await f.planner.training.save(f.env,'client-a',{...input,value:first,revision:1,deleted:true,operationId:id()},'client:client-a');assert.equal((await f.planner.training.state(f.env,'client-a')).bodyWeights.length,0);
 });
-test('profile preserves coach prescriptions while independently saving interface and database languages',async()=>{
+test('profile preserves coach prescriptions and exercise language while food follows interface language',async()=>{
  const f=await pwaFixture(),previous=await f.planner.store.profile(f.env,'client-a'),coach=await f.planner.store.saveProfile(f.env,'client-a',{...previous,preferences:{...previous.preferences,homeSchedule:{cardio:{weeklyMinutes:150,bpmMin:120,bpmMax:135},workouts:[{templateId:'push',weekdays:[1,3,5]}]}}},'Coach',{admin:true});
  const client=await f.planner.store.saveProfile(f.env,'client-a',{...coach,preferences:{...coach.preferences,language:'de',foodLanguage:'fr',exerciseLanguage:'sr',theme:'black',homeSchedule:{weightDaily:false,cardio:{weeklyMinutes:9000}}}},'client:client-a');
- assert.equal(client.preferences.language,'de');assert.equal(client.preferences.foodLanguage,'fr');assert.equal(client.preferences.exerciseLanguage,'sr');assert.equal(client.preferences.theme,'black');assert.deepEqual(client.preferences.homeSchedule,coach.preferences.homeSchedule);
+ assert.equal(client.preferences.language,'de');assert.equal(client.preferences.foodLanguage,undefined);assert.equal(client.preferences.exerciseLanguage,'sr');assert.equal(client.preferences.theme,'black');assert.deepEqual(client.preferences.homeSchedule,coach.preferences.homeSchedule);
 });
 test('encrypted offline weight and cardio survive reopening and synchronize exactly once',async()=>{
  await localRecord.clear();const f=await pwaFixture(),registered=await f.register(),prf=crypto.getRandomValues(new Uint8Array(32)),oldNow=Date.now,oldLocation=globalThis.location;Date.now=()=>f.now;globalThis.location=new URL(origin);

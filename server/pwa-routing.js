@@ -1,6 +1,6 @@
 import {phoneRequest,mobileOnlyPage} from './phone-access.js';
 const security={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
-const csp="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://challenges.cloudflare.com; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com";
+const csp="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' blob: https://challenges.cloudflare.com; style-src 'self'; font-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com";
 export async function pwaRoute(request,env){
  if(env.DOMAIN_MIGRATION_STAGE!=='pwa')return null;
  const url=new URL(request.url),app=env.DOMAIN_APP_ORIGIN,website=env.DOMAIN_PUBLIC_ORIGIN;
