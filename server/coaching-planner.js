@@ -20,7 +20,7 @@ import {whatsappMessage} from './whatsapp-mode.js';
 export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetch=globalThis.fetch}={}){
  const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
  const training=createTraining({now,store}),installations=createInstallations({now,mail,store,diary,training});
- const nutritionService=createNutritionService({now,store,diary,fetch});
+ const nutritionService=createNutritionService({now,store,diary});
  const scheduleChanges=createScheduleChanges({now,store,diary});
  const checkinService=createCheckinService({now,store,diary,training,nutritionService});
  const meta=v=>{const {plan,...rest}=v;return rest;};

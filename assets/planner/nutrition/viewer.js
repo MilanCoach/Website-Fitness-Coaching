@@ -1,4 +1,5 @@
 import {e,p,action,arrow,line,run} from './components.js';
+import {DOCX_MIME} from './upload-policy.js';
 export function createAttachmentViewer({getBlob}={}){
  let frame=null,shade=null,paper=null,viewport=null,entry=null,url=null,pdf=null,loading=null,mode='left',returnMode='left',page=1,scale=1,rotation=0,pan={x:0,y:0},size={width:window.innerWidth,height:240,left:0},anchor=null,disposed=false,renderEpoch=0,prospective=false,originalWidth=360;
  const pointerState=new Map(),modeViews=new Map();let gesture=null,edge=null,resizeStart=null,hold=null;
@@ -29,6 +30,7 @@ export function createAttachmentViewer({getBlob}={}){
   try{const blob=await getBlob(file);if(disposed||entry?.id!==file.id)return;if(file.mime.startsWith('image/')){url=URL.createObjectURL(blob);paper.append(e('img',{src:url,alt:file.name,draggable:false}));scale=(frame.clientWidth-(mode==='enlarged'?14:6))/originalWidth*(mode==='enlarged'?1.03:1);apply();alignPage();}
    else if(file.mime==='application/pdf'){const lib=await import('./vendor/pdf.mjs');lib.GlobalWorkerOptions.workerSrc='/assets/planner/nutrition/vendor/pdf.worker.mjs';loading=lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,useWasm:false,cMapUrl:'/assets/planner/nutrition/vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/planner/nutrition/vendor/standard_fonts/',disableFontFace:false});pdf=await loading.promise;await renderPDF();if(mode==='top')await fitText();else{scale=(frame.clientWidth-(mode==='enlarged'?14:6))/originalWidth*(mode==='enlarged'?1.03:1);apply();alignPage();}}
    else if(file.mime.startsWith('text/')){paper.append(e('pre',{},await blob.text()));scale=(frame.clientWidth-(mode==='enlarged'?14:6))/originalWidth*(mode==='enlarged'?1.03:1);apply();alignPage();}
+   else if(file.mime===DOCX_MIME){paper.append(p(file.originalName||file.name),action('Download document',run(async()=>{const {downloadBlob}=await import('../ui.js');downloadBlob(blob,file.originalName||file.name);})));scale=(frame.clientWidth-14)/originalWidth;apply();}
   }catch{/* No unvalidated or partially decoded content is exposed. */}
   function selectPage(next){if(!pdf||next<1||next>pdf.numPages)return;page=next;entry.viewerPage=page;pageLabel.textContent=String(page);alignPage(page);void drawVisible();}
  }

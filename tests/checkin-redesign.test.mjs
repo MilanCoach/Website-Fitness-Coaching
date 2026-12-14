@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {syncSubmissions,syncRequest} from '../scripts/mac-sync-engine.mjs';
+import {docxBytes} from './fixtures/docx.mjs';
+import {DOCX_MIME} from '../assets/planner/nutrition/upload-policy.js';
 import {intakeFixture} from './onboarding-fixture.mjs';
-import {random,hashBytes,hash} from '../server/onboarding-core.js';
+import {random,hash} from '../server/onboarding-core.js';
 import {createCoachingPlanner} from '../server/coaching-planner.js';
 import {permanentQuestions,graphRange,trainingSeries,nutritionSeries,completion} from '../assets/check-in/model.js';
 import {dueCheckin} from '../assets/check-in/schedule.js';
@@ -31,15 +37,15 @@ test('draft ownership and optimistic writes, complete submission snapshots, idem
  await f.api('admin/checkins/review',{id:row.submission_id,notes:'Private coaching note',feedback:'Well done this week.'},true);const client=await f.planner.checkinService.submission(f.env,f.clientId,row.submission_id);assert.equal(client.feedback,'Well done this week.');assert.equal(JSON.stringify(client).includes('Private coaching note'),false);assert.equal((await f.planner.checkinService.list(f.env,f.clientId)).previous[0].status,'feedback');
  await assert.rejects(()=>f.planner.checkinService.submission(f.env,'another-client',row.submission_id));
 });
-test('check-in uploads share validation and scanning but cannot be used in nutrition requests or another check-in',async()=>{
- const f=await fixture(),a=await send(f);let scanned=0;f.env.NUTRITION_SCANNER={fetch:async(url,input)=>{scanned++;return Response.json({clean:true,sha256:await hashBytes(new Uint8Array(input.body))});}};
- const upload=await f.api('checkin-upload',{token:a.token,name:'notes.txt',mime:'text/plain',kind:'file',data:btoa('A private text attachment.'),retainedIds:[]});assert.equal(upload.status,201,JSON.stringify(upload));assert.equal(scanned,1);
+test('check-in uploads share local validation but cannot be used in nutrition requests or another check-in',async()=>{
+ const f=await fixture(),a=await send(f);let scanned=0;f.env.NUTRITION_SCANNER={fetch:async(url,input)=>{scanned++;throw new Error('The removed scanner must not be called');}};
+ const upload=await f.api('checkin-upload',{token:a.token,name:'notes.txt',mime:'text/plain',kind:'file',data:btoa('A private text attachment.'),retainedIds:[]});assert.equal(upload.status,201,JSON.stringify(upload));assert.equal(scanned,0);
  const attachment=upload.body,b=await send(f,'2026-12-05');assert.equal((await f.api('checkin-media',{token:b.token,id:attachment.id})).status,404);
  const attempt=random(),body={scores:scores(),sectionNotes:{training:{text:'',voices:[],files:[{id:attachment.id,name:'My notes',description:'Session context'}]}}};
  assert.equal((await f.api('submit',{token:b.token,attempt:random(),accurate:true,checkin:body,attachments:[]})).body.code,'attachment_scan_required');
  const accepted=await f.api('submit',{token:a.token,attempt,accurate:true,checkin:body,attachments:[]});assert.equal(accepted.status,201,JSON.stringify(accepted));
  const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM coaching_checkins').first();
- const detail=await f.api('admin/checkins/detail',{id:row.submission_id},true);assert.equal(detail.body.files.find(row=>row.id.startsWith('attachment-')).scanState,'clean');
+ const detail=await f.api('admin/checkins/detail',{id:row.submission_id},true);assert.equal(detail.body.files.find(row=>row.id.startsWith('attachment-')).scanState,'validated');
 });
 test('training compares matched first working sets rather than volume or exercise mix, and bodyweight needs a same-day record',()=>{
  const period={start:'2026-12-07',end:'2026-12-13'},range=graphRange(period),session=(date,weight,reps=10,extras=[])=>({id:date,date,status:'complete',exercises:[{exerciseId:'press',type:'weighted',muscleGroups:['chest'],setRows:[{type:'warmup',completed:true,weightKg:1,reps:5},{id:date,type:'normal',completed:true,weightKg:weight,reps},{type:'normal',completed:true,weightKg:999,reps:20}]},...extras]});
@@ -62,4 +68,16 @@ test('overdue periods remain available through scoped app access after the priva
  const view=await f.api('view',{token});assert.equal(view.status,200);assert.equal(view.body.snapshot.checkinWeek.end,'2026-12-04');
  const result=await f.api('submit',{token,attempt:random(),accurate:true,checkin:{scores:scores()},attachments:[]});assert.equal(result.status,201,JSON.stringify(result));
  assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT week_end FROM coaching_checkins').first()).week_end,'2026-12-04');
+});
+
+test('a DOCX check-in attachment remains downloadable and syncs to its proper file format',async()=>{
+ const f=await fixture(),invite=await send(f),upload=await f.api('checkin-upload',{token:invite.token,name:'training.docx',mime:DOCX_MIME,kind:'file',data:Buffer.from(docxBytes()).toString('base64'),retainedIds:[]});assert.equal(upload.status,201,JSON.stringify(upload));
+ const result=await f.api('submit',{token:invite.token,attempt:random(),accurate:true,checkin:{scores:scores(),sectionNotes:{training:{text:'',voices:[],files:[{id:upload.body.id,name:'Training notes'}]}}},attachments:[]});assert.equal(result.status,201,JSON.stringify(result));
+ const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM coaching_checkins').first(),detail=await f.api('admin/checkins/detail',{id:row.submission_id},true),file=detail.body.files.find(file=>file.id.startsWith('attachment-'));
+ assert.equal(file.mime,DOCX_MIME);assert.equal(file.scanState,'validated');assert.equal(file.sanitizerVersion,'app-files-1');
+ const download=await f.service.route(f.request('admin/file',{id:row.submission_id,file:file.id},true),f.env);assert.equal(download.status,200);assert.match(download.headers.get('Content-Disposition'),/training\.docx/);
+ const root=await mkdtemp(path.join(os.tmpdir(),'coaching-docx-'));try{
+  const request=syncRequest({origin:'https://coaching.example',credential:f.env.ONBOARDING_SYNC_TOKEN,fetcher:(url,input)=>f.service.route(new Request(url,input),f.env)}),synced=await syncSubmissions({destination:root,request});assert.equal(synced.failed,0,JSON.stringify(synced));assert.equal(synced.blocked,0);assert.equal(synced.byKind.checkin,1);
+  const saved=await readFile(path.join(root,'Client Example','Check-ins','05-12-2026','training-05-12-2026.docx'));assert.equal(saved.length,file.size);
+ }finally{await rm(root,{recursive:true,force:true});}
 });

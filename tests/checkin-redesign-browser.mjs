@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {mkdir} from 'node:fs/promises';
-import {createHash} from 'node:crypto';
 import {plannerBrowserFixture} from './planner-browser-fixture.mjs';
 import {uid} from '../assets/planner/model.js';
 import {upgradeDay} from '../assets/planner/nutrition/core.js';
@@ -11,7 +10,7 @@ const f=await plannerBrowserFixture({pwa:true}),output=new URL('../../checkins-q
 const recordId=uid(),prefix='submissions/'+recordId+'/',contractInvite=await f.env.ONBOARDING_DB.prepare("SELECT * FROM onboarding_invites WHERE client_id=?1 AND kind='contract'").bind(f.clientId).first(),identity={...f.contract('test').identity,name:'Alex Example',email:'alex@example.com'},snapshot=JSON.parse(contractInvite.snapshot);
 await f.env.ONBOARDING_FILES.put(prefix+'record.json',JSON.stringify({data:{identity,consents:{media:true,health:true,whatsapp:false}},snapshot}));
 await f.env.ONBOARDING_DB.prepare("INSERT INTO onboarding_submissions(id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key,contract_state) VALUES(?1,?2,?3,'contract','Alex Example','alex@example.com',?4,?5,?6,?7,?8,?9,'complete')").bind(recordId,contractInvite.id,f.clientId,f.now,prefix+'manifest.json',uid(),f.now+86400000,uid(),prefix+'result.json').run();
-f.env.PLUNK_API_KEY='fake-plunk-key';f.env.NUTRITION_SCANNER={fetch:async(url,input)=>Response.json({clean:true,sha256:createHash('sha256').update(input.body).digest('hex')})};
+f.env.PLUNK_API_KEY='fake-plunk-key';
 const end=new Date(f.now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),admin=async(action,body)=>{const response=await f.service.route(new Request(f.origin+'/api/onboarding/'+action,{method:'POST',headers:{Origin:f.origin,'Content-Type':'application/json',Authorization:'Bearer '+f.env.ONBOARDING_ADMIN_PASSWORD},body:JSON.stringify(body)}),f.env);const result=await response.json();assert.ok(response.ok,JSON.stringify(result));return result;};
 await admin('admin/checkins/send',{clientId:f.clientId,periodEnd:end,periodDays:7});
 for(let i=0;i<14;i++){const date=addDays(end,-13+i);await f.planner.training.save(f.env,f.clientId,{kind:'weight',id:'w'+i,operationId:uid(),revision:0,value:{date,recordedAt:Date.parse(date+'T08:00Z'),valueKg:80-i*.1}},'client:'+f.clientId);}

@@ -99,7 +99,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   if(!file)fail('document_not_available',404);
   const source=await env.ONBOARDING_FILES.get(file.key);if(!source)fail('document_not_available',404);
   const secured=await secureAttachment(env,file,source,fetch);if(secured.changed)await putJSON(env,row.manifest_key,manifest);
-  const headers=binaryHeaders(file.name,file.mime||(file.name.endsWith('.pdf')?'application/pdf':'application/octet-stream'));
+  const headers=binaryHeaders(file.originalName||file.name,file.mime||(file.name.endsWith('.pdf')?'application/pdf':'application/octet-stream'));
   if(inline&&owner&&file.name.endsWith('.pdf'))headers['Content-Disposition']=headers['Content-Disposition'].replace(/^attachment/,'inline');
   return new Response(secured.object.body,{headers});
  }
@@ -145,7 +145,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     files.push({id:`attachment-${i}`,name:a.name,key,size:a.size,description:a.description,sha256:a.checksum,scanState:a.scan_state,sanitized:!!a.sanitized,sanitizerVersion:a.sanitizer_version,mime:a.mime,originalName:a.original_name,width:a.width,height:a.height});
    }
    if(invite.kind==='checkin'&&data.checkin._attachments){
-    for(const a of data.checkin._attachments){const object=await env.ONBOARDING_FILES.get(a.objectKey);if(!object)fail('attachment_upload_required',409);const key=prefix+'attachments/'+a.id+'-'+safeName(a.originalName);await env.ONBOARDING_FILES.put(key,object.body,{httpMetadata:{contentType:a.mime}});files.push({id:'attachment-'+a.id,name:a.name,originalName:a.originalName,key,mime:a.mime,size:a.size,sha256:a.sha256,description:a.description,scanState:'clean',sanitized:true,sanitizerVersion:'shared-nutrition-v1',section:a.section,group:a.group,duration:a.duration,metadata:a.metadata});}
+    for(const a of data.checkin._attachments){const object=await env.ONBOARDING_FILES.get(a.objectKey);if(!object)fail('attachment_upload_required',409);const key=prefix+'attachments/'+a.id+'-'+safeName(a.originalName);await env.ONBOARDING_FILES.put(key,object.body,{httpMetadata:{contentType:a.mime}});const basic=a.metadata?.validationVersion==='app-files-1';files.push({id:'attachment-'+a.id,name:a.name,originalName:a.originalName,key,mime:a.mime,size:a.size,sha256:a.sha256,description:a.description,scanState:basic?'validated':'clean',sanitized:true,sanitizerVersion:basic?'app-files-1':'shared-nutrition-v1',section:a.section,group:a.group,duration:a.duration,metadata:a.metadata});}
     delete data.checkin._attachments;
    }
    const documentName=shortName(data.identity)+'-'+(invite.kind==='contract'?'Contract':invite.kind==='checkin'?'Check-in-'+snap.checkinWeek.start:'Questionnaire')+'.pdf';

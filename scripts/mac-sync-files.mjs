@@ -5,7 +5,10 @@ export const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const safe=value=>String(value||'').normalize('NFC').replace(/[\\/<>:"|?*\x00-\x1f]/g,'_').replace(/^\.+/,'').slice(0,120)||'Client';
 export function syncEligible(file){
  if(!file||file.syncEligible===false||typeof file.id!=='string'||typeof file.name!=='string'||!/^[a-f0-9]{64}$/.test(file.sha256||'')||!Number.isSafeInteger(file.size)||file.size<=0)return false;
- if(file.id.startsWith('attachment-'))return file.sanitized===true&&file.sanitizerVersion==='client-files-1'&&({ 'image/jpeg':/\.jpe?g$/i,'text/plain':/\.txt$/i,'text/csv':/\.csv$/i }[file.mime]?.test(file.name)===true)&&file.size<=10*1024*1024;
+ if(file.id.startsWith('attachment-')){
+  const legacy=file.sanitizerVersion==='client-files-1',scanned=file.sanitizerVersion==='shared-nutrition-v1'&&file.scanState==='clean',basic=file.sanitizerVersion==='app-files-1'&&file.scanState==='validated',types={'image/jpeg':/\.(?:jpe?g|png|webp|heic)$/i,'text/plain':/\.txt$/i,...(legacy||scanned?{'text/csv':/\.csv$/i}:{}),...(scanned||basic?{'application/pdf':/\.pdf$/i,'application/vnd.openxmlformats-officedocument.wordprocessingml.document':/\.docx$/i,'audio/wav':/\.wav$/i}:{})};
+  return file.sanitized===true&&(legacy||scanned||basic)&&types[file.mime]?.test(file.originalName||file.name)===true&&file.size<=10*1024*1024;
+ }
  if(file.id==='spreadsheet')return file.generatedBy==='coaching-planner-v1'&&file.mime==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'&&/\.xlsx$/i.test(file.name)&&file.size<=10*1024*1024;
  if(file.id==='record')return /\.json$/i.test(file.name)&&file.size<=80*1024*1024;
  return ['document','contract-final','mandate-unsigned'].includes(file.id)&&/\.pdf$/i.test(file.name)&&(!file.mime||file.mime==='application/pdf')&&file.size<=80*1024*1024;

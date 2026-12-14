@@ -67,11 +67,17 @@ sandbox or npm run deploy:live for production. They apply outstanding migrations
 The installer changes local files only and does not deploy anything.
 
 Media configuration
-Uses the existing private ONBOARDING_FILES storage and Nutrition malware scanner
-(NUTRITION_SCANNER service binding, or NUTRITION_SCAN_URL plus scan token). Uploads
-fail closed when scanning is unavailable. The same file validation, safe PDF
-rewriting, PCM WAV validation, exact-byte scan binding and authorized downloads
-apply to Check-ins.
+Uses the existing private ONBOARDING_FILES storage and shared local file
+validation for Check-ins and Nutrition. No external scanner is required or
+called. File attachments accept JPG, PNG, WebP, HEIC (converted on the device),
+DOCX, PDF and TXT only, up to 10 MB per file. Images are decoded and re-encoded;
+PDFs retain their existing safe-document checks; DOCX packages are checked for
+Word content and reject macros and embedded objects. Text must be valid UTF-8
+without binary control characters. Voice recordings retain PCM WAV validation
+through the dedicated recorder path. Files remain private and owner-authorized.
+New files are marked validated rather than antivirus-scanned. Existing scanned
+submissions remain downloadable. No new database migration or scanner settings
+are needed for this upload change.
 Optional Worker variables independently configure this module:
 CHECKIN_MAX_VOICES (default 5 across notes), CHECKIN_MAX_FILES (default 5 across
 notes), CHECKIN_MAX_PHOTOS (default 10), CHECKIN_MAX_FILE_BYTES (default 10485760,
