@@ -7,6 +7,8 @@ import {IDLE_MS,b64,bytes,decode,random,sign,signingKey,verifyAuthorization} fro
 import {e,button,p,safe,panel,confirm,showError} from '../planner/ui.js';
 import {makeDiary} from '../planner/model.js';
 import {upgradeDay,monthSummary,localDay} from '../planner/nutrition/core.js';
+import {scheduleDate,addCalendarDays,workoutLogged} from '../planner/schedule-model.js';
+import {templateForDate} from '../planner/nutrition/day-templates.js';
 
 const disconnected=error=>error instanceof TypeError||error?.name==='TimeoutError'||error?.name==='NetworkError';
 const cancel=error=>['NotAllowedError','AbortError'].includes(error?.name);
@@ -157,6 +159,17 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
   if(vault.meta?.tested&&!vault.unlocked&&!onlineOnly)throw new Error('Unlock MG Coaching to continue.');
   if(!vault.enabled||!vault.unlocked){const writing=['personal-save','personal-delete','profile','day-save','review','nutrition-shopping-save','save-template','workout-import','workout-notes','training-save'].includes(action);if(writing)writeActivity(true,action==='training-save');try{return await transport(action,body);}finally{if(writing)writeActivity(false,action==='training-save');}}
   await checkTime();if(!vault.unlocked)throw new Error('Unlock MG Coaching to continue.');
+  if(['schedule-preview','schedule-apply','schedule-retrospective'].includes(action)){
+   if(!connected()||onlineRequired)throw new Error('Connect and sign in to adjust your schedule or open the missed workout.');
+   await synchronize();if(vault.pending||syncing)throw new Error('Let your saved changes finish syncing before continuing.');
+   const result=await transport(action,body);
+   if(action==='schedule-apply'){
+    vault.state.editEpoch=(vault.state.editEpoch||0)+1;
+    for(const key of Object.keys(vault.state.cache))if(key.startsWith('schedule-state:')||key.startsWith('week:')||key.startsWith('day:')&&JSON.parse(key.slice(4)).date>=result.effectiveDate)delete vault.state.cache[key];
+    const status=await transport('schedule-state',{timeZone:body.timeZone||'UTC'});await vault.remember('schedule-state',{timeZone:body.timeZone||'UTC'},status);
+   }
+   return result;
+  }
   if(['personal-save','personal-delete','profile','day-save','save-template','review','nutrition-shopping-save','training-save'].includes(action)){
    const payload=structuredClone(body);if((action==='save-template'||action==='personal-save'&&payload.source==='own')&&!payload.id)payload.id=random();
    const result=optimistic(action,payload);writeActivity(true,action==='training-save');try{await vault.queue(action,payload,result,target(action,payload));}finally{writeActivity(false,action==='training-save');}void synchronize();return result;
@@ -193,8 +206,13 @@ export function createPWA({root,transport,getBootstrap,clearPrivate,onOpen,onLog
     await vault.remember(action,body,result);return result;
    }catch(error){if(retryable(error)&&cached!==undefined){scheduleRetry();return structuredClone(vault.cached(action,body)??cached);}if(!disconnected(error)){if(error.code==='client_sign_in_required'){onlineRequired=true;announce('Sign in online to sync your encrypted changes.');}else if(['installation_revoked','installation_recovery_required'].includes(error.code)){await authorize();}else throw error;}}
   }
+  if(action==='schedule-state'){
+   const saved=cached||Object.entries(vault.state.cache).find(([key])=>key.startsWith('schedule-state:'))?.[1];
+   if(saved){const result=structuredClone(saved),date=localDay(),entries=[...(saved.workouts||[]),...(saved.upcoming||[])],logs=vault.cached('training-state')?.sessions||[];result.today=date;result.workouts=entries.filter(row=>row.date===date);result.upcoming=entries.filter(row=>row.date>date);if(result.notice?.status==='pending'){result.notice.entries=result.notice.entries.filter(entry=>!workoutLogged(logs,result.notice.date,entry.id));if(!result.notice.entries.length)result.notice=null;}if(!result.notice){const yesterday=addCalendarDays(date,-1),missed=entries.filter(row=>row.date===yesterday&&!workoutLogged(logs,yesterday,row.id));if(missed.length)result.notice={id:yesterday,date:yesterday,status:'pending',entries:missed};}return result;}
+   return {today:localDay(),timeZone:body.timeZone||'UTC',notice:null,workouts:[],upcoming:[]};
+  }
   if(cached!==undefined)return structuredClone(cached);
-  if(action==='day'){const boot=vault.cached('bootstrap'),versions=boot?.versions?.filter(row=>row.kind==='nutrition'&&new Date(row.publishedAt).toLocaleDateString('sv-SE')<=body.date)||[],meta=versions.sort((a,b)=>b.sequence-a.sequence)[0],plan=meta?vault.cached('version',{id:meta.id})?.version:boot?.current.nutrition;if(plan){const result={...upgradeDay({...makeDiary(plan,body.date),meals:[]},plan),offlineDraft:true};await vault.remember(action,body,result);return result;}}
+  if(action==='day'){const boot=vault.cached('bootstrap'),calendar=Object.entries(vault.state.cache).find(([key])=>key.startsWith('schedule-state:'))?.[1]?.calendar,sourceDate=scheduleDate(body.date,calendar?.events),versions=boot?.versions?.filter(row=>row.kind==='nutrition'&&new Date(row.publishedAt).toLocaleDateString('sv-SE',{timeZone:body.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone})<=sourceDate)||[],meta=versions.sort((a,b)=>b.sequence-a.sequence)[0],plan=meta?vault.cached('version',{id:meta.id})?.version:boot?.current.nutrition;if(plan){const result={...upgradeDay({...makeDiary(plan,body.date),meals:[],assignedTemplateId:templateForDate(plan.plan,sourceDate).id,scheduleDate:sourceDate},plan),offlineDraft:true};await vault.remember(action,body,result);return result;}}
   if(action==='week'){const days=[];for(let date=body.start;date<=body.end;){const day=vault.cached('day',{date}),summary=day?monthSummary([day]):null;days.push({date,day:day||null,totals:summary?.days?summary.totals:null,status:summary?.days?'with-entries':'unlogged'});const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+1);date=d.toLocaleDateString('sv-SE');}return {start:body.start,end:body.end,days};}
   if(action==='training-item'){const data=vault.cached('training-state'),fields={session:'sessions',template:'templates',draft:'drafts',exercise:'exercises',pin:'pins',request:'requests',weight:'bodyWeights',cardio:'cardioLogs'};return body.kind==='settings'?data?.settings||null:data?.[fields[body.kind]]?.find(row=>row.id===body.id)||null;}
   if(action==='templates')return {templates:vault.cached('bootstrap')?.templates||[]};

@@ -1,5 +1,11 @@
 // Shared user-facing API errors. Keep machine codes intact for callers.
 const common = {
+  schedule_notice_unavailable: 'This schedule notification has changed. Return to Home to see the current schedule.',
+  schedule_undo_unavailable: 'This change has already been undone. Return to Home to see the current schedule.',
+  schedule_preview_changed: 'Your schedule or nutrition diary changed. Return to Home and review the change again.',
+  schedule_nutrition_confirmation_required: 'Confirm replacing the affected saved nutrition days before moving the schedule.',
+  training_historical_date_changed: 'Keep the original missed date for this workout.',
+  training_retrospective_exists: 'This missed workout already has a saved session. Open Training to continue it or view its history.',
   training_active_exists: 'Another workout is already active. Your local workout is preserved. Open Settings to review which workout to keep.',
   training_source_changed: 'This workout’s source template could not be verified. Keep your local copy and reopen the issued template.',
   training_logs_read_only: 'Only the client can correct or delete their workout logs.',

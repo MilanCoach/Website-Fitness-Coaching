@@ -12,6 +12,7 @@ export const timeFactor=unit=>unit==='min'?60:1;
 export const distanceFactor = unit => ({m:1,km:1000,mi:1609.344,yd:0.9144}[unit] || 1);
 export const rounded = value => value == null ? '' : Number(value.toFixed(3));
 export const day = stamp => new Date(stamp).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+export const sessionDate=value=>value.historicalDate||new Intl.DateTimeFormat('sv-SE',{timeZone:value.recordingTimeZone||'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value.startedAt));
 export function numeric(value, max=1e7) {
  if (value === '' || value == null) return null;
  const number=Number(String(value).replace(',','.'));
@@ -80,6 +81,7 @@ export function latestExercise(sessions,exerciseId,before=Infinity) {
 export function startWorkout(source,sessions=[],now=Date.now(),preferences={}) {
  const workout=template(source?.template||{name:'Workout',exercises:[]});workout.id=id();
  Object.assign(workout,{status:'active',startedAt:now,date:day(now),durationSeconds:null,completedAt:null,source:source?{kind:source.kind,id:source.id,versionId:source.versionId||null,templateVersion:source.templateVersion||null,name:workout.name}:null,startingTemplate:copy(workout),workoutNote:'',report:'',timer:null});
+ workout.recordingTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';workout.date=sessionDate(workout);
  for(const exercise of workout.exercises){
   const previous=latestExercise(sessions,exercise.exerciseId);
   for(const [index,set]of exercise.setRows.entries()){
@@ -97,6 +99,8 @@ export function normaliseSession(value) {
  for(const key of ['startedAt','completedAt','durationSeconds'])result[key]=numeric(value[key],key==='durationSeconds'?31536000:1e15);
  if(result.startedAt==null)error('Set a workout start date.');
  result.date=day(result.startedAt);
+ if(value.recordingTimeZone){result.recordingTimeZone=text(value.recordingTimeZone,100);try{result.date=sessionDate(result);}catch{error('Set a valid workout time zone.');}}
+ if(value.historicalDate){const date=String(value.historicalDate);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00Z').toISOString().slice(0,10)!==date)error('Set a valid historical workout date.');result.historicalDate=date;result.date=date;}
  if(result.status==='complete'&&(result.completedAt==null||result.durationSeconds==null))error('Set the workout duration and completion date.');
  result.source=value.source?{kind:['coach','personal'].includes(value.source.kind)?value.source.kind:'personal',id:text(value.source.id,100),versionId:text(value.source.versionId,100)||null,templateVersion:text(value.source.templateVersion,150)||null,name:text(value.source.name,200)}:null;
  result.startingTemplate=value.startingTemplate?template(value.startingTemplate):null;

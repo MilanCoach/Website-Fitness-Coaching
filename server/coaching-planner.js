@@ -10,6 +10,7 @@ import {createPortalDocuments} from './portal-documents.js';
 import {json,fail,clean,hash} from './onboarding-core.js';
 import {createPlannerStore,validate,plannerEvent} from './planner-store.js';
 import {createPlannerDiary} from './planner-diary.js';
+import {createScheduleChanges} from './schedule-changes.js';
 import {createNutritionService} from './nutrition-service.js';
 import {upgradeDay,noteValue} from '../assets/planner/nutrition/core.js';
 import {createPlannerWorkouts} from './planner-workouts.js';
@@ -20,6 +21,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
  const training=createTraining({now,store}),installations=createInstallations({now,mail,store,diary,training});
  const nutritionService=createNutritionService({now,store,diary,fetch});
+ const scheduleChanges=createScheduleChanges({now,store,diary});
  const checkinService=createCheckinService({now,store,diary,training,nutritionService});
  const meta=v=>{const {plan,...rest}=v;return rest;};
  async function templates(env,id,scope){return {templates:((await db(env).prepare('SELECT * FROM planner_templates WHERE scope=?1 AND (client_id=?2 OR (?1=\'coach\' AND client_id IS NULL)) AND kind<>\'personal-plan\' ORDER BY updated_at DESC LIMIT 200').bind(scope,id||null).all()).results||[]).map(row=>({...row,snapshot:JSON.parse(row.snapshot)}))};}
@@ -117,6 +119,10 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='activity')return json({ok:true});
   if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
   if(client.status==='left'&&!['bootstrap','account','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','week','nutrition-media','nutrition-foods','nutrition-shopping','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(action==='schedule-state')return json(await scheduleChanges.state(env,id,input));
+  if(action==='schedule-preview')return json(await scheduleChanges.preview(env,id,input));
+  if(action==='schedule-apply')return json(await scheduleChanges.apply(env,id,input));
+  if(action==='schedule-retrospective')return json(await scheduleChanges.retrospective(env,id,input));
   if(action.startsWith('nutrition-')&&!['nutrition-pdf'].includes(action)||action==='week'){const response=await nutritionService.client(env,id,action,input);if(response)return response;}
   if(action==='training-state')return json(await training.state(env,id));
   if(action==='training-item')return json(await training.item(env,id,input.kind,input.id));
@@ -158,5 +164,5 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='checkin-link'){const row=input.id?await checkinService.inviteFor(env,id,input.id):await db(env).prepare("SELECT id FROM onboarding_invites WHERE client_id=?1 AND kind='checkin' AND status IN ('active','expired') ORDER BY created_at DESC LIMIT 1").bind(id).first();if(!row)fail('checkin_not_available',404);const {keyedToken}=await import('./onboarding-downloads.js');const token='c1e7c1e7c1e7c1e7'+uid().replaceAll('-','')+uid().replaceAll('-','').slice(0,16);await db(env).prepare('INSERT INTO planner_checkin_access (token_hash,invite_id,client_id,expires_at) VALUES (?1,?2,?3,?4)').bind(await hash(token),row.id,id,now()+86400000).run();return json({url:origin+'/check-in#token='+token});}
   return null;
  }
- return {admin,client,store,diary,auth,workouts,training,installations,nutritionService,checkinService,cleanup:async env=>{await auth.cleanup(env);await nutritionService.cleanup(env);}};
+ return {admin,client,store,diary,auth,workouts,training,installations,nutritionService,scheduleChanges,checkinService,cleanup:async env=>{await auth.cleanup(env);await nutritionService.cleanup(env);}};
 }

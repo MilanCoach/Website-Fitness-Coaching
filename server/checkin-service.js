@@ -2,6 +2,7 @@ import {fail,json,clean} from './onboarding-core.js';
 import {addDays,daysBetween,isoDate} from '../assets/coaching/billing-rules.js';
 import {homeSchedule,cardioPrescription} from '../assets/planner/home-model.js';
 import {legacySessions} from '../assets/training/model.js';
+import {readScheduleCalendar,scheduledWorkouts} from './schedule-calendar.js';
 import {CHECKIN_DESIGN_VERSION,QUESTIONS,LEGACY_QUESTIONS,permanentQuestions,activeQuestions,completion,reportingStats,graphRange,trainingSeries,inPeriod} from '../assets/check-in/model.js';
 
 export function createCheckinService({store,diary,training,nutritionService,now=()=>Date.now()}){
@@ -42,7 +43,8 @@ export function createCheckinService({store,diary,training,nutritionService,now=
   const versions=await store.versions(env,clientId);for(const row of nutrition.days)if(row.day){const sourceId=row.day.baseVersionId||row.day.source?.id;row.prescribed=versions.find(v=>v.kind==='nutrition'&&v.id===sourceId)||null;}
   const sessions=[...state.sessions,...legacySessions(state.legacy)].filter(row=>!row.deleted&&row.status==='complete'&&row.date>=start&&row.date<=end),weights=state.bodyWeights.filter(row=>!row.deleted&&row.date>=start&&row.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.recordedAt||0)-(b.recordedAt||0)),cardio=state.cardioLogs.filter(row=>!row.deleted&&row.date>=start&&row.date<=end);
   const schedule=homeSchedule(profile.preferences.homeSchedule),guide=cardioPrescription(schedule,state),prescribed=[];
-  for(let date=period.start;date<=period.end;date=addDays(date,1))for(const slot of schedule.workouts.filter(row=>row.weekdays.includes(new Date(date+'T12:00Z').getUTCDay()))){const entry=state.coachTemplates.find(row=>row.id===slot.templateId);if(entry)prescribed.push({date,templateId:entry.id,name:entry.template.name,template:entry.template});}
+  const calendar=await readScheduleCalendar(env,clientId),timeZone=(await db(env).prepare('SELECT checkin_timezone FROM coaching_clients WHERE id=?1').bind(clientId).first())?.checkin_timezone||'Europe/Berlin';
+  for(let date=period.start;date<=period.end;date=addDays(date,1))for(const entry of await scheduledWorkouts(versions,calendar,date,timeZone))prescribed.push({date,templateId:entry.id,name:entry.template.name,template:entry.template});
   const workoutCardio=sessions.filter(row=>inPeriod(row.date,period)).flatMap(session=>(session.exercises||[]).filter(ex=>ex.type==='distance'||ex.category==='cardio'||['mg:jump-rope','mg:stair-climber','mg:elliptical'].includes(ex.exerciseId)).map(ex=>({id:session.id+':'+ex.id,date:session.date,minutes:ex.setRows.filter(set=>set.completed).reduce((sum,set)=>sum+(set.seconds||0),0)/60,activity:ex.name,sessionId:session.id}))).filter(row=>row.minutes>0);
   return {period,collectedAt:now(),training:{sessions,prescribed,completed:sessions.filter(row=>inPeriod(row.date,period)).length,target:prescribed.length||null},weights,cardio:{sessions:[...cardio.filter(row=>inPeriod(row.date,period)),...workoutCardio],target:guide.weeklyMinutes?guide.weeklyMinutes*(daysBetween(period.start,period.end)+1)/7:null,prescription:guide},nutrition};
  }

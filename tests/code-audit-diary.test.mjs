@@ -13,7 +13,7 @@ async function fixture(suffix){
  const version={id:'nutrition-v1',kind:'nutrition',title:'Targets',sequence:1,plan:normalisePlan(plan)},requests=[],profile={name:'Client',preferences:{language:'en',foodLanguage:'en',massUnit:'g'},guides:{}},state={gate:null};
  const meal={id:'meal-a',name:'Oats',ingredients:[{id:'oats',food:{id:'oats',name:'Oats',nutrients:{kcal:370}},quantity:80,unit:'g',swaps:[]}]};
  globalThis.fetch=async(url,input)=>{const action=String(url).split('/').at(-1),body=JSON.parse(input.body);requests.push({action,body});
-  if(action==='seen')return Response.json({ok:true});if(action==='training-state')return Response.json({bodyWeights:[],cardioLogs:[],sessions:[],coachTemplates:[]});if(action==='bootstrap'){if(state.gate)await state.gate;return Response.json({profile,versions:[version],current:{nutrition:version,training:null},personalPlan:null,ownPlan:null,templates:[],checkins:[]});}
+  if(action==='seen')return Response.json({ok:true});if(action==='training-state')return Response.json({bodyWeights:[],cardioLogs:[],sessions:[],coachTemplates:[]});if(action==='schedule-state')return Response.json({notice:null,workouts:[],upcoming:[],timeZone:'UTC'});if(action==='bootstrap'){if(state.gate)await state.gate;return Response.json({profile,versions:[version],current:{nutrition:version,training:null},personalPlan:null,ownPlan:null,templates:[],checkins:[]});}
   if(action==='day')return Response.json({date:body.date,planId:version.id,revision:0,targets:plan.targets,meals:[structuredClone(meal)]});
   if(action==='day-save')return Response.json({...body.day,revision:body.day.revision+1});
   throw new Error('Unexpected request '+action);

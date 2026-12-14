@@ -25,13 +25,13 @@ export function cardioMinutes(state,now=new Date()){
  const logged=(state.sessions||[]).filter(row=>inside(row)&&row.status==='complete').reduce((sum,row)=>sum+(row.exercises||[]).filter(ex=>ex.type==='distance'||['mg:jump-rope','mg:stair-climber','mg:elliptical'].includes(ex.exerciseId)||ex.category==='cardio').reduce((seconds,ex)=>seconds+(ex.setRows||[]).filter(set=>set.completed).reduce((total,set)=>total+(set.seconds||0),0),0)/60,0);
  return Math.round((manual+logged)*10)/10;
 }
-export function homeTasks({schedule,state,checkins=[],checkinSummary={},now=new Date()}){
+export function homeTasks({schedule,state,checkins=[],checkinSummary={},now=new Date(),prescribed=null}){
  const date=localDay(now),tasks=[],weights=(state.bodyWeights||[]).filter(row=>!row.deleted);
  if(schedule.weightDaily)tasks.push({id:'weight',kind:'weight',key:'logWeight',complete:weights.some(row=>row.date===date)});
  const last=checkinSummary.last,submitted=last?.submittedAt&&localDay(last.submittedAt)===date;
  const outstanding=checkinSummary.active?.length??checkins.length;
  if(outstanding||submitted)tasks.push({id:'checkin',kind:'checkin',key:'completeCheckin',complete:!outstanding&&!!submitted});
- for(const row of schedule.workouts.filter(row=>row.weekdays.includes(now.getDay()))){const entry=(state.coachTemplates||[]).find(entry=>entry.id===row.templateId);if(entry)tasks.push({id:'workout:'+entry.id,kind:'workout',label:entry.template.name,templateId:entry.id,complete:(state.sessions||[]).some(session=>!session.deleted&&session.status==='complete'&&session.date===date&&session.source?.kind==='coach'&&session.source.id===entry.id)});}
+ for(const entry of prescribed||schedule.workouts.filter(row=>row.weekdays.includes(now.getDay())).map(row=>(state.coachTemplates||[]).find(entry=>entry.id===row.templateId)).filter(Boolean))tasks.push({id:'workout:'+entry.id,kind:'workout',label:entry.template.name,templateId:entry.id,...(prescribed?{entry}:{}),complete:(state.sessions||[]).some(session=>!session.deleted&&session.status==='complete'&&session.date===date&&session.source?.kind==='coach'&&session.source.id===entry.id)});
  return tasks;
 }
 export function normaliseHomeEntry(kind,value,now=Date.now()){

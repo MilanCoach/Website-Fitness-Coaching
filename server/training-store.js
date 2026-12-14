@@ -38,6 +38,8 @@ export function createTraining({now=()=>Date.now(),store}={}){
   }else if(kind==='session'){
    snapshot=normaliseSession({...value,id});if(previous?.status==='complete'&&snapshot.status!=='complete')fail('training_completed',409);
    if(previous&&JSON.stringify(snapshot.source)!==JSON.stringify(previous.source))fail('training_source_changed',409);
+   if(previous?.historicalDate&&snapshot.historicalDate!==previous.historicalDate)fail('training_historical_date_changed',409);
+   if(snapshot.historicalDate&&!deleted){const duplicate=await db(env).prepare("SELECT id FROM training_items WHERE client_id=?1 AND kind='session' AND deleted=0 AND date=?2 AND id<>?3 AND json_extract(snapshot,'$.source.kind')='coach' AND json_extract(snapshot,'$.source.id')=?4 AND (state='complete' OR json_extract(snapshot,'$.historicalDate') IS NOT NULL)").bind(clientId,snapshot.date,id,snapshot.source?.id||'').first();if(duplicate)fail('training_retrospective_exists',409);}
    if(previous?.startingTemplate)snapshot.startingTemplate=copy(previous.startingTemplate);
    let reference=previous;
    if(!previous&&snapshot.source?.kind==='coach'){const base=await store.version(env,snapshot.source.versionId,clientId);const routine=base.plan.routines.find(row=>row.id===snapshot.source.id);if(!routine)fail('template_not_found',404);reference=template(routine,base.plan.language);if(snapshot.source.templateVersion!==await hash(JSON.stringify(reference)))fail('training_source_changed',409);}
@@ -76,7 +78,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   const payloadHash=await hash(JSON.stringify(input)),previous=await db(env).prepare('SELECT * FROM training_operations WHERE client_id=?1 AND id=?2').bind(clientId,operationId).first();
   if(previous){if(previous.payload_hash!==payloadHash)fail('sync_operation_reused',409);return JSON.parse(previous.response);}
   const prepared=await prepare(env,clientId,input,actor),sql=statement(env,clientId,prepared,operationId,'NOT EXISTS(SELECT 1 FROM training_operations WHERE client_id=?1 AND id=?9)'),receipt=db(env).prepare("INSERT INTO training_operations(client_id,id,payload_hash,response,created_at) SELECT ?1,?2,?3,?4,?5 WHERE EXISTS(SELECT 1 FROM training_items WHERE client_id=?1 AND operation_id=?2) ON CONFLICT DO NOTHING").bind(clientId,operationId,payloadHash,JSON.stringify(prepared.response),now());
-  try{await db(env).batch([sql,receipt]);}catch(error){if(/UNIQUE.*training_items.client_id/.test(error.message))fail('training_active_exists',409);throw error;}
+  try{await db(env).batch([sql,receipt]);}catch(error){if(/training_historical_workout/.test(error.message))fail('training_retrospective_exists',409);if(/UNIQUE.*training_items.client_id/.test(error.message))fail('training_active_exists',409);throw error;}
   const saved=await db(env).prepare('SELECT * FROM training_operations WHERE client_id=?1 AND id=?2').bind(clientId,operationId).first();if(!saved)fail('planner_conflict',409);if(saved.payload_hash!==payloadHash)fail('sync_operation_reused',409);return JSON.parse(saved.response);
  }
  async function period(env,clientId,start,end){

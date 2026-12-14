@@ -4,6 +4,8 @@ import {clone,uid,normaliseMeal,normalisePlan,makeDiary,diaryTotals,dayStatus,da
 import {validate,plannerEvent} from './planner-store.js';
 import {planDay,planTemplates,templateFor} from '../assets/planner/nutrition/day-templates.js';
 import {upgradeDay,validDay,endOfZonedDay,hasRecordedIntake} from '../assets/planner/nutrition/core.js';
+import {readScheduleCalendar,calendarPrescription} from './schedule-calendar.js';
+import {templateForDate} from '../assets/planner/nutrition/day-templates.js';
 export function createPlannerDiary({now=()=>Date.now(),store}){
  const db=env=>env.ONBOARDING_DB;
  const personalRow=async(env,id,source='adjustments',planId=null)=>db(env).prepare("SELECT * FROM planner_templates WHERE client_id=?1 AND scope='client' AND kind='personal-plan' AND id=?2").bind(id,source==='own'?(planId||'own:'+id):'personal:'+id).first();
@@ -47,8 +49,14 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
   const end=validate(()=>endOfZonedDay(date,timeZone));
   const row=await db(env).prepare("SELECT id FROM planner_versions WHERE client_id=?1 AND kind='nutrition' AND published_at<=?2 ORDER BY sequence DESC LIMIT 1").bind(id,end).first();return row?store.version(env,row.id,id):null;
  }
+ async function prescribedDay(env,id,date,{timeZone='UTC',calendar=null}={}){
+  validate(()=>dateRange(date,date));calendar??=await readScheduleCalendar(env,id);
+  const {sourceDate}=calendarPrescription(calendar,date,timeZone),version=await baseForDate(env,id,sourceDate,timeZone),latest=await store.latest(env,id,'nutrition');
+  if(!version&&!latest)fail('nutrition_plan_required',409);const base=version||latest;
+  return {...makeDiary(base,date),meals:[],baseline:base,assignedTemplateId:templateForDate(base.plan,sourceDate).id,scheduleDate:sourceDate};
+ }
  async function getDay(env,id,date,{timeZone='UTC'}={}){validate(()=>dateRange(date,date));const row=await db(env).prepare('SELECT * FROM planner_diaries WHERE client_id=?1 AND date=?2').bind(id,date).first();if(row){const day={...JSON.parse(row.snapshot),revision:row.revision,updatedAt:row.updated_at};if(!day.baseline&&day.planId)day.baseline=await store.version(env,day.planId,id);return day;}
-  const version=await baseForDate(env,id,date,timeZone),latest=await store.latest(env,id,'nutrition');if(!version&&!latest)fail('nutrition_plan_required',409);const base=version||latest;return {...makeDiary(base,date),meals:[],baseline:base};
+  return prescribedDay(env,id,date,{timeZone});
  }
  async function prepareDay(env,id,input){
   const previous=await getDay(env,id,input.day?.date,{timeZone:input.timeZone||'UTC'});if(input.day.revision!==previous.revision)fail('planner_conflict',409);
@@ -102,5 +110,5 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
   db(env).prepare("UPDATE planner_reviews SET status='superseded',resolved_at=?1,resolved_by=?2 WHERE client_id=?3 AND status='pending'").bind(now(),actor,id),
   db(env).prepare("INSERT INTO planner_reviews (id,client_id,base_version_id,snapshot,note,submitted_at,submitted_by) VALUES (?1,?2,?3,?4,?5,?6,?7)").bind(reviewId,id,base.id,JSON.stringify(plan),clean(input.note||'',8000),now(),actor),plannerEvent(env,{clientId:id,subjectId:reviewId,kind:'plan_change_requested',actor,at:now(),detail:{baseVersionId:base.id}})]);return {id:reviewId,status:'pending',baseVersionId:base.id,plan,note:clean(input.note||'',8000)};}
 
- return {personalPlan,personalPlans,preparePersonal,deletePersonal,prepareReview,prepareDay,baseForDate,savePersonal,restore,getDay,saveDay,week,weekCSV,submitReview};
+ return {personalPlan,personalPlans,preparePersonal,deletePersonal,prepareReview,prepareDay,prescribedDay,baseForDate,savePersonal,restore,getDay,saveDay,week,weekCSV,submitReview};
 }

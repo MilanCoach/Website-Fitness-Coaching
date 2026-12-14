@@ -119,7 +119,7 @@ export function createInstallations({now=()=>Date.now(),mail,store,diary,trainin
    statements.push(db(env).prepare('INSERT INTO planner_reviews(id,client_id,base_version_id,snapshot,note,submitted_at,submitted_by) SELECT ?2,?1,?3,?4,?5,?6,?7 WHERE '+gate+' ON CONFLICT DO NOTHING').bind(clientId,operationId,base.id,JSON.stringify(plan),clean(payload.note||'',8000),stamp,actor));done='EXISTS(SELECT 1 FROM planner_reviews WHERE client_id=?1 AND id=?2)';
   }else fail('sync_action_online_only',409);
   statements.push(db(env).prepare("UPDATE pwa_sync_operations SET status='done',response=?3 WHERE client_id=?1 AND operation_id=?2 AND status='running' AND "+done).bind(clientId,operationId,JSON.stringify(response)));
-  await db(env).batch(statements);
+  try{await db(env).batch(statements);}catch(error){if(/training_historical_workout/.test(error.message))fail('training_retrospective_exists',409);throw error;}
   const receipt=await db(env).prepare('SELECT status,response FROM pwa_sync_operations WHERE client_id=?1 AND operation_id=?2').bind(clientId,operationId).first();if(receipt?.status!=='done'){await registered(env,identity,installation.id);fail('planner_conflict',409);}return JSON.parse(receipt.response);
  }
  return {client,admin,list,proof};

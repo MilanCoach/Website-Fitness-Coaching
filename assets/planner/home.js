@@ -4,16 +4,18 @@ import {icon} from './icons.js';
 import {uid} from './model.js';
 import {greeting,homeSchedule,homeTasks,localDay,cardioMinutes,cardioPrescription} from './home-model.js';
 import {appText,appLocale} from './app-locale.js';
-export function homeHeading(profile,onSettings,now=new Date()){
+import {scheduleCard} from './schedule-card.js';
+export function homeHeading(profile,onSettings,now=new Date(),onMenu=null){
  const language=profile.preferences.language||'en',{key,firstName}=greeting(profile.name,now),text=appText(language,key),wrap=Array.from(text+(firstName?', '+firstName:'')).length>24;
- return e('div',{class:'home-heading'},e('h1',{class:wrap?'home-greeting home-greeting-wrap':'home-greeting'},e('span',{},text+(firstName?',':'')),firstName?e('span',{class:'home-first-name'},(wrap?'':' ')+firstName):null),e('button',{type:'button',class:'portal-settings-button','aria-label':appText(language,'settings'),onclick:safe(onSettings)},icon('settings')),p(new Intl.DateTimeFormat(appLocale(language),{weekday:'long'}).format(now)+', '+new Intl.DateTimeFormat(appLocale(language),{day:'numeric',month:'long'}).format(now),'home-date'));
+ return e('div',{class:'home-heading'},e('h1',{class:wrap?'home-greeting home-greeting-wrap':'home-greeting'},e('span',{},text+(firstName?',':'')),firstName?e('span',{class:'home-first-name'},(wrap?'':' ')+firstName):null),e('div',{class:'home-heading-actions'},onMenu?e('button',{type:'button',class:'home-menu-button','aria-label':appText(language,'homeMenu'),onclick:safe(onMenu)},'⋯'):null,e('button',{type:'button',class:'portal-settings-button','aria-label':appText(language,'settings'),onclick:safe(onSettings)},icon('settings'))),p(new Intl.DateTimeFormat(appLocale(language),{weekday:'long'}).format(now)+', '+new Intl.DateTimeFormat(appLocale(language),{day:'numeric',month:'long'}).format(now),'home-date'));
 }
-export async function homePage(content,{data,api,navigate,openCheckin,openTemplate,refresh}){
- const language=data.profile.preferences.language||'en',t=key=>appText(language,key),locale=appLocale(language),state=await api('training-state');if(!content.isConnected)return;
- const schedule=homeSchedule(data.profile.preferences.homeSchedule),now=new Date(),formatDate=value=>new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(new Date(value+'T12:00'));
+export async function homePage(content,{data,api,navigate,openCheckin,openTemplate,refresh,manualSchedule=false,openRetrospective,beforeScheduleChange}){
+ const language=data.profile.preferences.language||'en',t=key=>appText(language,key),locale=appLocale(language),[state,status]=await Promise.all([api('training-state'),data.departure?null:api('schedule-state',{timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',...(manualSchedule?{manual:true}:{})})]);if(!content.isConnected)return;
+ const schedule=homeSchedule(status?.schedule||data.profile.preferences.homeSchedule),now=new Date(),formatDate=value=>new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(new Date(value+'T12:00'));
  schedule.cardio=cardioPrescription(schedule,state);
- const tasks=data.departure?[]:homeTasks({schedule,state,checkins:data.checkins,checkinSummary:data.checkinSummary,now}),pending=tasks.filter(row=>!row.complete),done=tasks.filter(row=>row.complete),today=e('section',{class:'home-section home-today'},e('h2',{},t('today')));
- const openTask=row=>row.kind==='weight'?record('weight'):row.kind==='checkin'?openCheckin():openTemplate(row.templateId);
+ const card=status?scheduleCard(status,{language,api,refresh,openRetrospective,beforeChange:beforeScheduleChange}):null;if(card)content.append(card);
+ const tasks=data.departure?[]:homeTasks({schedule,state,checkins:data.checkins,checkinSummary:data.checkinSummary,now,prescribed:status?.workouts}),pending=tasks.filter(row=>!row.complete),done=tasks.filter(row=>row.complete),today=e('section',{class:'home-section home-today'},e('h2',{},t('today')));
+ const openTask=row=>row.kind==='weight'?record('weight'):row.kind==='checkin'?openCheckin():openTemplate(row.entry||row.templateId);
  const taskRow=row=>e('button',{type:'button',class:'home-task'+(row.complete?' home-task-complete':''),onclick:safe(()=>openTask(row))},e('span',{class:'home-task-circle','aria-hidden':'true'},row.complete?icon('check'):null),e('span',{},row.label||t(row.key)),icon('chevron'));
  today.append(...pending.map(taskRow));if(!tasks.length)today.append(p(t('nothing'),'muted'));
  if(done.length){const completed=e('details',{class:'home-completed'});completed.append(e('summary',{},e('span',{},t('completed')+' ('+done.length+')'),icon('chevron-down')),...done.map(taskRow));today.append(completed);}content.append(today);
@@ -25,7 +27,7 @@ export async function homePage(content,{data,api,navigate,openCheckin,openTempla
  if(schedule.cardio.weeklyMinutes&&!data.departure){const target=schedule.cardio.weeklyMinutes,minutes=cardioMinutes(state,now),cardio=e('section',{class:'home-section home-cardio'}),guide=schedule.cardio,bpm=guide.bpmMin&&guide.bpmMax?guide.bpmMin+'–'+guide.bpmMax+' bpm':guide.bpmMin?'≥ '+guide.bpmMin+' bpm':guide.bpmMax?'≤ '+guide.bpmMax+' bpm':'';cardio.append(e('div',{class:'home-section-heading'},e('h2',{},t('cardio')),addAction('cardio')),e('div',{class:'home-cardio-numbers'},e('strong',{},new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(minutes)+' / '+target+' min'),p(t('thisWeek'),'home-secondary')),e('progress',{value:Math.min(minutes,target),max:target,'aria-label':t('cardio')+' · '+t('thisWeek')}),p([bpm,guide.intensity,guide.activity||t('anyActivity')].filter(Boolean).join(' · '),'home-secondary'));content.append(cardio);}
  const upcoming=e('section',{class:'home-section home-upcoming'},e('h2',{},t('upcoming'))),items=[];
  if(data.checkinSummary?.nextDue&&!data.departure)items.push({date:data.checkinSummary.nextDue,label:t('nextCheckin'),open:()=>navigate('checkins')});
- if(!data.departure)for(let offset=1;offset<=7;offset++){const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);for(const row of schedule.workouts.filter(row=>row.weekdays.includes(date.getDay()))){const entry=(state.coachTemplates||[]).find(entry=>entry.id===row.templateId);if(entry)items.push({date:localDay(date),label:entry.template.name,open:()=>openTemplate(entry.id)});}}
+ if(!data.departure)for(const entry of status?.upcoming||[])items.push({date:entry.date,label:entry.template.name,open:()=>openTemplate(entry)});
  for(const row of items.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4))upcoming.append(e('button',{type:'button',class:'home-upcoming-item',onclick:safe(row.open)},e('span',{},e('strong',{},row.label),p(formatDate(row.date),'home-secondary')),icon('chevron')));
  if(!items.length)upcoming.append(p(t('noUpcoming'),'home-secondary'));content.append(upcoming);
  async function record(kind){

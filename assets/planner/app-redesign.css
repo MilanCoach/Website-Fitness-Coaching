@@ -17,7 +17,24 @@ body.mg-client:has(#portal){position:fixed;inset:0;width:100%;height:100%;overfl
 .mg-client .app-keyboard-open .portal-nav,.app-keyboard-open .mg-client .portal-nav{display:none}
 .app-keyboard-open .mg-client .pwa-status{bottom:12px}
 .mg-client .portal-home-header{margin-bottom:20px}
-.mg-client .home-heading{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;gap:0 6px}
+.mg-client .home-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 6px}
+.mg-client .home-heading-actions{display:flex;align-items:center}
+.mg-client .home-menu-button{width:36px;height:44px;margin-top:3px;padding:0;border:0;background:transparent;color:var(--pl-text);font-size:24px}
+.mg-client .home-schedule-card{padding:12px;margin:0 0 16px;border:0;border-radius:14px;background:var(--pl-surface);color:var(--pl-text);font-size:14px;line-height:1.45}
+.mg-client .home-schedule-heading{display:flex;align-items:center;gap:8px;min-height:24px;margin-bottom:8px}
+.mg-client .home-schedule-heading>svg{width:18px;height:18px;color:var(--pl-muted);flex:none}
+.mg-client .home-schedule-heading h2{margin:0;font:inherit;font-size:16px;font-weight:500;line-height:1.4}
+.mg-client .home-schedule-close{margin:-8px -8px -8px auto;padding:10px;border:0;background:transparent;color:var(--pl-muted);font:inherit;font-size:18px;line-height:1}
+.mg-client .home-schedule-description{display:flow-root;margin:0 0 12px;color:var(--pl-muted);font-size:14px;line-height:20px}
+.mg-client .home-schedule-forgot{float:right;margin:0 0 0 8px;padding:0;min-height:0;border:0;background:transparent;color:var(--pl-text);font:inherit;font-size:13px;line-height:20px;text-decoration:underline;text-underline-offset:2px}
+.mg-client .home-schedule-options{margin:0;padding:8px 0 4px;min-width:0;border:0;border-top:1px solid var(--pl-line)}
+.mg-client .home-schedule-options label{display:flex;align-items:center;gap:8px;padding:10px 4px;cursor:pointer}
+.mg-client .home-schedule-options input{appearance:none;flex:none;width:18px;height:18px;margin:0;padding:0;min-height:0;border:1px solid var(--outline,var(--pl-muted));border-radius:50%;background:transparent}
+.mg-client .home-schedule-options input:checked{box-shadow:inset 0 0 0 4px var(--pl-surface);background:var(--pl-text);border-color:var(--pl-text)}
+.mg-client .home-schedule-options label>span{display:flex;flex-direction:column}
+.mg-client .home-schedule-options small{color:var(--pl-muted);font-size:14px;line-height:20px}
+.mg-client .home-schedule-confirm,.mg-client .home-schedule-undo{display:block;width:100%;margin:0;padding:8px 12px;border:0;border-radius:8px;background:var(--quiet);color:var(--pl-text);font:inherit;text-align:center}
+.mg-client .home-schedule-confirm:disabled{opacity:.45;cursor:default}
 .mg-client .home-heading .home-greeting{font-size:19px;font-weight:600;letter-spacing:-.3px;line-height:1.35;margin:0;min-width:0;padding-top:12px;white-space:nowrap;overflow:hidden}
 .mg-client .home-greeting-wrap .home-first-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .mg-client .home-heading .portal-settings-button{margin-right:-8px;margin-top:3px;justify-self:end;padding:12px}
