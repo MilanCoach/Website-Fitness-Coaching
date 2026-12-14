@@ -5,7 +5,8 @@ import {e,button,p,field,selectField,panel,foodPicker,macroText,analysis,ringSum
 import {mealCard,newMeal,trainingView} from './meals.js';
 import {NUTRIENTS,nutrition,grams,entries,clone,uid,normalisePlan,DEFAULT_NUTRIENTS,portionMeal} from './model.js';
 import {supplementEditor} from './nutrition/supplements.js';
-export function planEditor({plan,api,changed=()=>{},foodLanguage='en',language='en',templates=[],saveMeal}={}){
+export function planEditor({plan,api,changed=()=>{},foodLanguage='en',language='en',templates=[],saveMeal,insideDay=false}={}){
+ if(plan.kind==='nutrition'&&!insideDay)return multiDayEditor({plan,api,changed,foodLanguage,language,templates,saveMeal});
  const root=e('div',{class:'planner-editor'}),header=e('div'),contents=e('div'),totals=e('div');root.append(header,totals,contents);
  const save=()=>{changed(plan);recalculate();};
  function recalculate(){totals.replaceChildren();if(plan.kind!=='nutrition')return;const mass=entries(plan.meals).reduce((sum,{ingredient})=>sum+grams(ingredient),0),vegetables=entries(plan.meals).filter(({ingredient})=>ingredient.food.category==='vegetable').reduce((sum,{ingredient})=>sum+grams(ingredient),0);totals.append(p('Planned: '+macroText(nutrition(plan.meals)),'planner-unsaved'),p('Total food '+Number(mass.toFixed(1))+' g · Vegetables '+Number(vegetables.toFixed(1))+' g','planner-unsaved'));}
@@ -38,3 +39,24 @@ export async function chooseMealTemplate(templates){return panel('Saved meals',(
  const meals=templates.filter(t=>t.kind==='meal');if(!meals.length)body.append(p('No saved meal templates yet.'));
  for(const item of meals){const recipe=item.snapshot,count=recipe.servings||1;body.append(e('div',{class:'saved-plan-row'},e('div',{},e('strong',{},item.title),p('Whole recipe: '+count+' serving'+(count===1?'':'s')+' · '+macroText(nutrition([recipe])),'muted')),button('Choose servings',safe(async()=>{const servings=await askQuantity(item.title,'Servings to import',1,{hint:'Saved ingredient quantities and nutrients describe the whole recipe ('+count+' servings). Importing 1 serving uses 1/'+count+' of that recipe.'});if(servings!==null)close(portionMeal(recipe,servings));}),'quiet')));}
 });}
+
+function multiDayEditor(options){
+ const {plan,changed}=options,root=e('div',{class:'planner-day-editor'});let selected=plan.defaultTemplateId||plan.dayTemplates?.[0]?.id||null;
+ const save=()=>{if(plan.dayTemplates?.length)plan.meals=clone(plan.dayTemplates.find(day=>day.id===plan.defaultTemplateId)?.meals||plan.dayTemplates[0].meals);changed(plan);};
+ async function add(){const name=await askText('Add day template','Day name','Training day');if(!name?.trim())return;if(!plan.dayTemplates){plan.dayTemplates=[{id:uid(),name:'Day 1',meals:clone(plan.meals),instructions:'',supplementItems:[]}];plan.defaultTemplateId=plan.dayTemplates[0].id;}const day={id:uid(),name:name.trim(),meals:[],instructions:'',supplementItems:[]};plan.dayTemplates.push(day);selected=day.id;save();render();}
+ function render(){
+  root.replaceChildren();if(!plan.dayTemplates?.length){root.append(planEditor({...options,insideDay:true}),button('+ Add day template',safe(add),'quiet'));return;}
+  const day=plan.dayTemplates.find(row=>row.id===selected)||plan.dayTemplates[0];selected=day.id;
+  const controls=e('div',{class:'planner-actions'});if(plan.dayTemplates.length>1)controls.append(selectField('Day template',selected,plan.dayTemplates.map(row=>[row.id,row.name]),value=>{selected=value;render();}));
+  controls.append(button('Rename day',safe(async()=>{const name=await askText('Rename day template','Day name',day.name);if(name?.trim()){day.name=name.trim();save();render();}}),'quiet'),button('Duplicate day',()=>{const copy={...clone(day),id:uid(),name:day.name+' (copy)'};plan.dayTemplates.push(copy);selected=copy.id;save();render();},'quiet'),button('+ Add day template',safe(add),'quiet'));
+  if(plan.dayTemplates.length>1)controls.append(button('Remove day',safe(async()=>{if(!await confirm('Remove day template','Remove '+day.name+'? Saved diary days keep their contents.'))return;plan.dayTemplates=plan.dayTemplates.filter(row=>row!==day);if(plan.defaultTemplateId===day.id)plan.defaultTemplateId=plan.dayTemplates[0].id;for(const [date,id]of Object.entries(plan.dayAssignments||{}))if(id===day.id)delete plan.dayAssignments[date];selected=plan.defaultTemplateId;save();render();}),'quiet'));
+  root.append(controls,field('Plan-wide notes',plan.instructions,value=>{plan.instructions=value;save();},{multiline:true}));
+  const shared=e('details',{class:'planner-secondary'},e('summary',{},'Plan-wide supplements'));
+  for(const item of plan.supplementItems||[])shared.append(e('div',{class:'saved-plan-row'},e('span',{},item.name+' · '+item.prescribedQuantity+' '+item.prescribedUnit),button('Edit',()=>supplementEditor({value:item,coach:true,onSave:value=>{plan.supplementItems[plan.supplementItems.indexOf(item)]={...value,origin:'coach'};save();render();}}),'quiet'),button('Remove',()=>{plan.supplementItems=plan.supplementItems.filter(row=>row!==item);save();render();},'quiet')));
+  shared.append(button('Add plan-wide supplement',()=>supplementEditor({coach:true,onSave:value=>{plan.supplementItems??=[];plan.supplementItems.push({...value,origin:'coach'});save();render();}}),'quiet'));root.append(shared);
+
+  const view={...clone(plan),dayTemplates:undefined,defaultTemplateId:undefined,dayAssignments:undefined,meals:clone(day.meals),instructions:day.planNotesOverride??day.instructions,supplementItems:clone(day.supplementItems||[])};
+  root.append(planEditor({...options,plan:view,insideDay:true,changed:()=>{for(const key of ['title','language','mode','targets','references','displayNutrients','supplements','guides'])plan[key]=clone(view[key]);day.meals=clone(view.meals);if(day.planNotesOverride!==undefined)day.planNotesOverride=view.instructions;else day.instructions=view.instructions;day.supplementItems=clone(view.supplementItems||[]);save();}}));
+ }
+ render();return root;
+}

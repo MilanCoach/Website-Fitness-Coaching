@@ -3,6 +3,7 @@ import {clone,quantity,availableUnits,nutrientFactor,NUTRIENTS} from '../model.j
 import {MACROS,nutrientColour} from './nutrients.js';
 import {noteValue,noteModified,setNote} from './core.js';
 if(typeof document!=='undefined'&&!document.querySelector('link[href="/assets/planner/nutrition/nutrition.css"]'))document.head.append(e('link',{rel:'stylesheet',href:'/assets/planner/nutrition/nutrition.css'}));
+if(typeof document!=='undefined'&&!document.querySelector('link[href="/assets/planner/nutrition/addendum.css"]'))document.head.append(e('link',{rel:'stylesheet',href:'/assets/planner/nutrition/addendum.css'}));
 export {e,p,field,panel,askText,confirm};
 export const run=fn=>async(...args)=>{try{return await fn(...args);}catch(error){showError(error);}};
 export const action=(label,fn,cls='',attrs={})=>e('button',{type:'button',class:'nut-action '+cls,onclick:fn,...attrs},label);
@@ -23,9 +24,9 @@ export function macroLine(totals,{calories=false,onSelect,cls=''}={}){return e('
 export function menu(anchor,items,{label='Actions',width=224}={}){
  document.querySelectorAll('.nut-menu').forEach(node=>node.remove());const box=e('div',{class:'nut-menu',role:'menu','aria-label':label,'data-no-tab-swipe':true});const control=new window.AbortController();let closed=false;
  const close=()=>{if(closed)return;closed=true;box.remove();control.abort();};
- for(const item of items){if(!item){box.append(e('hr'));continue;}if(item.hidden)continue;const node=action(item.label,run(async()=>{close();await item.onClick?.();}),item.danger?'nut-danger':'',{role:'menuitem',...(item.checked!==undefined?{'aria-checked':String(item.checked)}:{})});if(item.checked)node.append(e('span',{class:'nut-menu-check'},'✓'));box.append(node);}
- document.body.append(box);const rect=anchor.getBoundingClientRect();box.style.width=Math.min(width,window.innerWidth-32)+'px';const actual=box.getBoundingClientRect();box.style.left=Math.max(16,Math.min(rect.right-actual.width,window.innerWidth-actual.width-16))+'px';box.style.top=Math.max(8,Math.min(rect.bottom+4,window.innerHeight-actual.height-12))+'px';
- document.addEventListener('pointerdown',event=>{if(!box.contains(event.target)&&event.target!==anchor)close();},{signal:control.signal});document.addEventListener('keydown',event=>{if(event.key==='Escape'){close();anchor.focus();}},{signal:control.signal});box.querySelector('button')?.focus();return close;
+ for(const item of items){if(!item){box.append(e('hr'));continue;}if(item.hidden)continue;if(item.header){box.append(p(item.label,'nut-menu-label'));continue;}const node=action(item.label,run(async()=>{close();await item.onClick?.();}),item.danger?'nut-danger':'',{role:'menuitem',disabled:!!item.disabled,...(item.checked!==undefined?{'aria-checked':String(item.checked)}:{})});if(item.checked)node.append(e('span',{class:'nut-menu-check'},'✓'));box.append(node);}
+ (anchor.closest('dialog[open]')||document.body).append(box);const rect=anchor.getBoundingClientRect();box.style.width=Math.min(width,window.innerWidth-32)+'px';const actual=box.getBoundingClientRect();box.style.left=Math.max(16,Math.min(rect.right-actual.width,window.innerWidth-actual.width-16))+'px';box.style.top=Math.max(8,Math.min(rect.bottom+4,window.innerHeight-actual.height-12))+'px';
+ document.addEventListener('pointerdown',event=>{if(!box.contains(event.target)&&event.target!==anchor)close();},{signal:control.signal});document.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();anchor.focus();}},{signal:control.signal});box.querySelector('button')?.focus();return close;
 }
 export function toast(message,undo){document.querySelector('.nut-toast')?.remove();const box=e('div',{class:'nut-toast',role:'status'},e('span',{},message));let timer;const clear=()=>{clearTimeout(timer);box.remove();};if(undo)box.append(action('Undo',run(async()=>{clear();await undo();})));document.body.append(box);timer=setTimeout(clear,8000);return clear;}
 export function quantityControl(item,changed,{label='Quantity',disabled=false}={}){

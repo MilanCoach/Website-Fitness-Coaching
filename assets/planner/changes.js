@@ -1,7 +1,10 @@
 import {clone,grams,nutrientFactor,selectedIngredient,foodName,nutrition,nutrientText} from './model.js';
+import {planTemplates,planDay} from './nutrition/day-templates.js';
 import {noteValue,mealPreparation,mealNotes} from './nutrition/core.js';
 const amount=ingredient=>ingredient?foodName(ingredient.food)+' · '+ingredient.quantity+' '+ingredient.unit:'—';
 export function mealPlanDifferences(original,requested){
+ if(original.dayTemplates?.length||requested.dayTemplates?.length){const before=new Map(planTemplates(original).map(day=>[day.id,day])),after=new Map(planTemplates(requested).map(day=>[day.id,day]));return [...new Set([...before.keys(),...after.keys()])].flatMap(id=>{const a=before.get(id),b=after.get(id);if(!a||!b)return [{key:'template:'+id+':presence',templateId:id,meal:b?.name||a?.name,item:b?'Day template added':'Day template removed',before:a?.name||'—',after:b?.name||'—'}];return mealPlanDifferences(planDay(original,id),planDay(requested,id)).map(change=>({...change,key:'template:'+id+':'+change.key,templateId:id,templateName:b.name}));});}
+
  const changes=[],before=new Map((original.meals||[]).map(meal=>[meal.id,meal])),after=new Map((requested.meals||[]).map(meal=>[meal.id,meal]));
  for(const id of new Set([...before.keys(),...after.keys()])){
   const a=before.get(id),b=after.get(id),meal=b?.name||a?.name;

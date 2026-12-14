@@ -1,3 +1,4 @@
+import {planTemplates,planDay} from '../assets/planner/nutrition/day-templates.js';
 import {PDFDocument,rgb} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import {nutrition,nutrientText,NUTRIENTS,foodName,grams,selectedIngredient,shoppingList} from '../assets/planner/model.js';
@@ -16,6 +17,8 @@ const excelTotal=total=>total.value!==null&&!total.partial?total.value:nutrientT
 const col=index=>{let result='';for(let n=index+1;n;n=Math.floor((n-1)/26))result=String.fromCharCode(65+(n-1)%26)+result;return result;};
 function sheet(rows){return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="20" width="26" customWidth="1"/></cols><sheetData>'+rows.map((row,index)=>'<row r="'+(index+1)+'">'+row.map((value,i)=>value===null||value===undefined?'':typeof value==='number'&&Number.isFinite(value)?'<c r="'+col(i)+(index+1)+'"><v>'+value+'</v></c>':'<c r="'+col(i)+(index+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';}
 export function planRows(version,clientName){
+ if(version.plan.dayTemplates?.length){const rows=[['Summary',[['Plan',version.plan.title],['Client',clientName],['Version ID',version.id],['Day templates',version.plan.dayTemplates.map(row=>row.name).join(', ')]]]];for(const [index,day]of version.plan.dayTemplates.entries()){const child=planRows({...version,plan:planDay(version.plan,day.id)},clientName);for(const [title,values]of child)if(title!=='Home')rows.push([('D'+(index+1)+' '+day.name.replace(/[\[\]\*\/\\?:]/g,'').slice(0,12)+' '+title).slice(0,31),values]);}rows.push(['Home',[['Guide','Instructions'],...Object.entries(version.plan.guides||{}).map(([key,value])=>[key,value])]]);return rows;}
+
  const plan=version.plan,summary=[['Plan',plan.title],['Client',clientName],['Version',version.sequence],['Issued',new Date(version.publishedAt).toISOString()],['Author',version.author],['Version ID',version.id],['Language',plan.language]];
  const sheets=[['Summary',summary]];
  if(plan.kind==='nutrition'){
@@ -36,6 +39,8 @@ export function makePlanExcel(version,clientName){
  sheets.forEach(([,rows],i)=>files.push(['xl/worksheets/sheet'+(i+1)+'.xml',sheet(rows)]));return zip(files);
 }
 export async function makePlanPDF(env,version,clientName,origin){
+ if(version.plan.dayTemplates?.length){const combined=await PDFDocument.create();for(const day of version.plan.dayTemplates){const bytes=await makePlanPDF(env,{...version,plan:{...planDay(version.plan,day.id),title:version.plan.title+' · '+day.name}},clientName,origin),document=await PDFDocument.load(bytes);for(const page of await combined.copyPages(document,document.getPageIndices()))combined.addPage(page);}combined.setTitle(version.plan.title);combined.setAuthor(version.author||'Coach');return combined.save();}
+
  const doc=await PDFDocument.create();doc.registerFontkit(fontkit);const source=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/fonts/sans.ttf',origin)));if(!source.ok)throw new Error('Plan PDF font unavailable');const font=await doc.embedFont(await source.arrayBuffer(),{subset:true});let page,y;
  const next=()=>{page=doc.addPage([595.28,841.89]);y=792;};next();
  const line=(text,{size=10,bold=false}={})=>{
@@ -64,6 +69,6 @@ export async function makePlanPDF(env,version,clientName,origin){
 
  }
  for(const [key,value]of Object.entries(plan.guides||{}))if(value){y-=10;line(key==='startHere'?'Home instructions':key,{size:13,bold:true});line(value);}
- if(plan.kind==='nutrition'){next();line('Shopping list',{size:21,bold:true});line('One day · consolidated ingredient quantities',{size:10});y-=12;for(const item of shoppingList([{meals:plan.meals,supplementEntries:plan.supplementItems||[]}]))line(foodName(item.food,plan.language)+' · '+(item.grams===null?item.quantity+' '+item.unit:Number(item.grams.toFixed(2))+' g')+(item.food.state?' · '+item.food.state:''));}
+ if(plan.kind==='nutrition'){next();line('Shopping list',{size:21,bold:true});line('One day · consolidated ingredient quantities',{size:10});y-=12;for(const item of shoppingList([{meals:plan.meals,supplementEntries:(plan.supplementItems||[]).map(row=>({...row,taken:true}))}]))line(foodName(item.food,plan.language)+' · '+(item.grams===null?item.quantity+' '+item.unit:Number(item.grams.toFixed(2))+' g')+(item.food.state?' · '+item.food.state:''));}
  const pages=doc.getPages();pages.forEach((p,i)=>p.drawText((i+1)+' / '+pages.length,{x:520,y:28,size:8,font}));doc.setTitle(plan.title);doc.setAuthor(version.author);return doc.save();
 }

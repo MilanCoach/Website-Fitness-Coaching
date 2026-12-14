@@ -1,7 +1,45 @@
 import {e,p,action,arrow,heading,line,menu,macroLine,valueText,run} from './components.js';
 import {MACROS,nutrientColour} from './nutrients.js';
-import {localDay,monthBounds,shiftMonth,formatDay,monthSummary} from './core.js';
+import {localDay,monthBounds,shiftMonth,shiftDay,formatDay,monthSummary} from './core.js';
+import {shoppingDuration} from './shopping-model.js';
 const metricLabels={kcal:'Calories',protein:'Protein',carbs:'Carbohydrates',fat:'Fat'};
+export function dateRangeCalendar({screens,language='en',start=localDay(),end=shiftDay(start,1),onSelect}){
+ const state={start,end,month:start.slice(0,7),anchor:null,picker:false},root=e('section',{class:'nut-screen nut-calendar nut-range-calendar','data-no-tab-swipe':true});
+ const months=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(language,{month:'long'}).format(new Date(2026,i,1)));
+ let drag=null,pageTimer=null;
+ const count=()=>shoppingDuration(state.start,state.end),span=()=>formatDay(state.start,language==='en'?'en-GB':language,{day:'numeric',month:'short'})+' – '+formatDay(state.end,language==='en'?'en-GB':language,{day:'numeric',month:'short'});
+ function highlight(){for(const cell of root.querySelectorAll('[data-range-date]')){const date=cell.dataset.rangeDate;cell.setAttribute('aria-selected',String(date>=state.start&&date<=state.end));cell.classList.toggle('nut-range-start',date===state.start);cell.classList.toggle('nut-range-end',date===state.end);}root.querySelector('.nut-range-span').textContent=span();root.querySelector('.nut-range-count').textContent=count()+' '+(count()===1?'day':'days');root.querySelector('[aria-label="Decrease duration"]').disabled=count()===1;}
+ function select(date){if(!state.anchor){state.anchor=date;state.start=date;state.end=date;}else{[state.start,state.end]=[state.anchor,date].sort();state.anchor=null;}highlight();}
+ function month(next){state.month=next;render();}
+ function render(){
+  const [year,m]=state.month.split('-').map(Number),close=action('×',()=>screens.back(),'nut-close',{'aria-label':'Close date range'}),header=action(months[m-1]+' '+year,()=>{state.picker=!state.picker;render();},'nut-calendar-month',{'aria-label':'Select month and year'});
+  root.replaceChildren(heading('Select date range',{menu:close}),e('div',{class:'nut-calendar-month-row'},arrow(-1,()=>month(shiftMonth(state.month,-1)),'Previous month'),header,arrow(1,()=>month(shiftMonth(state.month,1)),'Next month')));
+  if(state.picker){
+   const wheels=e('div',{class:'nut-wheels'}),years=Array.from({length:201},(_,i)=>year-100+i);
+   for(const [kind,values,index]of [['Month',months,m-1],['Year',years,100]]){const wheel=e('div',{class:'nut-wheel',role:'listbox','aria-label':kind,tabindex:0});let timer,ready=false;wheel.append(e('div',{class:'nut-wheel-spacer'}));values.forEach((value,i)=>{const option=action(String(value),()=>{const [y,n]=state.month.split('-').map(Number);state.month=kind==='Month'?y+'-'+String(i+1).padStart(2,'0'):value+'-'+String(n).padStart(2,'0');root.querySelector('.nut-calendar-month').textContent=months[+state.month.slice(5)-1]+' '+state.month.slice(0,4);},'nut-wheel-item',{role:'option','aria-selected':String(i===index)});wheel.append(option);});wheel.append(e('div',{class:'nut-wheel-spacer'}));wheel.addEventListener('scroll',()=>{if(!ready)return;clearTimeout(timer);timer=setTimeout(()=>{if(!root.isConnected)return;wheel.querySelectorAll('[role=option]')[Math.max(0,Math.min(values.length-1,Math.round(wheel.scrollTop/44)))]?.click();},100);},{passive:true});wheel.onkeydown=event=>{if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();wheel.scrollBy({top:event.key==='ArrowDown'?44:-44,behavior:'smooth'});}};wheels.append(wheel);requestAnimationFrame(()=>{wheel.scrollTop=index*44;requestAnimationFrame(()=>ready=true);});}
+   root.append(wheels,action('Open month',()=>{state.picker=false;render();},'nut-primary nut-full'));
+  }else{
+   const grid=e('div',{class:'nut-heatmap nut-range-grid',role:'grid','aria-label':months[m-1]+' '+year});
+   for(let i=0;i<7;i++)grid.append(e('span',{class:'nut-weekday',role:'columnheader'},new Intl.DateTimeFormat(language,{weekday:'narrow'}).format(new Date(2026,0,5+i))));
+   const offset=(new Date(year,m-1,1).getDay()+6)%7;for(let i=0;i<offset;i++)grid.append(e('span'));
+   for(let i=1;i<=new Date(year,m,0).getDate();i++){const date=state.month+'-'+String(i).padStart(2,'0'),cell=action(String(i),event=>{if(event.detail===0)select(date);},'nut-calendar-day',{'data-range-date':date,'aria-label':formatDay(date,language),role:'gridcell'});grid.append(cell);}
+   grid.onpointerdown=event=>{const cell=event.target.closest('[data-range-date]');if(!cell||drag||event.pointerType==='mouse'&&event.button!==0)return;drag={id:event.pointerId,start:cell.dataset.rangeDate,last:cell.dataset.rangeDate,x:event.clientX,y:event.clientY,moved:false};event.preventDefault();};
+   root.append(grid);
+  }
+  const footer=e('div',{class:'nut-calendar-footer'},line(e('strong',{},'Selected range'),e('span',{class:'nut-range-span'},span())),e('div',{class:'nut-range-counter'},arrow(-1,()=>{if(count()>1)state.end=shiftDay(state.end,-1);state.anchor=null;highlight();},'Decrease duration'),e('strong',{class:'nut-range-count'},count()+' days'),arrow(1,()=>{if(count()<366)state.end=shiftDay(state.end,1);state.anchor=null;highlight();},'Increase duration')),line(action('Today',()=>{state.start=localDay();state.end=shiftDay(state.start,1);state.month=state.start.slice(0,7);state.anchor=null;state.picker=false;render();}),action('Select range',run(()=>onSelect(state.start,state.end)),'nut-primary'),'nut-calendar-bottom'));
+  root.append(footer);highlight();
+ }
+ const control=new window.AbortController();
+ document.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.id)return;if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6&&!drag.moved)return;drag.moved=true;event.preventDefault();
+  const cell=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-range-date]');if(cell){drag.last=cell.dataset.rangeDate;[state.start,state.end]=[drag.start,drag.last].sort();state.anchor=null;highlight();}
+  const rect=root.querySelector('.nut-range-grid')?.getBoundingClientRect();if(!rect)return;const direction=event.clientY>rect.bottom-8?1:event.clientY<rect.top+16?-1:0;
+  if(direction&&!pageTimer)pageTimer=setTimeout(()=>{pageTimer=null;if(drag)month(shiftMonth(state.month,direction));},650);else if(!direction){clearTimeout(pageTimer);pageTimer=null;}
+ },{signal:control.signal,passive:false});
+ document.addEventListener('pointerup',event=>{if(!drag||event.pointerId!==drag.id)return;const current=drag;drag=null;clearTimeout(pageTimer);pageTimer=null;if(!current.moved)select(current.start);else state.anchor=null;},{signal:control.signal});
+ document.addEventListener('pointercancel',()=>{drag=null;clearTimeout(pageTimer);pageTimer=null;},{signal:control.signal});
+ render();screens.push({node:root,dispose:()=>{control.abort();clearTimeout(pageTimer);}});return state;
+}
 export function nutritionCalendar({screens,date=localDay(),minimum='1900-01-01',language='en',title='Nutritional History',confirmLabel='Open day',loadMonth,onSelect,onMetric,state={}}){
  Object.assign(state,{month:state.month||date.slice(0,7),date:state.date||date,metric:state.metric||'kcal',picker:state.picker||false});
  const root=e('section',{class:'nut-screen nut-calendar','data-no-tab-swipe':true}),body=e('div'),footer=e('div',{class:'nut-calendar-footer'});let loaded=null,epoch=0,disposed=false,retry;

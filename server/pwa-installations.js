@@ -1,3 +1,4 @@
+import {validateShoppingState} from '../assets/planner/nutrition/shopping-model.js';
 import {createTraining} from './training-store.js';
 import {protectNotes} from '../assets/planner/content.js';
 import {decodeCredentialPublicKey} from '@simplewebauthn/server/helpers';
@@ -98,10 +99,15 @@ export function createInstallations({now=()=>Date.now(),mail,store,diary,trainin
   }else if(action==='day-save'){
    const prepared=await diary.prepareDay(env,clientId,payload),current=prepared?.previous||await diary.getDay(env,clientId,payload.day?.date);if(payload.day.revision!==current.revision)fail('planner_conflict',409);if(!Array.isArray(payload.day.meals)||payload.day.meals.length>50)fail('sync_invalid',400);
    response=prepared?{...prepared.day,updatedAt:stamp}:{...current,meals:payload.day.meals.map(m=>({...normaliseMeal(m),logged:true,changeKind:'client'})),complete:false,revision:current.revision+1,updatedAt:stamp};
-   const notePlans=[current,(await store.version(env,current.planId,clientId)).plan,...(await diary.personalPlans(env,clientId)).map(row=>row.plan)];protectNotes(response,notePlans,'client');
+   const notePlans=[current,response.prescribed?.plan,(await store.version(env,current.planId,clientId)).plan,...(await diary.personalPlans(env,clientId)).map(row=>row.plan)];protectNotes(response,notePlans,'client');
    statements.push(db(env).prepare('INSERT INTO planner_diaries(client_id,date,snapshot,revision,updated_at,updated_by,offline_operation) SELECT ?1,?3,?4,1,?5,?6,?2 WHERE '+gate+' ON CONFLICT(client_id,date) DO UPDATE SET snapshot=excluded.snapshot,revision=planner_diaries.revision+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by,offline_operation=excluded.offline_operation WHERE planner_diaries.revision=?7 AND '+gate).bind(clientId,operationId,current.date,JSON.stringify(response),stamp,actor,current.revision));
    statements.push(db(env).prepare('INSERT INTO planner_diary_history(id,client_id,date,revision,snapshot,actor,created_at) SELECT ?2,?1,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_diaries WHERE client_id=?1 AND offline_operation=?2) ON CONFLICT DO NOTHING').bind(clientId,operationId,current.date,response.revision,JSON.stringify(response),actor,stamp));
    done='EXISTS(SELECT 1 FROM planner_diaries WHERE client_id=?1 AND offline_operation=?2)';
+  }else if(action==='nutrition-shopping-save'){
+   const current=await db(env).prepare('SELECT revision FROM nutrition_shopping_lists WHERE client_id=?1').bind(clientId).first(),expected=payload.revision;
+   if(!Number.isSafeInteger(expected)||expected!==(current?.revision||0))fail('planner_conflict',409);
+   let list;try{list=validateShoppingState(payload.list);}catch{fail('sync_invalid',400);}
+   response={list,revision:expected+1};statements.push(db(env).prepare('INSERT INTO nutrition_shopping_lists(client_id,snapshot,revision,updated_at,offline_operation) SELECT ?1,?3,1,?4,?2 WHERE '+gate+' ON CONFLICT(client_id) DO UPDATE SET snapshot=excluded.snapshot,revision=nutrition_shopping_lists.revision+1,updated_at=excluded.updated_at,offline_operation=excluded.offline_operation WHERE nutrition_shopping_lists.revision=?5 AND '+gate).bind(clientId,operationId,JSON.stringify(list),stamp,expected));done='EXISTS(SELECT 1 FROM nutrition_shopping_lists WHERE client_id=?1 AND offline_operation=?2)';
   }else if(action==='save-template'){
    if(!['meal','food'].includes(payload.kind))fail('sync_action_online_only',409);
    const snapshot=payload.kind==='food'?validFood(payload.snapshot):normaliseMeal(payload.snapshot),templateId=payload.id;if(!id(templateId))fail('sync_invalid',400);

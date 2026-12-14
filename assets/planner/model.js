@@ -101,6 +101,13 @@ export function normalisePlan(value){
   plan.displayNutrients=(value.displayNutrients||DEFAULT_NUTRIENTS).filter((key,index,all)=>NUTRIENTS[key]&&!['kcal','protein','carbs','fat','fibre'].includes(key)&&all.indexOf(key)===index).slice(0,12);
   for(const [key,ref]of Object.entries(value.references||{}))if(NUTRIENTS[key]&&ref?.value>0&&text(ref.source))plan.references[key]={value:quantity(ref.value),source:text(ref.source,500)};
   if(!Array.isArray(value.meals)||value.meals.length>30)problem('Use at most 30 meals per plan.');plan.meals=value.meals.map(normaliseMeal);plan.supplements=text(value.supplements,12000);
+  if(value.dayTemplates!==undefined){
+   if(!Array.isArray(value.dayTemplates)||!value.dayTemplates.length||value.dayTemplates.length>30)problem('Use between 1 and 30 day templates.');
+   plan.dayTemplates=value.dayTemplates.map(day=>{if(!text(day.id,100)||!text(day.name,200))problem('Each day template needs an ID and name.');if(!Array.isArray(day.meals)||day.meals.length>30)problem('Use at most 30 meals per day template.');if(!Array.isArray(day.supplementItems||[])||(day.supplementItems||[]).length>50)problem('Use at most 50 supplements per template.');const result={id:text(day.id,100),name:text(day.name,200),meals:day.meals.map(normaliseMeal),instructions:text(day.instructions,40000),...(typeof day.planNotesOverride==='string'?{planNotesOverride:text(day.planNotesOverride,40000)}:{}),supplementItems:(day.supplementItems||[]).map(normaliseSupplement)};const ids=result.meals.flatMap(meal=>[meal.id,...meal.ingredients.map(row=>row.id)]);if(new Set(ids).size!==ids.length)problem('Duplicate identifiers in day template.');return result;});
+   const ids=new Set(plan.dayTemplates.map(day=>day.id));if(ids.size!==plan.dayTemplates.length)problem('Day template IDs must be unique.');
+   plan.defaultTemplateId=ids.has(value.defaultTemplateId)?value.defaultTemplateId:plan.dayTemplates[0].id;plan.meals=clone(plan.dayTemplates.find(day=>day.id===plan.defaultTemplateId).meals);
+   plan.dayAssignments={};if(value.dayAssignments){if(Object.keys(value.dayAssignments).length>366)problem('Use at most 366 date assignments.');for(const [date,id]of Object.entries(value.dayAssignments)){dateRange(date,date);if(!ids.has(id))problem('Unknown day template.');plan.dayAssignments[date]=id;}}
+  }
   if(value.noteEdits)plan.noteEdits=normaliseNoteEdits(value.noteEdits);
   if(value.supplementItems){if(!Array.isArray(value.supplementItems)||value.supplementItems.length>50)problem('Use at most 50 supplements.');plan.supplementItems=value.supplementItems.map(normaliseSupplement);}
  }else{

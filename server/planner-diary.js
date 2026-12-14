@@ -2,6 +2,7 @@ import {protectNotes} from '../assets/planner/content.js';
 import {json,fail,clean} from './onboarding-core.js';
 import {clone,uid,normaliseMeal,normalisePlan,makeDiary,diaryTotals,dayStatus,dateRange,NUTRIENTS,csvCell,shoppingList,planChanges,nutrientText} from '../assets/planner/model.js';
 import {validate,plannerEvent} from './planner-store.js';
+import {planDay,planTemplates,templateFor} from '../assets/planner/nutrition/day-templates.js';
 import {upgradeDay,validDay,endOfZonedDay,hasRecordedIntake} from '../assets/planner/nutrition/core.js';
 export function createPlannerDiary({now=()=>Date.now(),store}){
  const db=env=>env.ONBOARDING_DB;
@@ -53,9 +54,11 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
   const previous=await getDay(env,id,input.day?.date,{timeZone:input.timeZone||'UTC'});if(input.day.revision!==previous.revision)fail('planner_conflict',409);
   if(input.day.nutritionVersion!==2)return null;
   const base=upgradeDay(previous,previous.baseline),day=validate(()=>validDay(input.day,base));
-  const personal=await personalPlans(env,id),sources=[previous,previous.baseline?.plan,...personal.map(row=>row.plan)];
-  if(day.source.type==='coach'){const source=await store.version(env,day.source.id,id);if(source.kind!=='nutrition')fail('nutrition_plan_required');sources.push(source.plan);}
+  const personal=await personalPlans(env,id),sources=[previous,base.prescribed?.plan,previous.baseline?.plan,...personal.map(row=>row.plan)];
+  if(day.source.type==='coach'){const source=await store.version(env,day.source.id,id);if(source.kind!=='nutrition')fail('nutrition_plan_required');if(!planTemplates(source.plan).some(row=>row.id===day.source.templateId))fail('day_template_not_found',404);day.prescribed=source.id===previous.baseline?.id?null:clone(source);sources.push(source.plan);}
   if(day.source.type==='personal'&&day.source.id!==base.source?.id&&!personal.some(row=>row.id===day.source.id))fail('plan_not_found',404);
+  if(day.source.type==='personal'){const frozen=base.prescribed?.id===day.source.id&&base.prescribed.revision===day.source.revision?base.prescribed:null,latest=personal.find(row=>row.id===day.source.id),source=frozen||latest;if(!source||!planTemplates(source.plan).some(row=>row.id===day.source.templateId))fail('day_template_not_found',404);if(day.source.revision!==null&&day.source.revision!==source.revision)fail('planner_conflict',409);day.source.revision=source.revision;day.prescribed=clone(source);}
+  day.assignedTemplateId=day.source.type==='diary'?base.assignedTemplateId:day.source.templateId;
   protectNotes(day,await copyNoteSources(env,id,day,sources),'client');day.planId=previous.planId;day.baseline=previous.baseline;day.targets=clone(previous.targets);day.revision=previous.revision+1;return {previous,day};
  }
  async function saveDay(env,id,input,actor){
@@ -81,7 +84,20 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
   for(const item of summary.days){const macros=['kcal','protein','carbs','fat'].flatMap(key=>[item.totals?.[key]?.value===null||item.totals===null?'Unknown':(item.totals[key].partial?'>= ':'')+item.totals[key].value,item.targets[key]??'']);const ingredients=(item.day?.meals||[]).flatMap(meal=>meal.ingredients.map(ingredient=>({meal,ingredient})));if(!ingredients.length)rows.push([item.date,item.status,...macros]);for(const {meal,ingredient}of ingredients)rows.push([item.date,item.status,...macros,meal.name,ingredient.food.name,validate(()=>shoppingList([{meals:[{ingredients:[ingredient]}]}]))[0]?.grams,meal.changeKind||'client']);}
   rows.push(['Averages for days with entries',summary.daysWithEntries,...['kcal','protein','carbs','fat'].flatMap(key=>[nutrientText(summary.averages[key]),''])]);return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
  }
- async function prepareReview(env,id,input){const base=await store.version(env,input.baseVersionId,id);if(base.kind!=='nutrition'||base.plan.mode!=='meal-plan')fail('meal_plan_review_only');const plan=validate(()=>normalisePlan({...input.plan,kind:'nutrition',mode:'meal-plan',targets:base.plan.targets,references:base.plan.references,displayNutrients:base.plan.displayNutrients}));protectNotes(plan,await copyNoteSources(env,id,plan,[base.plan]),'client');return {base,plan};}
+ async function prepareReview(env,id,input){
+  const base=await store.version(env,input.baseVersionId,id);if(base.kind!=='nutrition'||base.plan.mode!=='meal-plan')fail('meal_plan_review_only');
+  const plan=validate(()=>normalisePlan({...input.plan,kind:'nutrition',mode:'meal-plan',targets:base.plan.targets,references:base.plan.references,displayNutrients:base.plan.displayNutrients})),ids=planTemplates(base.plan).map(row=>row.id),templateIds=input.templateIds||[base.plan.defaultTemplateId||ids[0]],planNotesScope=input.planNotesScope==='plan'?'plan':'template';
+  if(!Array.isArray(templateIds)||!templateIds.length||new Set(templateIds).size!==templateIds.length||templateIds.some(id=>!ids.includes(id)))fail('day_template_not_found',404);
+  if(base.plan.dayTemplates?.length){
+   if(!plan.dayTemplates||JSON.stringify(plan.dayTemplates.map(row=>row.id))!==JSON.stringify(ids))fail('invalid_day_template_scope');
+   for(const day of plan.dayTemplates)if(!templateIds.includes(day.id)){const original=base.plan.dayTemplates.find(row=>row.id===day.id),allowed={...day};if(planNotesScope==='plan')allowed.planNotesOverride=original.planNotesOverride;if(JSON.stringify(allowed)!==JSON.stringify(original))fail('invalid_day_template_scope');}
+   if(planNotesScope!=='plan'&&plan.instructions!==base.plan.instructions)fail('invalid_day_template_scope');
+  }
+  protectNotes(plan,await copyNoteSources(env,id,plan,[base.plan]),'client');
+  if(base.plan.dayTemplates?.length){for(let i=0;i<plan.dayTemplates.length;i++)if(!templateIds.includes(plan.dayTemplates[i].id)){const override=plan.dayTemplates[i].planNotesOverride;plan.dayTemplates[i]=clone(base.plan.dayTemplates[i]);if(planNotesScope==='plan'&&override!==undefined)plan.dayTemplates[i].planNotesOverride=override;}plan.meals=clone(templateFor(plan).meals);}
+  return {base,plan,templateIds,planNotesScope};
+ }
+
  async function submitReview(env,id,input,actor){const {base,plan}=await prepareReview(env,id,input),reviewId=uid();await db(env).batch([
   db(env).prepare("UPDATE planner_reviews SET status='superseded',resolved_at=?1,resolved_by=?2 WHERE client_id=?3 AND status='pending'").bind(now(),actor,id),
   db(env).prepare("INSERT INTO planner_reviews (id,client_id,base_version_id,snapshot,note,submitted_at,submitted_by) VALUES (?1,?2,?3,?4,?5,?6,?7)").bind(reviewId,id,base.id,JSON.stringify(plan),clean(input.note||'',8000),now(),actor),plannerEvent(env,{clientId:id,subjectId:reviewId,kind:'plan_change_requested',actor,at:now(),detail:{baseVersionId:base.id}})]);return {id:reviewId,status:'pending',baseVersionId:base.id,plan,note:clean(input.note||'',8000)};}

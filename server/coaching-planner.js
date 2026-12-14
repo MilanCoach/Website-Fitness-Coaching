@@ -1,3 +1,4 @@
+import {planTemplates,planDay} from '../assets/planner/nutrition/day-templates.js';
 import {accountFor} from './billing-store.js';
 import {createTraining} from './training-store.js';
 import {makeTrainingPDF} from './training-pdf.js';
@@ -39,10 +40,10 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  }
  async function nutritionPDF(env,id,input,origin){
   let version;
-  if(input.source==='day'){const saved=await diary.getDay(env,id,input.date,{timeZone:input.timeZone||'UTC'}),day=upgradeDay(saved,saved.baseline),plan={...emptyPlan(),...(day.baseline?.plan||{}),title:'Nutrition · '+day.date,meals:day.meals,instructions:noteValue(day,'plan',day.planNotes||day.baseline?.plan.instructions||''),supplementItems:day.supplementEntries};for(const meal of plan.meals)meal.instructions=noteValue(meal,'preparation',meal.instructions);version={id:'day:'+day.date,plan,sequence:null,author:'Client diary',publishedAt:day.updatedAt||now()};}
+  if(input.source==='day'){const saved=await diary.getDay(env,id,input.date,{timeZone:input.timeZone||'UTC'}),day=upgradeDay(saved,saved.baseline),plan={...emptyPlan(),...planDay(day.prescribed?.plan||day.baseline?.plan||emptyPlan(),day.source?.templateId),title:'Nutrition · '+day.date,meals:day.meals,instructions:noteValue(day,'plan',day.planNotes||day.baseline?.plan.instructions||''),supplementItems:day.supplementEntries};for(const meal of plan.meals)meal.instructions=noteValue(meal,'preparation',meal.instructions);version={id:'day:'+day.date,plan,sequence:null,author:'Client diary',publishedAt:day.updatedAt||now()};}
   else if(input.source==='personal'){const saved=await diary.personalPlan(env,id,{source:'own',planId:input.id});if(!saved)fail('plan_not_found',404);if(input.revision!==undefined&&input.revision!==saved.revision)fail('planner_conflict',409);version={...saved,sequence:null,author:'Client',publishedAt:saved.updatedAt,plan:saved.plan};}
   else version=await store.version(env,input.id,id);
-  if(version.plan.kind!=='nutrition')fail('nutrition_plan_required');
+  if(version.plan.kind!=='nutrition')fail('nutrition_plan_required');if(input.templateId){if(!planTemplates(version.plan).some(day=>day.id===input.templateId))fail('day_template_not_found',404);const day=planTemplates(version.plan).find(day=>day.id===input.templateId);version={...version,plan:{...planDay(version.plan,day.id),title:version.plan.title+' · '+day.name}};}
   const profile=await store.profile(env,id),bytes=await makePlanPDF(env,version,profile.name,origin),name=version.plan.title.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,100)||'meal-plan';
   return new Response(bytes,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+name+'.pdf"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
  }
@@ -113,7 +114,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
   if(action==='activity')return json({ok:true});
   if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
-  if(client.status==='left'&&!['bootstrap','account','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','week','nutrition-media','nutrition-foods','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
+  if(client.status==='left'&&!['bootstrap','account','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','week','nutrition-media','nutrition-foods','nutrition-shopping','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);
   if(action.startsWith('nutrition-')&&!['nutrition-pdf'].includes(action)||action==='week'){const response=await nutritionService.client(env,id,action,input);if(response)return response;}
   if(action==='training-state')return json(await training.state(env,id));
   if(action==='training-item')return json(await training.item(env,id,input.kind,input.id));

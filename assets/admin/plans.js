@@ -1,3 +1,5 @@
+import {nutritionComparison} from '../planner/nutrition/comparison.js';
+import {planTemplates,planDay} from '../planner/nutrition/day-templates.js';
 import {reviewMedia} from './nutrition-media.js';
 import {homeScheduleEditor} from './home-schedule.js';
 import {trainingReview} from '../training/admin.js';
@@ -52,9 +54,7 @@ export async function renderClientPlans(ctx,client,root,{kind='nutrition',source
   const original=data.versions.find(version=>version.id===item.base_version_id),full=(title,plan)=>e('details',{class:'planner-secondary'},e('summary',{},title),...plan.meals.map(meal=>e('div',{class:'planner-home-card'},e('strong',{},meal.name),...meal.ingredients.map(ingredient=>p(ingredient.food.name+' · '+ingredient.quantity+' '+ingredient.unit)),p(meal.instructions,'planner-prose'))));
   body.append(e('h3',{},'Changed items'));
   if(original){
-   const changes=mealPlanDifferences(original.plan,item.plan);if(!changes.length)body.append(p('No ingredient or instruction changes.','muted'));
-   else{const rows=e('tbody');for(const change of changes)rows.append(e('tr',{},e('td',{},e('strong',{},change.meal),p(change.item)),e('td',{},change.before),e('td',{},change.after),e('td',{},change.note||'—')));const table=e('table',{class:'planner-table'}),head=e('thead',{},e('tr',{},['Item','Coach plan','Requested','Client note'].map(label=>e('th',{},label))));table.append(head,rows);body.append(e('div',{class:'planner-table-scroll'},table));}
-   body.append(e('h3',{class:'planner-note'},'Total differences'));for(const total of changedNutritionTotals(original.plan,item.plan))body.append(p(NUTRIENTS[total.key].label+': '+total.before+' → '+total.after+' '+NUTRIENTS[total.key].unit+' · change '+(typeof total.difference==='number'&&total.difference>0?'+':'')+total.difference));
+   const changes=mealPlanDifferences(original.plan,item.plan);if(!changes.length)body.append(p('No ingredient or instruction changes.','muted'));else{const comparison=e('div',{class:'nutrition-app'});for(const day of planTemplates(original.plan)){const before=planDay(original.plan,day.id),after=planDay(item.plan,day.id);if(!mealPlanDifferences(before,after).filter(change=>!change.key.endsWith(':name')).length)continue;if(planTemplates(original.plan).length>1)comparison.append(e('h3',{},day.name));comparison.append(nutritionComparison(before,after));}body.append(comparison);}
    body.append(full('Inspect full coach-issued original',original.plan));
   }else body.append(p('The original version is unavailable. Inspect the requested plan below.','notice'));
   body.append(full('Inspect full requested copy',item.plan));reviewMedia(body,item,client.id);
