@@ -11,11 +11,12 @@ import {json,fail,clean,hash} from './onboarding-core.js';
 import {createPlannerStore,validate,plannerEvent} from './planner-store.js';
 import {createPlannerDiary} from './planner-diary.js';
 import {createScheduleChanges} from './schedule-changes.js';
+import {readScheduleCalendar,scheduledWorkouts} from './schedule-calendar.js';
 import {createNutritionService} from './nutrition-service.js';
 import {upgradeDay,noteValue} from '../assets/planner/nutrition/core.js';
 import {createPlannerWorkouts} from './planner-workouts.js';
 import {createPlannerAuth} from './planner-auth.js';
-import {normaliseIngredient,normaliseMeal,normalisePlan,validFood,emptyPlan,uid} from '../assets/planner/model.js';
+import {normaliseIngredient,normaliseMeal,normalisePlan,validFood,emptyPlan,uid,dateRange} from '../assets/planner/model.js';
 import {whatsappMessage} from './whatsapp-mode.js';
 export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetch=globalThis.fetch}={}){
  const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
@@ -31,7 +32,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(previous&&(previous.scope!==scope||previous.client_id!==(id||null)))fail('template_not_found',404);if((input.revision||0)!==(previous?.revision||0))fail('planner_conflict',409);
   const row=await db(env).prepare('INSERT INTO planner_templates (id,client_id,scope,kind,title,snapshot,revision,created_at,updated_at,author) VALUES (?1,?2,?3,?4,?5,?6,1,?7,?7,?8) ON CONFLICT(id) DO UPDATE SET title=excluded.title,snapshot=excluded.snapshot,revision=planner_templates.revision+1,updated_at=excluded.updated_at WHERE planner_templates.revision=?9 RETURNING revision').bind(templateId,id||null,scope,kind,snapshot.name||snapshot.title,JSON.stringify(snapshot),now(),actor,input.revision||0).first();if(!row)fail('planner_conflict',409);return {id:templateId,revision:row.revision};
  }
- async function foods(env){return {foods:((await db(env).prepare('SELECT food FROM planner_foods ORDER BY name LIMIT 2000').all()).results||[]).map(row=>JSON.parse(row.food))};}
+ async function foods(env){const rows=(await db(env).prepare('SELECT id,food,revision FROM planner_foods ORDER BY name LIMIT 2000').all()).results||[];return {foods:rows.map(row=>JSON.parse(row.food)),entries:rows.map(row=>({id:row.id,revision:row.revision,food:JSON.parse(row.food)}))};}
  async function saveFood(env,input,owner){const ingredient=validate(()=>normaliseIngredient({food:{...input.food,source:'Coach custom food',sourceVersion:'v'+((input.revision||0)+1)},quantity:100,unit:'g'})),food=ingredient.food,id=input.id||'custom:'+uid();food.id=id;const row=await db(env).prepare('INSERT INTO planner_foods (id,name,food,revision,created_at,updated_at,author) VALUES (?1,?2,?3,1,?4,?4,?5) ON CONFLICT(id) DO UPDATE SET name=excluded.name,food=excluded.food,revision=planner_foods.revision+1,updated_at=excluded.updated_at WHERE planner_foods.revision=?6 RETURNING revision').bind(id,food.name,JSON.stringify(food),now(),owner,input.revision||0).first();if(!row)fail('planner_conflict',409);return {food,revision:row.revision};}
  async function diagnostics(env,id=null){return {syncDiagnostics:((await db(env).prepare("SELECT e.id,e.client_id,e.created_at,e.detail,c.name FROM planner_events e JOIN coaching_clients c ON c.id=e.client_id WHERE e.kind='sync_diagnostic' AND (?1 IS NULL OR e.client_id=?1) ORDER BY e.created_at DESC LIMIT 100").bind(id).all()).results||[]).map(row=>({...row,detail:JSON.parse(row.detail)}))};}
  async function diagnostic(env,id,input){
@@ -62,7 +63,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
  async function admin(env,action,input,owner,origin){
   if(action==='nutrition-media'){await store.client(env,input.clientId);return nutritionService.attachment(env,input.clientId,input,{admin:true});}
   if(action==='training-custom')return json(await training.save(env,input.clientId,{kind:'exercise',id:input.exercise.id,value:input.exercise,revision:input.revision||0,operationId:uid()},owner));
-  if(action==='training-state')return json(await training.state(env,input.clientId));
+  if(action==='training-state'){const {pins,drafts,...state}=await training.state(env,input.clientId);return json({...state,pins:[],drafts:[]});}
   if(action==='training-item')return json(await training.item(env,input.clientId,input.kind,input.id));
   if(action==='training-resolve')return json(await training.resolve(env,input.clientId,input,owner,origin));
   if(action==='training-csv')return new Response(await training.exportCSV(env,input.clientId),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="training-history.csv"','Cache-Control':'private, no-store'}});
@@ -70,7 +71,20 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='sync-diagnostics')return json(await diagnostics(env,input.clientId||null));
   if(action==='review-queue'){const nutrition=(await db(env).prepare("SELECT r.id,r.client_id,r.submitted_at,c.name FROM planner_reviews r JOIN coaching_clients c ON c.id=r.client_id WHERE r.status='pending' ORDER BY r.submitted_at LIMIT 200").all()).results||[],training=(await db(env).prepare("SELECT r.id,r.client_id,r.updated_at AS submitted_at,c.name FROM training_items r JOIN coaching_clients c ON c.id=r.client_id WHERE r.kind='request' AND r.state='pending' AND r.deleted=0 ORDER BY r.updated_at").all()).results||[];return json({reviews:[...nutrition.map(row=>({...row,kind:'nutrition'})),...training.map(row=>({...row,kind:'training'}))]});}
   if(action==='saved-plans'){const query=clean(input.query||'',150);const versions=(await db(env).prepare('SELECT v.id,v.client_id,v.kind,v.sequence,v.title,v.author,v.published_at,v.base_version_id,v.review_id,c.name,s.completed_at AS mac_synced_at FROM planner_versions v JOIN coaching_clients c ON c.id=v.client_id LEFT JOIN planner_sync_receipts s ON s.version_id=v.id WHERE (?1=\'\' OR v.title LIKE ?2 OR c.name LIKE ?2) AND (?3 IS NULL OR v.client_id=?3) ORDER BY v.published_at DESC,v.id DESC').bind(query,'%'+query+'%',input.clientId||null).all()).results||[];return json({versions,trainingRequests:(await db(env).prepare("SELECT r.id,r.client_id,r.updated_at AS submitted_at,c.name,json_extract(r.snapshot,'$.proposal.name') AS template_name FROM training_items r JOIN coaching_clients c ON c.id=r.client_id WHERE r.kind='request' AND r.state='pending' AND r.deleted=0 ORDER BY r.updated_at").all()).results||[],...await diagnostics(env),...await templates(env,null,'coach'),...await reviews(env,null)});}
+  if(['schedule-calendar','day','portal-state','activity'].includes(action)&&!input.clientId)fail('client_required');
   if(input.clientId)await store.client(env,input.clientId);
+  // Read adapters for data already available in the PWA. No client schedule
+  // detection or client mutations run when a coach opens a reference.
+  if(action==='schedule-calendar'){
+   const dates=validate(()=>dateRange(input.start,input.end,62)),timeZone=input.timeZone||'Europe/Berlin';
+   validate(()=>new Intl.DateTimeFormat('en',{timeZone}).format(now()));
+   const calendar=await readScheduleCalendar(env,input.clientId),versions=await store.versions(env,input.clientId),days=[];
+   for(const date of dates)days.push({date,workouts:await scheduledWorkouts(versions,calendar,date,timeZone)});
+   return json({calendar,days});
+  }
+  if(action==='day')return json(await diary.getDay(env,input.clientId,input.date,{timeZone:input.timeZone||'Europe/Berlin'}));
+  if(action==='activity')return json({events:(await db(env).prepare('SELECT id,kind,subject_id,actor,created_at,detail FROM planner_events WHERE client_id=?1 ORDER BY created_at DESC LIMIT 500').bind(input.clientId).all()).results||[]});
+  if(action==='portal-state')return json({state:await db(env).prepare('SELECT first_seen_at,seen_nutrition,seen_training,seen_checkin_at FROM planner_portal_state WHERE client_id=?1').bind(input.clientId).first()});
   if(action==='bootstrap')return json({profile:await store.profile(env,input.clientId),versions:await store.versions(env,input.clientId),...await diagnostics(env,input.clientId),personalPlans:await diary.personalPlans(env,input.clientId),personalPlan:await diary.personalPlan(env,input.clientId),...await reviews(env,input.clientId),...await templates(env,input.clientId,'coach')});
   if(action==='profile')return json(await store.saveProfile(env,input.clientId,input,owner,{admin:true}));
   if(['devices','device-revoke','device-restore'].includes(action))return json(await installations.admin(env,action,input,owner));

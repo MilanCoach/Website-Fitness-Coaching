@@ -1,0 +1,45 @@
+export const destinations = [
+ ['overview','Work desk','overview'],['clients','Clients','clients'],['checkins','Check-ins','checkins'],['requests','Requests','document'],
+ ['programmes','Programmes','plans'],['onboarding','Onboarding','onboarding'],
+ ['plans','Plan library','plans'],['payments','Billing','payments']
+];
+export const clientSections = [
+ ['overview','Overview'],['training','Training'],['nutrition','Nutrition'],['schedule','Schedule'],
+ ['records','Current records'],['checkins','Check-ins'],['documents','Documents'],['payments','Billing'],
+ ['access','App access'],['library','Client library'],['history','Activity']
+];
+export function clientRoute(id,section='overview') {
+ if(section==='training'||section==='nutrition')return {view:'client',id,tab:'plans',kind:section};
+ if(section==='access')return {view:'client',id,tab:'plans',planTab:'portal'};
+ return {view:'client',id,tab:section};
+}
+export function sectionOf(page) {
+ if(page.tab==='plans')return page.planTab==='portal'?'access':page.planTab==='logs'?'records':page.kind||'nutrition';
+ return page.tab||'overview';
+}
+export function taskQueue(ctx) {
+ const tasks=[],now=Date.now(),add=(id,kind,title,client,summary,route,extra={})=>tasks.push({id,kind,title,clientId:client?.id,name:client?.name||extra.name||'Unmatched notice',summary,route,owner:'coach',stamp:0,...extra});
+ for(const c of ctx.clients){
+  if(c.lifecycle!=='left'){
+   for(const kind of ['contract','questionnaire'])if(c[kind])add('document:'+c[kind].id,'Onboarding',kind==='contract'?'Review signed contract':'Review questionnaire',c,'Submitted '+kind,clientRoute(c.id,'documents'),{document:c[kind],stamp:c[kind].created_at,done:(c.reviewedDocumentIds||[]).includes(c[kind].id)});
+   if(c.contract&&!c.questionnaire)add('questionnaire:'+c.id,'Onboarding','Questionnaire awaited',c,c.archivePending?'Waiting for verified Mac archive':c.questionnaireInvite?.status==='expired'?'Invitation expired; questionnaire outstanding':'Awaiting questionnaire',clientRoute(c.id,'documents'),{owner:'client'});
+   for(const kind of ['training','nutrition'])if(c.questionnaire&&!(c.publishedPlanKinds||[]).includes(kind))add(kind+':'+c.id,'Plan preparation','Prepare '+kind+' plan',c,'First plan not yet published',clientRoute(c.id,kind));
+  }
+  if(c.contract&&(!c.whatsapp_verified_at||c.whatsapp_verified_phone!==c.whatsapp_phone)&&c.whatsapp_phone)add('verify:'+c.id,'Access & support','Verify WhatsApp number',c,c.whatsapp_phone,clientRoute(c.id),{action:'verify'});
+  for(const setup of c.portalSetups||[])if(setup.code_requested_at&&setup.code_expires_at>now)add('setup:'+setup.id,'Access & support','Send passkey setup code',c,'Code requested '+new Date(setup.code_requested_at).toLocaleString(),clientRoute(c.id),{action:'setup',subjectId:setup.id});
+  for(const link of c.downloads||[])if(link.manual_requested_at&&!link.used_at&&!link.revoked_at&&link.expires_at>now)add('download:'+link.id,'Access & support','Send download verification code',c,'Requested by the client',clientRoute(c.id,'documents'),{action:'download',subjectId:link.id});
+ }
+ for(const row of ctx.applicants||[])add('applicant:'+row.id,'Onboarding','First conversation',null,[row.email,row.contact_method?.replaceAll('_',' ')].filter(Boolean).join(' · '),{view:'applicant',id:row.id},{name:row.name,stamp:row.appointment_at||0});
+ for(const row of ctx.checkinData.checkins){const c=ctx.clients.find(c=>c.id===row.client_id);add('checkin:'+row.submission_id,'Check-ins',row.reviewed_at?'Reviewed check-in':'Review check-in',c,row.week_start+' – '+row.week_end,{view:'checkins',id:row.submission_id,tab:row.reviewed_at?'reviewed':'review'},{stamp:row.created_at,done:!!row.reviewed_at});}
+ for(const row of ctx.checkinData.awaiting){const c=ctx.clients.find(c=>c.id===row.client_id);add('awaiting:'+row.id,'Check-ins',row.delivery_channel==='whatsapp_manual'&&!row.manual_sent_at?'Send check-in on WhatsApp':'Check-in awaited',c,(row.week?.start||'')+' – '+(row.week?.end||'')+(row.expires_at<now?' · Invitation expired':''),{view:'checkins',tab:'awaiting'},{owner:row.delivery_channel==='whatsapp_manual'&&!row.manual_sent_at?'coach':'client',action:row.delivery_channel==='whatsapp_manual'?'checkin-message':null,subjectId:row.id});}
+ for(const row of ctx.planReviews){const c=ctx.clients.find(c=>c.id===row.client_id);add('request:'+row.kind+':'+row.id,'Plan requests','Review '+row.kind+' request',c,'Client requested a plan change',{view:'client',id:row.client_id,tab:'plans',kind:row.kind,trainingTab:row.kind==='training'?'requests':undefined,planTab:row.kind==='training'?'logs':'requests'},{stamp:row.submitted_at});}
+ for(const row of [...ctx.requests.pauses,...ctx.requests.cancellations])if(row.status==='received'){const c=ctx.clients.find(c=>c.id===row.client_id);add('billing-request:'+row.id,'Billing',row.type==='withdrawal'?'Review recorded withdrawal':row.start_date?'Review pause request':'Review cancellation',c,'Notice received; review the agreement and dates',{view:'payments',tab:'requests'},{stamp:row.created_at||row.received_at,name:row.name||c?.name});}
+ for(const invoice of ctx.billing.invoices||[])if(invoice.status==='open'&&invoice.amountRemaining>0){const account=ctx.billing.accounts.find(a=>a.subscription_id===invoice.subscription),c=ctx.clients.find(c=>c.id===account?.client_id);add('invoice:'+invoice.id,'Billing','Review outstanding payment',c,new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(invoice.amountRemaining/100)+(invoice.nextAttempt?' · Retry scheduled':''),c?clientRoute(c.id,'payments'):{view:'payments',tab:'invoices'},{stamp:invoice.created});}
+ return tasks.sort((a,b)=>(a.done===b.done?0:a.done?1:-1)||(a.stamp||0)-(b.stamp||0)||a.name.localeCompare(b.name));
+}
+export function quickFind(ctx,query) {
+ const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),rows=destinations.map(([view,label])=>({label,detail:'Workspace',route:{view},search:label+' '+view}));
+ rows.push({label:'Settings',detail:'Workspace',route:{view:'settings'},search:'settings services diagnostics appearance'});
+ for(const c of ctx.clients)for(const [id,label]of clientSections)rows.push({label:c.name,detail:label,route:clientRoute(c.id,id),search:[c.name,c.email,label,id,id==='payments'?'payments billing invoices':'',id==='records'?'logs diary weight cardio':''].join(' ')});
+ return rows.filter(row=>words.every(word=>row.search.toLocaleLowerCase().includes(word))).slice(0,40);
+}

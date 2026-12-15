@@ -50,6 +50,7 @@ function multiDayEditor(options){
   const controls=e('div',{class:'planner-actions'});if(plan.dayTemplates.length>1)controls.append(selectField('Day template',selected,plan.dayTemplates.map(row=>[row.id,row.name]),value=>{selected=value;render();}));
   controls.append(button('Rename day',safe(async()=>{const name=await askText('Rename day template','Day name',day.name);if(name?.trim()){day.name=name.trim();save();render();}}),'quiet'),button('Duplicate day',()=>{const copy={...clone(day),id:uid(),name:day.name+' (copy)'};plan.dayTemplates.push(copy);selected=copy.id;save();render();},'quiet'),button('+ Add day template',safe(add),'quiet'));
   if(plan.dayTemplates.length>1)controls.append(button('Remove day',safe(async()=>{if(!await confirm('Remove day template','Remove '+day.name+'? Saved diary days keep their contents.'))return;plan.dayTemplates=plan.dayTemplates.filter(row=>row!==day);if(plan.defaultTemplateId===day.id)plan.defaultTemplateId=plan.dayTemplates[0].id;for(const [date,id]of Object.entries(plan.dayAssignments||{}))if(id===day.id)delete plan.dayAssignments[date];selected=plan.defaultTemplateId;save();render();}),'quiet'));
+  controls.append(button('Assign dates & default',()=>assignDayTemplates(plan,save),'quiet'));
   root.append(controls,field('Plan-wide notes',plan.instructions,value=>{plan.instructions=value;save();},{multiline:true}));
   const shared=e('details',{class:'planner-secondary'},e('summary',{},'Plan-wide supplements'));
   for(const item of plan.supplementItems||[])shared.append(e('div',{class:'saved-plan-row'},e('span',{},item.name+' · '+item.prescribedQuantity+' '+item.prescribedUnit),button('Edit',()=>supplementEditor({value:item,coach:true,onSave:value=>{plan.supplementItems[plan.supplementItems.indexOf(item)]={...value,origin:'coach'};save();render();}}),'quiet'),button('Remove',()=>{plan.supplementItems=plan.supplementItems.filter(row=>row!==item);save();render();},'quiet')));
@@ -59,4 +60,13 @@ function multiDayEditor(options){
   root.append(planEditor({...options,plan:view,insideDay:true,changed:()=>{for(const key of ['title','language','mode','targets','references','displayNutrients','supplements','guides'])plan[key]=clone(view[key]);day.meals=clone(view.meals);if(day.planNotesOverride!==undefined)day.planNotesOverride=view.instructions;else day.instructions=view.instructions;day.supplementItems=clone(view.supplementItems||[]);save();}}));
  }
  render();return root;
+}
+
+// Date and default assignments already belong to the issued nutrition plan.
+function assignDayTemplates(plan,changed){
+ return panel('Assign nutrition days',(body)=>{
+  const days=plan.dayTemplates||[];body.append(selectField('Default day',plan.defaultTemplateId||days[0]?.id,days.map(day=>[day.id,day.name]),value=>{plan.defaultTemplateId=value;changed();}),p('Explicit dates override the default. Changes are issued with the next plan version.','muted'));
+  const listing=e('div'),draw=()=>{listing.replaceChildren();for(const [date,id]of Object.entries(plan.dayAssignments||{}).sort())listing.append(e('div',{class:'saved-plan-row'},e('strong',{},date),selectField('Template for '+date,id,days.map(day=>[day.id,day.name]),value=>{plan.dayAssignments[date]=value;changed();}),button('Remove date',()=>{delete plan.dayAssignments[date];changed();draw();},'quiet')));};
+  let date='',selected=days[0]?.id;body.append(listing,e('div',{class:'planner-grid'},field('Assignment date',date,value=>date=value,{type:'date'}),selectField('Day to assign',selected,days.map(day=>[day.id,day.name]),value=>selected=value)),button('Add date',safe(()=>{if(!date||!selected)throw new Error('Choose a date and day template.');plan.dayAssignments??={};plan.dayAssignments[date]=selected;changed();draw();})));draw();
+ });
 }

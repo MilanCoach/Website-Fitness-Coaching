@@ -41,7 +41,8 @@
     "test:nutrition-browser": "npm run build && node tests/nutrition-browser.mjs",
     "test:mobile-browser": "npm run build && node tests/mobile-navigation-browser.mjs",
     "test:training-browser": "npm run build && node tests/training-browser.mjs && node tests/training-admin-browser.mjs",
-    "test:nutrition-media-browser": "npm run build && node tests/nutrition-media-browser.mjs"
+    "test:nutrition-media-browser": "npm run build && node tests/nutrition-media-browser.mjs",
+    "test:admin-workspace-browser": "npm run build && node tests/admin-workspace-browser.mjs"
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.9",

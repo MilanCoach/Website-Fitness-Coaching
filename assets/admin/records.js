@@ -1,0 +1,57 @@
+import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
+import {trainingReview} from '../training/admin.js';
+import {workoutEditor} from '../training/editor.js';
+import {weeklyNutrition} from '../planner/week.js';
+import {previewPlan} from '../planner/editor.js';
+import {clone,emptyPlan,nutrientText} from '../planner/model.js';
+import {recordChart} from '../planner/record-chart.js';
+import {unavailable} from './workspace.js';
+
+export const plannerApi=(ctx,clientId)=>(action,body={})=>ctx.api('admin/plans/'+action,{clientId,...body});
+export const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+export const offsetDate=(date,n)=>new Date(Date.parse(date+'T12:00Z')+n*86400000).toISOString().slice(0,10);
+export function simpleTable(headers,rows){const body=e('tbody');for(const row of rows)body.append(e('tr',{},row.map(cell=>e('td',{},cell??'—'))));if(!rows.length)body.append(e('tr',{},e('td',{colspan:headers.length,class:'empty-state'},'No records in this range.')));return e('div',{class:'tablewrap'},e('table',{},e('thead',{},e('tr',{},headers.map(label=>e('th',{scope:'col'},label)))),body));}
+
+export async function renderCurrentRecords(ctx,client,root,{record='Training'}={}) {
+ const api=plannerApi(ctx,client.id),state=ctx.workspaceState['records:'+client.id]??={record,from:offsetDate(localDate(),-13),to:localDate()},tabs=e('div',{class:'segment'}),controls=e('div',{class:'record-range'}),body=e('div',{class:'live-records-body'});
+ root.append(e('div',{class:'subheading'},e('h2',{},'Current records'),p('Live records are independent of submitted check-in snapshots.','muted')),tabs,controls,body);
+ for(const [key,label]of [['from','From'],['to','To']]){const input=e('input',{type:'date',value:state[key],'aria-label':label});controls.append(e('label',{class:'field'},label,input));input.addEventListener('change',()=>{state[key]=input.value;void draw();});}
+ async function draw(){
+  tabs.replaceChildren();for(const name of ['Training','Food diary','Bodyweight','Cardio']){const b=button(name,()=>{state.record=name;void draw();});b.setAttribute('aria-pressed',String(state.record===name));tabs.append(b);}
+  controls.hidden=state.record==='Training';body.replaceChildren(p('Loading records…','muted'));try{
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(state.from)||!/^\d{4}-\d{2}-\d{2}$/.test(state.to)||state.from>state.to)throw new Error('Choose a valid date range.');
+   body.replaceChildren();if(state.record==='Training'){await trainingReview({api,root:body});return;}
+   if(state.record==='Food diary'){
+    if(Date.parse(state.to)-Date.parse(state.from)>61*86400000)throw new Error('Select at most 62 days for the food diary.');
+    const data=await api('week',{start:state.from,end:state.to,timeZone:'Europe/Berlin'});body.append(weeklyNutrition(data,{clientId:client.id}));
+    const extras=e('section',{class:'panel panelbody'},e('h3',{},'Supplement intake'));let count=0;
+    for(const row of data.days||[])for(const item of row.day?.supplementEntries||[]){count++;extras.append(p(row.date+' · '+item.name+' · '+(item.taken?'Logged as taken':'Not taken')+' · '+(item.quantity??item.prescribedQuantity??'')+' '+(item.unit??item.prescribedUnit??'')));}
+    if(!count)extras.append(p('No supplement intake entries in this range.','muted'));body.append(extras);return;
+   }
+   const data=await api('training-state'),rows=(state.record==='Bodyweight'?data.bodyWeights:data.cardioLogs).filter(row=>!row.deleted&&row.date>=state.from&&row.date<=state.to).sort((a,b)=>a.date.localeCompare(b.date));
+   if(state.record==='Bodyweight'){
+    const mean=rows.length?rows.reduce((sum,row)=>sum+row.valueKg,0)/rows.length:null;body.append(p(rows.length+' measurements'+(mean===null?'':' · Average '+Number(mean.toFixed(2))+' kg'),'muted'));
+    if(rows.length)body.append(recordChart(rows.map(row=>({date:row.date,value:row.valueKg})),{label:'Bodyweight',unit:'kg'}));
+    body.append(simpleTable(['Date','Bodyweight'],rows.map(row=>[row.date,row.valueKg+' kg'])));
+   }else body.append(simpleTable(['Date','Activity','Minutes','Heart rate'],rows.map(row=>[row.date,row.activity||'Cardio',row.minutes,e('span',{title:'Heart-rate entries are not supported yet',class:'muted'},'—')])));
+  if(state.record==='Cardio')body.append(unavailable('cardio-heart-rate'));
+  }catch(error){body.replaceChildren(p(error.message,'notice error'));}
+ }
+ await draw();
+}
+
+export async function renderClientLibrary(ctx,client,root){
+ const api=plannerApi(ctx,client.id),[data,state]=await Promise.all([api('bootstrap'),api('training-state')]);root.append(e('div',{class:'subheading'},e('h2',{},'Client library'),p('Personal plans and templates. Originals remain read-only.','muted')));
+ const use=plan=>async()=>{if(!await ctx.confirmPanel('Copy to coach draft?',p('Create an independent '+plan.kind+' draft for '+client.name+'? The client’s original remains unchanged.'),'Copy to draft'))return;await ctx.openPlanCopy(client.id,plan);};
+ root.append(e('h3',{},'Personal nutrition plans'));for(const item of data.personalPlans||[])root.append(e('section',{class:'panel library-record'},e('div',{},e('strong',{},item.plan.title),p('Client plan · revision '+item.revision,'muted')),e('div',{class:'row'},button('Inspect',()=>previewPlan(clone(item.plan))),button('Copy to coach draft',use(clone(item.plan))))));if(!data.personalPlans?.length)root.append(p('No personal nutrition plans.','empty-state'));
+ root.append(e('h3',{},'Personal workout templates'));for(const item of state.templates||[]){const plan={...emptyPlan('training'),title:item.name,routines:[clone(item)]};root.append(e('section',{class:'panel library-record'},e('div',{},e('strong',{},item.name),p('Client workout · revision '+item.revision,'muted')),e('div',{class:'row'},button('Inspect',()=>previewPlan(plan)),button('Copy to coach draft',use(plan)))));}if(!state.templates?.length)root.append(p('No personal workout templates.','empty-state'));
+}
+
+export async function renderSchedule(ctx,client,root){
+ const today=localDate(),from=offsetDate(today,-((new Date(today+'T12:00Z').getUTCDay()+6)%7)),api=plannerApi(ctx,client.id),[data,profile]=await Promise.all([api('schedule-calendar',{start:from,end:offsetDate(from,13),timeZone:'Europe/Berlin'}),api('bootstrap')]);
+ root.append(e('div',{class:'subheading'},e('h2',{},'Schedule'),p('Effective workout dates include shifts already confirmed by the client.','muted')),button('Recurring rules & activity prescription',()=>ctx.go({view:'client',id:client.id,tab:'plans',planTab:'portal'})));
+ const calendar=e('div',{class:'schedule-grid live-schedule'});for(const row of data.days){const cell=e('div',{class:'daycell'+(row.date===today?' today':'')},e('span',{class:'date'},new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(row.date+'T12:00Z'))));for(const workout of row.workouts)cell.append(e('strong',{class:'event'},workout.template.name),workout.sourceDate!==row.date?e('small',{class:'shift'},'Original: '+workout.sourceDate):null);if(!row.workouts.length)cell.append(e('small',{class:'muted'},'No workout'));calendar.append(cell);}root.append(e('div',{class:'calendar-wrap'},calendar));
+ const actions=data.calendar.state.actions||[];root.append(e('h3',{class:'spaced'},'Schedule changes'),simpleTable(['Date','Decision','State'],actions.map(row=>[row.date||row.effectiveDate||row.at,row.choice||row.kind,row.undone?'Undone':'Recorded'])));
+ root.append(e('div',{class:'workspace-future-tools'},unavailable('schedule-override'),unavailable('schedule-undo'),unavailable('nutrition-weekdays')));
+ const versions=profile.versions.filter(row=>row.kind==='nutrition');if(versions[0])root.append(button('Nutrition date assignments & default',()=>ctx.go({view:'client',id:client.id,tab:'plans',kind:'nutrition',assign:'true'})));
+}
