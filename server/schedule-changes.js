@@ -91,7 +91,7 @@ export function createScheduleChanges({now=()=>Date.now(),store,diary}){
   const context=await detect(env,id,input),prepared=await prepare(env,id,input,context);
   return {revision:context.calendar.revision,token:prepared.token,replacements:prepared.changes.map(row=>({date:row.date,revision:row.revision})),requiresNutritionConfirmation:input.choice==='move'&&prepared.changes.length>0};
  }
- async function apply(env,id,input){
+ async function apply(env,id,input,actor='client:'+id){
   if(!validId(input.operationId))fail('training_operation_required');
   const payloadHash=await hash(JSON.stringify(input)),old=await db(env).prepare('SELECT * FROM planner_schedule_operations WHERE client_id=?1 AND id=?2').bind(id,input.operationId).first();
   if(old){if(old.payload_hash!==payloadHash)fail('sync_operation_reused',409);return JSON.parse(old.response);}
@@ -101,15 +101,17 @@ export function createScheduleChanges({now=()=>Date.now(),store,diary}){
   if(input.previewToken!==token)fail('schedule_preview_changed',409);
   if(input.choice==='move'&&changes.length&&input.replaceNutrition!==true)fail('schedule_nutrition_confirmation_required',409);
   const response={ok:true,actionId:input.operationId,effectiveDate:today,choice:input.choice,revision:calendar.revision+1},detail={diaries:changes.map(row=>({date:row.date,before:row.before,afterRevision:row.day.revision,afterSnapshot:row.afterSnapshot}))};
+  if(input.choice==='undo'){const original=next.actions.find(row=>row.id===input.actionId);if(original){original.undoneBy=actor;original.undoneAt=now();}}
   // The initial CAS validates the entire future diary set, including newly
   // created rows. All following writes are gated on that CAS in one D1 batch.
   const gate="COALESCE((SELECT revision FROM planner_profiles WHERE client_id=?1),0)=?6 AND (SELECT json_group_array(json_array(date,revision)) FROM (SELECT date,revision FROM planner_diaries WHERE client_id=?1 AND date>=?7 ORDER BY date))=?8 AND (SELECT COALESCE(MAX(revision),0) FROM planner_schedule_history WHERE client_id=?1)=?9 AND (SELECT json_group_array(id) FROM (SELECT id FROM planner_versions WHERE client_id=?1 ORDER BY kind,sequence DESC))=?10 AND (SELECT json_group_array(json_array(id,revision)) FROM (SELECT id,revision FROM training_items WHERE client_id=?1 AND kind='session' AND deleted=0 ORDER BY id))=?11";
   const statements=[db(env).prepare('INSERT INTO planner_schedule_state(client_id,revision,snapshot,operation_id,updated_at) SELECT ?1,1,?2,?3,?4 WHERE '+gate+' ON CONFLICT(client_id) DO UPDATE SET revision=planner_schedule_state.revision+1,snapshot=excluded.snapshot,operation_id=excluded.operation_id,updated_at=excluded.updated_at WHERE planner_schedule_state.revision=?5 AND '+gate).bind(id,JSON.stringify(next),input.operationId,now(),calendar.revision,profileRevision,today,guard,Math.max(0,...calendar.history.map(row=>row.revision)),JSON.stringify(context.versions.map(row=>row.id)),JSON.stringify(context.logs.map(row=>[row.id,row.revision])))];
   for(const row of changes){
-   statements.push(db(env).prepare('UPDATE planner_diaries SET snapshot=?1,revision=revision+1,updated_at=?2,updated_by=?3 WHERE client_id=?4 AND date=?5 AND revision=?6 AND EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?4 AND operation_id=?7)').bind(row.afterSnapshot,now(),'client:'+id,id,row.date,row.revision,input.operationId));
-   statements.push(db(env).prepare('INSERT INTO planner_diary_history(id,client_id,date,revision,snapshot,actor,created_at) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?2 AND operation_id=?8)').bind(uid(),id,row.date,row.day.revision,row.afterSnapshot,'client:'+id,now(),input.operationId));
+   statements.push(db(env).prepare('UPDATE planner_diaries SET snapshot=?1,revision=revision+1,updated_at=?2,updated_by=?3 WHERE client_id=?4 AND date=?5 AND revision=?6 AND EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?4 AND operation_id=?7)').bind(row.afterSnapshot,now(),actor,id,row.date,row.revision,input.operationId));
+   statements.push(db(env).prepare('INSERT INTO planner_diary_history(id,client_id,date,revision,snapshot,actor,created_at) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?2 AND operation_id=?8)').bind(uid(),id,row.date,row.day.revision,row.afterSnapshot,actor,now(),input.operationId));
   }
   statements.push(db(env).prepare('INSERT INTO planner_schedule_operations(client_id,id,payload_hash,response,detail,created_at) SELECT ?1,?2,?3,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?1 AND operation_id=?2) ON CONFLICT DO NOTHING').bind(id,input.operationId,payloadHash,JSON.stringify(response),JSON.stringify(detail),now()));
+  statements.push(db(env).prepare('INSERT INTO planner_events(id,client_id,subject_id,kind,actor,created_at,detail) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?2 AND operation_id=?3) ON CONFLICT(id) DO NOTHING').bind('schedule:'+id+':'+input.operationId,id,input.operationId,'schedule_'+input.choice,actor,now(),JSON.stringify({actionId:input.actionId||input.operationId})));
   await db(env).batch(statements);
   const saved=await db(env).prepare('SELECT payload_hash,response FROM planner_schedule_operations WHERE client_id=?1 AND id=?2').bind(id,input.operationId).first();if(!saved)fail('planner_conflict',409);if(saved.payload_hash!==payloadHash)fail('sync_operation_reused',409);return JSON.parse(saved.response);
  }
@@ -118,5 +120,33 @@ export function createScheduleChanges({now=()=>Date.now(),store,diary}){
   const notice=await target(context,input),entry=remaining(notice,context.logs)[0];if(!entry)return {resolved:true};
   validate(()=>dateRange(notice.date,notice.date));return {entry,date:notice.date,noticeId:notice.id};
  }
- return {state,preview,apply,retrospective};
+ async function overrideContext(env,id,input){
+  validate(()=>dateRange(input.fromDate,input.fromDate));validate(()=>dateRange(input.toDate,input.toDate));
+  const context=await load(env,id,input);if(input.fromDate<context.today||input.toDate<context.today||input.fromDate===input.toDate)fail('schedule_future_date_required');
+  const entries=await scheduledWorkouts(context.versions,context.calendar,input.fromDate,context.timeZone),entry=entries.find(row=>row.id===input.templateId);
+  if(!entry||workoutLogged(context.logs,input.fromDate,entry.id))fail('schedule_workout_unavailable',409);
+  if((context.calendar.state.overrides||[]).some(row=>!row.undone&&row.templateId===entry.id&&(row.fromDate===input.fromDate||row.toDate===input.fromDate)))fail('schedule_override_exists',409);
+  if((await scheduledWorkouts(context.versions,context.calendar,input.toDate,context.timeZone)).some(row=>row.id===entry.id)||workoutLogged(context.logs,input.toDate,entry.id))fail('schedule_target_occupied',409);
+  const token=await hash(JSON.stringify({revision:context.calendar.revision,fromDate:input.fromDate,toDate:input.toDate,entry,logs:context.logs.map(row=>[row.id,row.revision])}));
+  return {...context,entry,token};
+ }
+ async function overridePreview(env,id,input){const c=await overrideContext(env,id,input);return {revision:c.calendar.revision,token:c.token,workout:c.entry.template.name,fromDate:input.fromDate,toDate:input.toDate};}
+ async function saveOverrideState(env,id,context,next,operationId,actor,kind,payload){
+  const response={ok:true,revision:context.calendar.revision+1},payloadHash=await hash(JSON.stringify(payload)),gate="(SELECT json_group_array(json_array(id,revision)) FROM (SELECT id,revision FROM training_items WHERE client_id=?1 AND kind='session' AND deleted=0 ORDER BY id))=?6 AND (SELECT json_group_array(id) FROM (SELECT id FROM planner_versions WHERE client_id=?1 ORDER BY kind,sequence DESC))=?7 AND (SELECT COALESCE(MAX(revision),0) FROM planner_schedule_history WHERE client_id=?1)=?8";
+  const statements=[db(env).prepare('INSERT INTO planner_schedule_state(client_id,revision,snapshot,operation_id,updated_at) SELECT ?1,1,?2,?3,?4 WHERE '+gate+' AND (?5=0 OR EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?1 AND revision=?5)) ON CONFLICT(client_id) DO UPDATE SET revision=planner_schedule_state.revision+1,snapshot=excluded.snapshot,operation_id=excluded.operation_id,updated_at=excluded.updated_at WHERE planner_schedule_state.revision=?5 AND '+gate).bind(id,JSON.stringify(next),operationId,now(),context.calendar.revision,JSON.stringify(context.logs.map(row=>[row.id,row.revision])),JSON.stringify(context.versions.map(row=>row.id)),Math.max(0,...context.calendar.history.map(row=>row.revision))),
+   db(env).prepare('INSERT INTO planner_schedule_operations(client_id,id,payload_hash,response,detail,created_at) SELECT ?1,?2,?3,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?1 AND operation_id=?2) ON CONFLICT DO NOTHING').bind(id,operationId,payloadHash,JSON.stringify(response),'{}',now()),
+   db(env).prepare('INSERT INTO planner_events(id,client_id,subject_id,kind,actor,created_at,detail) SELECT ?1,?2,?3,?4,?5,?6,?7 WHERE EXISTS(SELECT 1 FROM planner_schedule_state WHERE client_id=?2 AND operation_id=?3)').bind(uid(),id,operationId,kind,actor,now(),JSON.stringify({operationId}))];
+  await db(env).batch(statements);const saved=await db(env).prepare('SELECT payload_hash,response FROM planner_schedule_operations WHERE client_id=?1 AND id=?2').bind(id,operationId).first();if(!saved)fail('planner_conflict',409);if(saved.payload_hash!==payloadHash)fail('sync_operation_reused',409);return JSON.parse(saved.response);
+ }
+ async function override(env,id,input,actor){
+  if(!validId(input.operationId))fail('training_operation_required');const previous=await db(env).prepare('SELECT payload_hash,response FROM planner_schedule_operations WHERE client_id=?1 AND id=?2').bind(id,input.operationId).first();if(previous){if(previous.payload_hash!==await hash(JSON.stringify(input)))fail('sync_operation_reused',409);return JSON.parse(previous.response);}const c=await overrideContext(env,id,input);if(c.calendar.revision!==input.revision||c.token!==input.previewToken)fail('schedule_preview_changed',409);
+  const next=clone(c.calendar.state);next.overrides??=[];next.overrides.push({id:input.operationId,templateId:input.templateId,fromDate:input.fromDate,toDate:input.toDate,entry:c.entry,createdAt:now(),createdBy:actor});
+  return saveOverrideState(env,id,c,next,input.operationId,actor,'coach_workout_moved',input);
+ }
+ async function undoOverride(env,id,input,actor){
+  const c=await load(env,id,input);if(c.calendar.revision!==input.revision)fail('planner_conflict',409);const next=clone(c.calendar.state),row=(next.overrides||[]).find(row=>row.id===input.id&&!row.undone);
+  if(!row||row.fromDate<c.today||row.toDate<c.today||workoutLogged(c.logs,row.toDate,row.templateId))fail('schedule_undo_unavailable',409);row.undone=true;row.undoneBy=actor;row.undoneAt=now();
+  return saveOverrideState(env,id,c,next,uid(),actor,'coach_workout_move_undone',input);
+ }
+ return {state,preview,apply,retrospective,overridePreview,override,undoOverride};
 }

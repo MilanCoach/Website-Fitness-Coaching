@@ -1,3 +1,4 @@
+import {createReferrals} from './referrals.js';
 import {clean, fail, hash, validEmail} from './onboarding-core.js';
 import {parsePhoneNumberFromString} from 'libphonenumber-js/max';
 
@@ -18,7 +19,7 @@ export function createApplicants({now = () => Date.now()} = {}) {
       appointment_at=excluded.appointment_at,booking_state=excluded.booking_state,updated_at=excluded.updated_at,expires_at=excluded.expires_at
       WHERE coaching_applicants.status='applicant'`)
       .bind(id,clientId,requestHash,clean(body.name,200),body.email.trim().toLowerCase(),body.phone || null,body.contactMethod || 'whatsapp_messaging',body.start?Date.parse(body.start):null,meetingUrl,bookingReference,bookingState,emailVerified?now():null,now(),now()+(bookingState==='awaiting_email'?49*3600000:90*86400000)).run();
-    return db(env).prepare('SELECT * FROM coaching_applicants WHERE request_hash=?1').bind(requestHash).first();
+    const saved=await db(env).prepare('SELECT * FROM coaching_applicants WHERE request_hash=?1').bind(requestHash).first();if(body.referralAttribution)await createReferrals({now}).capture(env,saved.client_id,body.referralAttribution);return saved;
   }
   async function booked(env, requestId, body, result) {
     const row = await receive(env,body,requestId,{emailVerified:true,bookingState:'confirmed',bookingReference:result.booking.booking_id});
@@ -64,7 +65,7 @@ export function createApplicants({now = () => Date.now()} = {}) {
     return row;
   }
   async function cleanup(env) {
-    if(db(env))await db(env).prepare('DELETE FROM coaching_applicants WHERE expires_at<=?1').bind(now()).run();
+    if(db(env)){await db(env).prepare('DELETE FROM admin_notes WHERE subject_id IN (SELECT client_id FROM coaching_applicants WHERE expires_at<=?1) AND NOT EXISTS(SELECT 1 FROM coaching_clients WHERE id=admin_notes.subject_id)').bind(now()).run();await db(env).prepare('DELETE FROM coaching_applicants WHERE expires_at<=?1').bind(now()).run();}
   }
   return {receive,booked,state,review,forInvitation,cleanup};
 }

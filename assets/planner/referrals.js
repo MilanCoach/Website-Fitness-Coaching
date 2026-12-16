@@ -1,0 +1,29 @@
+import {e,button,p,safe,panel} from './ui.js';
+import {referralCopy,notificationCopy} from '../coaching/referral-copy.js';
+const money=(n,language)=>new Intl.NumberFormat(language==='sr'?'sr-Latn':language,{style:'currency',currency:'EUR'}).format(n/100);
+export function conditions(language='en'){const t=referralCopy(language),list=e('ul',{class:'referral-summary'},...t.summary.map(text=>e('li',{},text))),full=e('details',{class:'referral-conditions'},e('summary',{},t.conditions),...t.full.map(text=>p(text)));return e('section',{class:'referral-rules'},list,full);}
+export function shareActions(url,{language='en',title='MG Coaching'}={}){
+ const t=referralCopy(language),status=e('div',{role:'status',class:'referral-share-status'}),fallback=()=>{const input=e('input',{value:url,readonly:true,'aria-label':t.copyManually});status.replaceChildren(p(t.copyManually),input);input.focus();input.select();},copy=async()=>{try{await navigator.clipboard.writeText(url);status.textContent=t.copied;}catch{fallback();}};
+ const share=button(t.share,()=>{if(navigator.share){navigator.share({title,url}).catch(error=>{if(error.name!=='AbortError')fallback();});}else void copy();},'referral-share'),copyButton=button('▢ '+t.copy,()=>void copy(),'referral-copy');
+ return e('div',{},e('div',{class:'native-share-actions'},share,copyButton),status);
+}
+export async function referralsPage(root,{api,language='en',back=()=>{},refresh=()=>{}}){
+ const t=referralCopy(language);root.append(button('‹ '+t.title,back,'quiet'),e('h1',{},t.title));const data=await api('referrals');
+ root.append(e('section',{class:'referral-balance'},p(t.balance,'muted'),e('strong',{},money(data.balance,language)),p(t.automatic,'muted')),shareActions(data.url,{language}),p(data.code,'referral-personal-code'));
+ root.append(p(t.synced+': '+new Date(data.syncedAt).toLocaleString(language),'muted'));
+ root.append(p(t.pending,'muted'));
+ if(data.manualVerification)root.append(p(data.verification?.state==='pending'?t.verificationPending:t.manual,'notice'));
+ if(data.canClaim||data.canRequestVerification){const claim=e('details',{class:'referral-claim'},e('summary',{},t.claim)),code=e('input',{autocomplete:'off',maxlength:32,'aria-label':t.code,placeholder:'MG-XXXX-XXXX-XXXX'}),status=p('','referral-claim-status');let requestId=crypto.randomUUID().replaceAll('-',''),submittedCode='';const submit=button(t.confirm,safe(async()=>{if(!navigator.onLine)throw new Error(t.online);if(submittedCode&&submittedCode!==code.value){requestId=crypto.randomUUID().replaceAll('-','');}submittedCode=code.value;submit.disabled=true;try{await api('referral-claim',{code:code.value,requestId});await refresh();root.replaceChildren();await referralsPage(root,{api,language,back,refresh});}catch(error){error.message=t.errors?.[error.code]||error.message;status.textContent=error.message;throw error;}finally{submit.disabled=false;}}));claim.append(code,submit,status);root.append(claim);}
+ const history=e('details',{class:'referral-history'},e('summary',{},t.history));for(const row of data.history)history.append(e('div',{class:'referral-history-row'},e('div',{},e('strong',{},notificationCopy(({applied:'creditApplied',removed:'creditRemoved'})[row.kind]||'creditAvailable',language,{amount:Math.abs(row.amount)})[0]),p((t.states?.[row.kind]||row.kind.replaceAll('_',' '))+' · '+new Date(row.created_at).toLocaleDateString(language),'muted')),e('span',{},money(row.amount,language))));if(!data.history.length)history.append(p('—','muted'));root.append(history,conditions(language),p(t.privacy,'muted'),e('a',{href:data.whatsappUrl,target:'_blank',rel:'noopener noreferrer',class:'referral-help'},t.help));
+}
+export async function homeNotifications(root,{api,language='en',navigate}){
+ const t=referralCopy(language);let data;try{data=await api('notifications');}catch(error){if(error.code==='client_sign_in_required')throw error;const retry=e('div',{class:'home-updates-unavailable'},button(t.updates+' · '+({en:'Retry',de:'Erneut versuchen',fr:'Réessayer',sr:'Pokušaj ponovo'})[language],safe(async()=>{retry.remove();await homeNotifications(root,{api,language,navigate});}),'quiet'));root.append(retry);return;}if(!data?.items?.length)return;
+ const area=e('section',{class:'home-updates','aria-label':t.updates});let expanded=false;
+ const active=()=>data.items.filter(row=>!row.dismissed_at&&!row.read_at&&!row.resolved_at||row.requires_action&&!row.resolved_at);
+ function row(item){const [title,body]=notificationCopy(item.type,language,item.data),node=e('article',{class:'home-update '+(item.requires_action?'requires-action':''),'data-notification-id':item.id},e('strong',{},title),p(body)),actions=e('div',{class:'home-update-actions'},button(t.open,safe(async()=>{await navigate(item.action,item);if(!item.requires_action){await api('notification-state',{id:item.id,state:'read'});item.read_at=Date.now();}}),'quiet'));
+  if(!item.read_at)actions.append(button(t.read,safe(async()=>{await api('notification-state',{id:item.id,state:'read'});item.read_at=Date.now();draw();}),'quiet'));
+  if(!item.requires_action||item.resolved_at)actions.append(button(t.dismiss,safe(async()=>{await api('notification-state',{id:item.id,state:'dismiss'});item.dismissed_at=Date.now();draw();}),'quiet'));
+  node.append(actions);return node;}
+ function draw(){area.replaceChildren();const items=active();for(const item of items.slice(0,expanded?items.length:2))area.append(row(item));if(items.length>2)area.append(button(expanded?t.showLess:t.showAll,()=>{expanded=!expanded;draw();},'quiet'));const earlier=data.items.filter(item=>!items.includes(item));if(earlier.length)area.append(e('details',{class:'home-recent-updates'},e('summary',{},t.recent),...earlier.map(row)));area.append(p(t.synced+': '+new Date(data.syncedAt).toLocaleString(language),'muted'));}
+ root.append(area);draw();
+}

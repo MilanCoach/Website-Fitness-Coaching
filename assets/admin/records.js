@@ -5,7 +5,7 @@ import {weeklyNutrition} from '../planner/week.js';
 import {previewPlan} from '../planner/editor.js';
 import {clone,emptyPlan,nutrientText} from '../planner/model.js';
 import {recordChart} from '../planner/record-chart.js';
-import {unavailable} from './workspace.js';
+import {moveScheduledWorkout,undoClientScheduleChange,guarded} from './workspace-tools.js';
 
 export const plannerApi=(ctx,clientId)=>(action,body={})=>ctx.api('admin/plans/'+action,{clientId,...body});
 export const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
@@ -18,24 +18,24 @@ export async function renderCurrentRecords(ctx,client,root,{record='Training'}={
  for(const [key,label]of [['from','From'],['to','To']]){const input=e('input',{type:'date',value:state[key],'aria-label':label});controls.append(e('label',{class:'field'},label,input));input.addEventListener('change',()=>{state[key]=input.value;void draw();});}
  async function draw(){
   tabs.replaceChildren();for(const name of ['Training','Food diary','Bodyweight','Cardio']){const b=button(name,()=>{state.record=name;void draw();});b.setAttribute('aria-pressed',String(state.record===name));tabs.append(b);}
-  controls.hidden=state.record==='Training';body.replaceChildren(p('Loading records…','muted'));try{
+  controls.hidden=state.record==='Training';body.setAttribute('aria-busy','true');body.replaceChildren(p('Loading records…','muted'));try{
    if(!/^\d{4}-\d{2}-\d{2}$/.test(state.from)||!/^\d{4}-\d{2}-\d{2}$/.test(state.to)||state.from>state.to)throw new Error('Choose a valid date range.');
-   body.replaceChildren();if(state.record==='Training'){await trainingReview({api,root:body});return;}
+   if(state.record==='Training'){body.replaceChildren();}if(state.record==='Training'){await trainingReview({api,root:body});return;}
    if(state.record==='Food diary'){
     if(Date.parse(state.to)-Date.parse(state.from)>61*86400000)throw new Error('Select at most 62 days for the food diary.');
-    const data=await api('week',{start:state.from,end:state.to,timeZone:'Europe/Berlin'});body.append(weeklyNutrition(data,{clientId:client.id}));
+    const data=await api('week',{start:state.from,end:state.to,timeZone:'Europe/Berlin'});body.replaceChildren();body.append(weeklyNutrition(data,{clientId:client.id}));
     const extras=e('section',{class:'panel panelbody'},e('h3',{},'Supplement intake'));let count=0;
     for(const row of data.days||[])for(const item of row.day?.supplementEntries||[]){count++;extras.append(p(row.date+' · '+item.name+' · '+(item.taken?'Logged as taken':'Not taken')+' · '+(item.quantity??item.prescribedQuantity??'')+' '+(item.unit??item.prescribedUnit??'')));}
     if(!count)extras.append(p('No supplement intake entries in this range.','muted'));body.append(extras);return;
    }
-   const data=await api('training-state'),rows=(state.record==='Bodyweight'?data.bodyWeights:data.cardioLogs).filter(row=>!row.deleted&&row.date>=state.from&&row.date<=state.to).sort((a,b)=>a.date.localeCompare(b.date));
+   const data=await api('training-state');body.replaceChildren();const rows=(state.record==='Bodyweight'?data.bodyWeights:data.cardioLogs).filter(row=>!row.deleted&&row.date>=state.from&&row.date<=state.to).sort((a,b)=>a.date.localeCompare(b.date));
    if(state.record==='Bodyweight'){
     const mean=rows.length?rows.reduce((sum,row)=>sum+row.valueKg,0)/rows.length:null;body.append(p(rows.length+' measurements'+(mean===null?'':' · Average '+Number(mean.toFixed(2))+' kg'),'muted'));
     if(rows.length)body.append(recordChart(rows.map(row=>({date:row.date,value:row.valueKg})),{label:'Bodyweight',unit:'kg'}));
     body.append(simpleTable(['Date','Bodyweight'],rows.map(row=>[row.date,row.valueKg+' kg'])));
-   }else body.append(simpleTable(['Date','Activity','Minutes','Heart rate'],rows.map(row=>[row.date,row.activity||'Cardio',row.minutes,e('span',{title:'Heart-rate entries are not supported yet',class:'muted'},'—')])));
-  if(state.record==='Cardio')body.append(unavailable('cardio-heart-rate'));
-  }catch(error){body.replaceChildren(p(error.message,'notice error'));}
+   }else body.append(simpleTable(['Date','Activity','Minutes','Heart rate'],rows.map(row=>[row.date,row.activity||'Cardio',row.minutes,row.averageBpm==null?'—':row.averageBpm+' bpm'])));
+
+  }catch(error){body.replaceChildren(p(error.message,'notice error'));}finally{body.removeAttribute('aria-busy');}
  }
  await draw();
 }
@@ -48,10 +48,12 @@ export async function renderClientLibrary(ctx,client,root){
 }
 
 export async function renderSchedule(ctx,client,root){
- const today=localDate(),from=offsetDate(today,-((new Date(today+'T12:00Z').getUTCDay()+6)%7)),api=plannerApi(ctx,client.id),[data,profile]=await Promise.all([api('schedule-calendar',{start:from,end:offsetDate(from,13),timeZone:'Europe/Berlin'}),api('bootstrap')]);
+ const today=localDate(),state=ctx.workspaceState['schedule:'+client.id]??={from:offsetDate(today,-((new Date(today+'T12:00Z').getUTCDay()+6)%7))},from=state.from,api=plannerApi(ctx,client.id),[data,profile]=await Promise.all([api('schedule-calendar',{start:from,end:offsetDate(from,13),timeZone:'Europe/Berlin'}),api('bootstrap')]);
  root.append(e('div',{class:'subheading'},e('h2',{},'Schedule'),p('Effective workout dates include shifts already confirmed by the client.','muted')),button('Recurring rules & activity prescription',()=>ctx.go({view:'client',id:client.id,tab:'plans',planTab:'portal'})));
- const calendar=e('div',{class:'schedule-grid live-schedule'});for(const row of data.days){const cell=e('div',{class:'daycell'+(row.date===today?' today':'')},e('span',{class:'date'},new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(row.date+'T12:00Z'))));for(const workout of row.workouts)cell.append(e('strong',{class:'event'},workout.template.name),workout.sourceDate!==row.date?e('small',{class:'shift'},'Original: '+workout.sourceDate):null);if(!row.workouts.length)cell.append(e('small',{class:'muted'},'No workout'));calendar.append(cell);}root.append(e('div',{class:'calendar-wrap'},calendar));
+ const jump=e('input',{type:'date',value:from,'aria-label':'Schedule begins'}),browse=async date=>{state.from=date;root.replaceChildren();await renderSchedule(ctx,client,root);};jump.addEventListener('change',()=>{if(jump.value)void browse(jump.value);});root.append(e('div',{class:'row'},button('Previous fortnight',()=>browse(offsetDate(from,-14))),button('Today',()=>browse(today)),jump,button('Next fortnight',()=>browse(offsetDate(from,14)))));const calendar=e('div',{class:'schedule-grid live-schedule'});for(const row of data.days){const cell=e('div',{class:'daycell'+(row.date===today?' today':'')},e('span',{class:'date'},new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(row.date+'T12:00Z'))));for(const workout of row.workouts)cell.append(e('strong',{class:'event'},workout.template.name),workout.sourceDate&&workout.sourceDate!==row.date?e('small',{class:'shift'},'Original: '+workout.sourceDate):null);if(!row.workouts.length)cell.append(e('small',{class:'muted'},'No workout'));calendar.append(cell);}root.append(e('div',{class:'calendar-wrap'},calendar));
  const actions=data.calendar.state.actions||[];root.append(e('h3',{class:'spaced'},'Schedule changes'),simpleTable(['Date','Decision','State'],actions.map(row=>[row.date||row.effectiveDate||row.at,row.choice||row.kind,row.undone?'Undone':'Recorded'])));
- root.append(e('div',{class:'workspace-future-tools'},unavailable('schedule-override'),unavailable('schedule-undo'),unavailable('nutrition-weekdays')));
- const versions=profile.versions.filter(row=>row.kind==='nutrition');if(versions[0])root.append(button('Nutrition date assignments & default',()=>ctx.go({view:'client',id:client.id,tab:'plans',kind:'nutrition',assign:'true'})));
+ root.append(e('div',{class:'workspace-future-tools'},button('Move a workout',guarded(ctx,()=>moveScheduledWorkout(ctx,client,data)))));
+ for(const action of actions.filter(row=>!row.undone))root.append(button('Undo '+action.choice+' · '+action.effectiveDate,guarded(ctx,()=>undoClientScheduleChange(ctx,client,action))));
+ for(const row of data.calendar.state.overrides||[])root.append(e('div',{class:'listrow'},p(row.entry.template.name+' · '+row.fromDate+' → '+row.toDate+(row.undone?' · Undone':'')),row.undone?null:button('Undo workout move',guarded(ctx,async()=>{await api('schedule-override-undo',{id:row.id,revision:data.calendar.revision,timeZone:'Europe/Berlin'});ctx.invalidateViews?.();await ctx.refresh({fresh:true});}))));
+ const versions=profile.versions.filter(row=>row.kind==='nutrition');if(versions[0])root.append(button('Nutrition weekdays, dates & default',()=>ctx.go({view:'client',id:client.id,tab:'plans',kind:'nutrition',assign:'true'})));
 }

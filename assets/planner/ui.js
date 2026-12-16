@@ -8,13 +8,13 @@ export function showError(error){
  if(target){target.querySelector('[data-portal-error]')?.remove();const box=e('div',{class:'notice error',role:'alert','data-portal-error':true},p(error.message||String(error)));target.append(box);setTimeout(()=>box.remove(),30000);return;}
  const box=e('div',{class:'planner-toast',role:'alert'},error.message||String(error));document.body.append(box);setTimeout(()=>box.remove(),30000);
 }
-export function field(label,value,onChange,{type='text',multiline=false,placeholder='',min,step,required=false,path}={}){
- const input=e(multiline?'textarea':'input',{type:multiline?null:type,value:multiline?null:value??'',placeholder,min,step,required,'aria-label':label,'data-plan-path':path}),error=e('small',{class:'planner-field-error',hidden:true});
+export function field(label,value,onChange,{type='text',multiline=false,placeholder='',min,max,step,maxlength,required=false,path}={}){
+ const input=e(multiline?'textarea':'input',{type:multiline?null:type,value:multiline?null:value??'',placeholder,min,max,step,maxlength,required,'aria-label':label,'data-plan-path':path}),error=e('small',{class:'planner-field-error',hidden:true});
  if(multiline)input.value=value||'';
  input.addEventListener('input',()=>{
   input.setCustomValidity('');
-  const invalid=type==='number'&&(input.validity.badInput||input.value!==''&&(!Number.isFinite(Number(input.value))||min!==undefined&&Number(input.value)<Number(min)));
-  if(invalid){const message=min!==undefined?'Enter a number of at least '+min+'.':'Enter a valid number.';input.setCustomValidity(message);input.setAttribute('aria-invalid','true');error.textContent=message;error.hidden=false;return;}
+  const invalid=type==='number'&&(input.validity.badInput||input.value!==''&&(!Number.isFinite(Number(input.value))||min!==undefined&&Number(input.value)<Number(min)||max!==undefined&&Number(input.value)>Number(max)));
+  if(invalid){const message=max!==undefined?'Enter a number '+(min!==undefined?'from '+min+' to ':'no greater than ')+max+'.':min!==undefined?'Enter a number of at least '+min+'.':'Enter a valid number.';input.setCustomValidity(message);input.setAttribute('aria-invalid','true');error.textContent=message;error.hidden=false;return;}
   input.removeAttribute('aria-invalid');error.hidden=true;onChange(input.value);
  });
  return e('label',{class:'planner-field'},e('span',{},label),input,error);

@@ -1,4 +1,4 @@
-import {e,p,downloadBlob} from '../planner/ui.js';
+import {e,p,downloadBlob,field} from '../planner/ui.js';
 import {action,sheet,confirmAction,workoutEditor,programmeEditor} from './editor.js';
 import {historyView,statisticsView,workoutDetails,totals} from './review.js';
 import {id,copy,legacySessions,template,csv} from './model.js';
@@ -13,7 +13,8 @@ export async function trainingReview({api,root,language='en',initialTab='history
   area.append(p(request.note));if(stale)area.append(p('This request uses an older template version. Compare the latest coach template before publishing.','notice'));
   area.append(e('details',{},e('summary',{},'Original issued template'),workoutEditor({value:request.original,mode:'reference',language,actor:'coach'})));
   if(stale&&active)area.append(e('details',{},e('summary',{},'Latest issued template'),workoutEditor({value:active.template,mode:'reference',language,actor:'coach'})));
-  area.append(e('h3',{},'Proposed template'),programmeEditor({plan,language,api,changed:()=>{}}),action('Publish revised template',async()=>{if(!await confirmAction('Publish revised template','Publish this individual template and archive its previous version? The other templates remain unchanged.',language))return;if(plan.routines.length!==1)throw new Error('Review one individual template in this request.');await api('training-resolve',{id:request.id,decision:'publish',proposal:plan.routines[0],confirmRebase:stale,requestId:id()});close(true);root.replaceChildren();await trainingReview({api,root,language});},{primary:true}),action('Decline',async()=>{await api('training-resolve',{id:request.id,decision:'decline'});close(true);root.replaceChildren();await trainingReview({api,root,language});}));
+  let reply='';area.append(field('Explanation if declined (visible to client)',reply,value=>reply=value,{multiline:true,maxlength:8000}));
+  area.append(e('h3',{},'Proposed template'),programmeEditor({plan,language,api,changed:()=>{}}),action('Publish revised template',async()=>{if(!await confirmAction('Publish revised template','Publish this individual template and archive its previous version? The other templates remain unchanged.',language))return;if(plan.routines.length!==1)throw new Error('Review one individual template in this request.');await api('training-resolve',{id:request.id,decision:'publish',proposal:plan.routines[0],confirmRebase:stale,requestId:id()});close(true);root.replaceChildren();await trainingReview({api,root,language});},{primary:true}),action('Decline',async()=>{await api('training-resolve',{id:request.id,decision:'decline',reply});close(true);root.replaceChildren();await trainingReview({api,root,language});}));
  },language);}
  for(const [key,label]of [['history','Workout history'],['statistics','Statistics'],['requests','Template requests ('+state.requests.filter(row=>row.status==='pending').length+')']])tabs.append(action(label,()=>render(key)));render(initialTab);
 }

@@ -85,7 +85,7 @@ test('joint guardians must approve separately and their approvals complete the p
  const manifest=JSON.parse(new TextDecoder().decode(f.objects.get(contract.manifest_key)));assert.ok(manifest.files.some(f=>f.id==='contract-final'));
 });
 test('Stripe methods have no bank-country checks and require recurring authorisation',async()=>{
- const f=intakeFixture(),a=await f.invite();const noConsent=f.contract(a.token,{stripeRecurringConsent:false});assert.equal((await f.api('submit',noConsent)).body.code,'stripe_recurring_consent_required');const result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);assert.equal(result.body.paymentRoute,'stripe');const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions').first(),record=JSON.parse(new TextDecoder().decode(f.objects.get(`submissions/${row.id}/record.json`)));assert.equal(record.data.mandate,undefined);assert.equal(record.data.bankCountry,undefined);assert.equal(record.data.paymentMethodPreference,'sepa_debit');assert.equal(record.snapshot.paymentSystem,'stripe_and_bank_transfer');
+ const f=intakeFixture(),a=await f.invite();const noConsent=f.contract(a.token,{stripeRecurringConsent:false});assert.equal((await f.api('submit',noConsent)).body.code,'stripe_recurring_consent_required');const result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);assert.equal(result.body.paymentRoute,'stripe');const row=await f.env.ONBOARDING_DB.prepare('SELECT * FROM onboarding_submissions').first(),record=JSON.parse(new TextDecoder().decode(f.objects.get(`submissions/${row.id}/record.json`)));assert.equal(record.data.mandate,undefined);assert.equal(record.data.bankCountry,undefined);assert.equal(record.data.paymentMethodPreference,'sepa_debit');assert.equal(record.snapshot.paymentSystem,'stripe_only');
 });
 
 test('sync credentials can read completed documents but cannot issue or revoke invitations',async()=>{
@@ -173,7 +173,7 @@ test('emailed copies require a one-use WhatsApp code and permit exactly one ZIP 
  assert.equal((await f.api('receipt',{receipt:token})).status,410);assert.equal((await f.api('bundle',{receipt:token})).status,410);assert.equal((await f.api('admin/manifest',{id:result.body.id},true)).status,200);
 });
 test('revoked copies and failed WhatsApp delivery never unlock documents',async()=>{
- const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;await f.api('admin/renew-download',{id:result.body.id},true);
+ const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;await f.api('admin/renew-download',{id:result.body.id,confirmRecipient:'client@example.com'},true);
  const token=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com').body.match(/#receipt=([a-f0-9]{64})/)[1];f.options.failWhatsApp=true;
  assert.equal((await f.api('download-code',{receipt:token})).status,503);assert.equal((await f.api('bundle',{receipt:token})).status,403);
  const row=await f.env.ONBOARDING_DB.prepare('SELECT id FROM onboarding_downloads WHERE token_hash=?1').bind(await hash(token)).first();assert.equal((await f.api('admin/revoke-download',{id:row.id},true)).status,200);assert.equal((await f.api('receipt',{receipt:token})).status,410);

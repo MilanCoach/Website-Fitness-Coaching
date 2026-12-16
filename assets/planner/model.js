@@ -89,6 +89,8 @@ export function normaliseMeal(value){
  return meal;
 }
 const safeLink=(value,{strong=false}={})=>{if(!value)return '';let url;try{url=new URL(value);}catch{problem('Enter a valid HTTPS link.');}if(url.protocol!=='https:'||url.username||url.password||strong&&!['link.strong.app','strong.app','www.strong.app'].includes(url.hostname))problem(strong?'Use a Strong routine HTTPS link.':'Use an HTTPS demonstration link.');return url.href;};
+// Use only for mutable submissions. Historical readers retain their original identities.
+export function normaliseNewPlan(value){const plan=normalisePlan(value);if(plan.kind==='nutrition')for(const day of plan.dayTemplates||[plan]){const ids=day.meals.flatMap(meal=>[meal.id,...meal.ingredients.flatMap(row=>[row.id,...(row.swaps||[]).map(swap=>swap.id)])]);if(new Set(ids).size!==ids.length)problem('Duplicate identifiers in nutrition plan.');}return plan;}
 export function normalisePlan(value){
  if(!value||!['nutrition','training'].includes(value.kind))problem('Select a nutrition or training plan.');
  const plan=emptyPlan(value.kind);plan.title=text(value.title,200)||plan.title;plan.language=['en','de','fr','sr'].includes(value.language)?value.language:'en';
@@ -106,6 +108,7 @@ export function normalisePlan(value){
    plan.dayTemplates=value.dayTemplates.map(day=>{if(!text(day.id,100)||!text(day.name,200))problem('Each day template needs an ID and name.');if(!Array.isArray(day.meals)||day.meals.length>30)problem('Use at most 30 meals per day template.');if(!Array.isArray(day.supplementItems||[])||(day.supplementItems||[]).length>50)problem('Use at most 50 supplements per template.');const result={id:text(day.id,100),name:text(day.name,200),meals:day.meals.map(normaliseMeal),instructions:text(day.instructions,40000),...(typeof day.planNotesOverride==='string'?{planNotesOverride:text(day.planNotesOverride,40000)}:{}),supplementItems:(day.supplementItems||[]).map(normaliseSupplement)};const ids=result.meals.flatMap(meal=>[meal.id,...meal.ingredients.map(row=>row.id)]);if(new Set(ids).size!==ids.length)problem('Duplicate identifiers in day template.');return result;});
    const ids=new Set(plan.dayTemplates.map(day=>day.id));if(ids.size!==plan.dayTemplates.length)problem('Day template IDs must be unique.');
    plan.defaultTemplateId=ids.has(value.defaultTemplateId)?value.defaultTemplateId:plan.dayTemplates[0].id;plan.meals=clone(plan.dayTemplates.find(day=>day.id===plan.defaultTemplateId).meals);
+   if(value.weekdayAssignments!==undefined){plan.weekdayAssignments={};for(const [weekday,id]of Object.entries(value.weekdayAssignments)){if(!/^[0-6]$/.test(weekday)||!ids.has(id))problem('Unknown nutrition weekday or template.');plan.weekdayAssignments[weekday]=id;}}
    plan.dayAssignments={};if(value.dayAssignments){if(Object.keys(value.dayAssignments).length>366)problem('Use at most 366 date assignments.');for(const [date,id]of Object.entries(value.dayAssignments)){dateRange(date,date);if(!ids.has(id))problem('Unknown day template.');plan.dayAssignments[date]=id;}}
   }
   if(value.noteEdits)plan.noteEdits=normaliseNoteEdits(value.noteEdits);

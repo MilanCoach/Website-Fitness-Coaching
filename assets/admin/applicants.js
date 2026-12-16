@@ -1,5 +1,6 @@
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {showManualMessage} from './manual-whatsapp.js';
+import {privateNote} from './workspace-tools.js';
 import {inviteClient} from './clients.js';
 
 const methods=[['video','Video call'],['whatsapp_audio','WhatsApp audio call'],['whatsapp_messaging','WhatsApp messaging'],['other','Other']];
@@ -63,7 +64,7 @@ export function renderApplicant(ctx,page) {
     payload.appointmentAt=date.value?new Date(date.value).getTime():null;
     try{await ctx.mutate('admin/applicant-review',payload,'Applicant review saved.');}catch(value){error.textContent=value.message;error.hidden=false;}finally{save.disabled=false;}
   });
-  root.append(form);
+  root.append(form,privateNote(ctx,{applicantId:row.id}));
 }
 function localDateTime(stamp){const date=new Date(stamp-dateOffset(stamp));return date.toISOString().slice(0,16);}
 function dateOffset(stamp){return new Date(stamp).getTimezoneOffset()*60000;}

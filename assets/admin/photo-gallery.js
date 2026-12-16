@@ -1,0 +1,10 @@
+import {el as e,button,paragraph as p} from '../coaching/ui.js';
+import {safe,panel,downloadBlob} from '../planner/ui.js';
+export function photoGallery(files,{getBlob}){
+ const images=files.filter(file=>/^image\//.test(file.mime||file.type||'')||/\.(?:png|jpe?g|webp|heic)$/i.test(file.name)),root=e('div',{class:'review-photo-gallery'}),urls=new Map();let disposed=false;
+ const url=async file=>{if(urls.has(file.id))return urls.get(file.id);const blob=await getBlob(file);if(disposed)throw new Error('Gallery closed');const value=URL.createObjectURL(blob);urls.set(file.id,value);return value;};
+ async function open(index){return panel('Progress photos',body=>{let at=index,compare=false;const controls=e('div',{class:'row'}),photos=e('div',{class:'review-photo-comparison'});async function draw(){photos.replaceChildren();const selected=[images[at],...(compare&&images.length>1?[images[(at+1)%images.length]]:[])];for(const file of selected){const img=e('img',{alt:file.description||file.name,src:await url(file)});photos.append(e('figure',{},img,e('figcaption',{},file.description||file.name)));}}
+ controls.append(button('Previous',safe(async()=>{at=(at-1+images.length)%images.length;await draw();})),button('Next',safe(async()=>{at=(at+1)%images.length;await draw();})),button('Compare',safe(async()=>{compare=!compare;await draw();})),button('Download',safe(async()=>downloadBlob(await getBlob(images[at]),images[at].name))));body.append(controls,photos);void draw();},{wide:true});}
+ for(const [index,file]of images.entries()){const img=e('img',{alt:file.description||file.name,loading:'lazy'}),node=button('',safe(()=>open(index)),'photo-thumbnail');node.setAttribute('aria-label','View '+(file.description||file.name));node.append(img);root.append(node);void url(file).then(value=>{if(!disposed)img.src=value;}).catch(()=>{node.replaceChildren(p(file.name));});}
+ const observer=new MutationObserver(()=>{if(!root.isConnected){disposed=true;observer.disconnect();for(const value of urls.values())URL.revokeObjectURL(value);urls.clear();}});queueMicrotask(()=>{if(root.isConnected)observer.observe(document.body,{childList:true,subtree:true});});return root;
+}

@@ -1,7 +1,97 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><meta name="robots" content="noindex,nofollow"><title>MG Coaching — Install the app</title><link rel="icon" href="/assets/mg-monogram.svg"><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/pwa/app.css"><script src="/assets/theme.js"></script><script type="module" src="/assets/pwa/install.js"></script></head>
-<body><main class="pwa-install"><header><a class="back" href="/">Milan Grubor</a><h1>MG Coaching</h1><p class="intro">Your training, nutrition and coaching in one place. Install it on your device and keep your plans with you, even without a connection.</p><a id="open-app" class="button" href="#installation">Open MG Coaching</a><p id="device-advice" class="warning" role="status">Offline access depends on your browser and passkey provider. Complete the offline unlock test in the app before relying on it.</p></header>
-<div id="installation" class="pwa-install-grid"><section id="install-ios"><h2>iPhone & iPad</h2><ol><li>Open MG Coaching in Safari.</li><li>Open the Share menu and choose <strong>Add to Home Screen</strong>.</li><li>Open the installed app and sign in with your passkey.</li><li>For offline access, use Apple Passwords and complete the airplane-mode test in Settings.</li></ol></section><section id="install-android"><h2>Android</h2><ol><li>Open MG Coaching in Chrome.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong> from the browser menu.</li><li>Open the installed app and sign in with your passkey.</li><li>For offline access, use Google Password Manager and complete the airplane-mode test in Settings.</li></ol></section><section><h2>Computer</h2><p>Open MG Coaching in a browser that supports web-app installation, then use its Install option. Your passkey provider must pass the offline test to enable encrypted offline storage.</p></section></div>
-<section><h2>Choose where to keep this passkey</h2><p id="provider-guide">You can keep using your preferred password manager for other accounts. When creating the MG Coaching passkey, use the browser’s provider selector or “Other options” to choose Apple Passwords on an Apple device or Google Password Manager on Android. The exact wording depends on your device.</p><p>If your existing MG Coaching passkey is in another provider, sign in online and use Settings → Add another passkey. Choose the compatible provider there, then set up offline access with that passkey.</p><div id="compatibility"></div></section>
-<section><h2>Before you go offline</h2><ol><li>Sign in online and choose <strong>Enable offline access</strong>.</li><li>Keep the test screen open, turn off Wi-Fi and mobile data, then test your passkey.</li><li>Reconnect and download your plans. Check the download status before relying on them offline.</li></ol><p>Offline authorization lasts up to seven days. Connect regularly to renew it. Unsynchronized changes are encrypted on this installation; keep the app open to sync when connected. If your passkey is lost, contact Milan. Local changes that have not reached the server may become inaccessible.</p><p>If offline authentication is unsupported, you can continue online when your browser and passkey provider support online sign-in.</p></section>
-<footer><a href="mailto:info@milangrubor.com">Need help? Contact Milan</a> · <a id="privacy-link" href="/privacy-policy">Privacy</a></footer></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Install MG Coaching on your iPhone or Android phone. Your training, nutrition and coaching in one place.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>MG Coaching — Install the app</title>
+  <!-- Standalone design preview. See the accompanying integration notes before deployment.
+       The live install screen must use the existing app origin, manifest and app identity.
+       No new manifest or service worker is registered by this preview. -->
+  <script src="/assets/pwa/install-capture.js"></script>
+  <link rel="stylesheet" href="/assets/pwa/install.css">
+</head>
+<body class="device-desktop">
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24"><path d="m7 4 2 3m8-3-2 3M5 13a7 7 0 0 1 14 0v5H5z"/><circle cx="9" cy="11" r=".6" fill="currentColor"/><circle cx="15" cy="11" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  </defs></svg>
+  <a class="skip" href="#main">Skip to installation</a>
+  <header>
+    <a class="brand" href="https://milangrubor.com/">Milan Grubor</a>
+    <button class="theme" id="theme" aria-label="Use light mode" title="Switch appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  </header>
+  <main class="wrap" id="main">
+    <div class="hero"><p class="eyebrow">MG Coaching</p><h1>Install the app.</h1><p class="intro">Your training, nutrition and coaching.<br>One place, right on your Home Screen.</p></div>
+    <div class="layout">
+      <section class="panel" aria-labelledby="install-title">
+        <h2 class="section-title" id="install-title">Get started</h2>
+        <p class="panel-intro">Install from your phone’s browser. No app store needed.</p>
+        <div class="tabs" role="tablist" aria-label="Phone type">
+          <button id="ios-tab" role="tab" aria-selected="true" aria-controls="ios-panel" tabindex="0"><svg aria-hidden="true"><use href="#i-phone"/></svg>iPhone</button>
+          <button id="android-tab" role="tab" aria-selected="false" aria-controls="android-panel" tabindex="-1"><svg aria-hidden="true"><use href="#i-android"/></svg>Android</button>
+        </div>
+        <div class="notice" id="browser-notice" role="status" hidden><strong>Open in your browser</strong><p id="browser-notice-text">Use Safari or Chrome to install MG Coaching.</p><button class="text-button" data-copy="app">Copy installation link</button></div>
+        <div id="ios-panel" role="tabpanel" aria-labelledby="ios-tab">
+          <ol class="steps">
+            <li class="step"><span class="num">1</span><div><strong>Open MG Coaching in Safari</strong><p>On your iPhone, go to <a href="https://app.milangrubor.com/" data-app-link>app.milangrubor.com</a>.</p></div></li>
+            <li class="step"><span class="num">2</span><div><strong>Add to Home Screen</strong><p>Tap Share <span class="inline-icon" aria-label="Share icon"><svg aria-hidden="true"><use href="#i-share"/></svg></span>, choose <b>Add to Home Screen</b>, then <b>Add</b>. Leave <b>Open as Web App</b> on if shown.</p></div></li>
+            <li class="step"><span class="num">3</span><div><strong>Open the app and sign in</strong><p>Tap MG Coaching on your Home Screen and use your passkey.</p></div></li>
+          </ol>
+          <button class="primary" id="show-guide"><svg aria-hidden="true"><use href="#i-phone"/></svg>Show me how</button>
+          <a class="quiet-link phone-only" href="https://app.milangrubor.com/" data-app-link>Open MG Coaching <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <p class="desktop-tip">Follow the guide on your iPhone.</p>
+        </div>
+        <div id="android-panel" role="tabpanel" aria-labelledby="android-tab" hidden>
+          <div class="app-heading"><img class="app-icon" src="/assets/pwa/icon-512.png" alt=""><div><h3>MG Coaching</h3><p>Chrome on Android</p></div></div>
+          <p class="android-summary" id="android-summary">Tap <strong>Install MG Coaching</strong>, then confirm in Chrome. Open the new app icon and sign in with your passkey.</p>
+          <button class="primary phone-only" id="android-install" hidden><svg aria-hidden="true"><use href="#i-download"/></svg>Install MG Coaching</button>
+          <a class="primary phone-only" id="android-continue" href="https://app.milangrubor.com/install" hidden>Continue to installation <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="primary phone-only" id="android-open" href="https://app.milangrubor.com/" data-app-link hidden>Open MG Coaching <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <p class="helper phone-only" id="android-helper">Chrome will ask you to confirm.</p>
+          <p class="android-status" id="android-status" role="status" tabindex="-1"></p>
+          <p class="desktop-tip">Scan the code to continue on your Android phone.</p>
+          <details class="manual" id="manual-install"><summary>No install button? Use Chrome’s menu</summary><ol><li>Open MG Coaching in <b>Chrome</b> on your Android phone.</li><li>Tap the browser menu <span class="inline-icon" aria-label="Three-dot menu">⋮</span> and choose <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Confirm, then open MG Coaching from your Home Screen.</li></ol><p>If MG Coaching is already installed, use its app icon.</p></details>
+        </div>
+        <div class="copy-fallback" id="phone-copy-fallback" hidden><label for="phone-copy-input">Copy this link and open it in your browser</label><input id="phone-copy-input" readonly></div>
+      </section>
+      <aside class="panel qrpanel" aria-labelledby="qr-title">
+        <h2 id="qr-title">Continue on your phone</h2><p>Scan with your phone’s camera.</p>
+        <img class="qr" width="144" height="144" alt="QR code for milangrubor.com/app" src="/assets/pwa/install-qr.svg">
+        <button class="copy" data-copy="public">Copy installation link</button>
+        <div class="copy-fallback" id="desktop-copy-fallback" hidden><label for="desktop-copy-input">Installation link</label><input id="desktop-copy-input" readonly></div>
+        <div class="compat"><strong>Designed for phones</strong><p>MG Coaching is available on iPhone and Android phones. Use your phone to install and sign in.</p></div>
+      </aside>
+    </div>
+    <details class="panel offline">
+      <summary><span class="symbol"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><div><h2>Offline access <span class="optional">· Optional</span></h2><p>Set it up later, inside the app.</p></div><svg class="chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+      <div class="details-body"><div class="offline-content"><div><h3>Use the app online straight away</h3><p>Offline setup is separate from installation. When you need it, sign in and open <strong>Settings → Devices &amp; offline access</strong>. Follow the setup there to save plans on this phone.</p><p style="margin-top:9px">Your browser and passkey provider need to support encrypted offline access. The app checks them during setup.</p></div><div><h3>Recommended for offline access</h3><div class="recommend"><p><strong>iPhone</strong>Safari + Apple Passwords</p><p><strong>Android</strong>Chrome + Google Password Manager</p></div></div></div><p class="note">Connect at least every seven days to renew offline access. Keep the app open after reconnecting to sync saved changes. Unsynced changes may be lost if the app’s local data is cleared or your passkey becomes unavailable.</p></div>
+    </details>
+    <section class="faq" aria-labelledby="help-title"><h2 id="help-title">Need a little help?</h2>
+      <details><summary>I opened this from WhatsApp or Instagram</summary><p>Use that app’s menu to open the link in your browser, or copy the link and paste it into Safari on iPhone or Chrome on Android. Installation and passkey sign-in may not work inside another app’s browser.</p></details>
+      <details><summary>I can’t find “Add to Home Screen” on iPhone</summary><p>In Safari, tap Share. Depending on your Safari layout, you may need to open the Page Menu first. Scroll down the actions list. If Add to Home Screen is missing, choose Edit Actions to add it. The “Show me how” guide illustrates both Safari layouts.</p></details>
+      <details><summary>Do I need offline access or a specific password manager?</summary><p>Offline access is optional. You can use MG Coaching online with a provider that supports passkey sign-in. Offline access needs additional support, which is checked during its separate setup in the app. You can keep your usual password manager for your other accounts.</p></details>
+      <details><summary>Can I use a tablet or computer?</summary><p>The coaching app is available on iPhone and Android phones. You can still <a href="https://milangrubor.com/cancel">cancel your contract</a> or <a href="https://milangrubor.com/cancel#withdraw">submit a withdrawal</a> from any device.</p></details>
+      <details><summary>What if I can’t sign in?</summary><p>Use “Can’t sign in?” on the app’s sign-in screen, or <a href="mailto:info@milangrubor.com">contact Milan</a>. Use the passkey created during your coaching setup.</p></details>
+    </section>
+    <footer><span>MG Coaching · Milan Grubor</span><nav aria-label="Footer"><a href="https://milangrubor.com/">Back to website</a><a href="mailto:info@milangrubor.com">Contact</a><a href="https://milangrubor.com/privacy-policy">Privacy</a></nav></footer>
+    <noscript><p class="note">To install on iPhone, open <a href="https://app.milangrubor.com/">MG Coaching</a> in Safari and use Share → Add to Home Screen. On Android, open it in Chrome and use the browser menu → Install app. JavaScript is needed for the interactive guide.</p></noscript>
+  </main>
+<dialog id="ios-guide" aria-labelledby="guide-title" aria-describedby="guide-description">
+    <div class="dialog-header"><div><h2 id="guide-title">Add to your Home Screen</h2><p id="guide-description">See where to tap in Safari, then follow on your iPhone.</p></div><button class="close" data-close="ios-guide" aria-label="Close iPhone guide"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="guide-layout"><div class="guide-visual"><div class="phone" id="phone-illustration" role="group" aria-label="Interactive illustration of Safari"></div><p class="illustration-label">Illustration · your Safari layout may look different.</p></div><div class="guide-copy"><div aria-live="polite" aria-atomic="true"><p class="eyebrow" id="guide-step-count">Step 1 of 3</p><h3 id="guide-step-title">Find the Share button</h3><p id="guide-step-text"></p><p class="small" id="guide-step-help"></p></div><div class="safari-layout" id="safari-layout" role="group" aria-label="Safari toolbar layout"><button data-layout="share" aria-pressed="true">Share button</button><button data-layout="compact" aria-pressed="false">Page Menu</button></div><nav class="guide-dots" id="guide-dots" aria-label="Installation guide steps"><button class="guide-dot" data-step="0" aria-label="Step 1: Share" aria-current="step">1</button><button class="guide-dot" data-step="1" aria-label="Step 2: Add to Home Screen">2</button><button class="guide-dot" data-step="2" aria-label="Step 3: Confirm Add">3</button></nav><div class="guide-navigation"><button class="secondary" id="guide-back">Back</button><button class="primary" id="guide-next">Next <svg aria-hidden="true"><use href="#i-arrow"/></svg></button></div></div></div>
+  </dialog>
+
+  <script type="module" src="/assets/pwa/install.js"></script>
+</body>
+</html>

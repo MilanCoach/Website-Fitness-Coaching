@@ -16,7 +16,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
    const entry={id:snapshot.id,kind:'coach',versionId:version.id,templateVersion,programme:version.title,sequence:version.sequence,publishedAt:version.publishedAt,template:snapshot};
    (version.id===current.id?active:past).push(entry);
   }
-  return {programme:current?{id:current.id,title:current.title,sequence:current.sequence,instructions:current.plan.instructions}:null,coachTemplates:active,pastTemplates:past.filter(old=>!active.some(entry=>entry.id===old.id&&entry.templateVersion===old.templateVersion))};
+  return {programme:current?{id:current.id,title:current.title,sequence:current.sequence,publicationNote:current.publicationNote,instructions:current.plan.instructions}:null,coachTemplates:active,pastTemplates:past.filter(old=>!active.some(entry=>entry.id===old.id&&entry.templateVersion===old.templateVersion))};
  }
  async function state(env,clientId){
   const rows=(await db(env).prepare('SELECT * FROM training_items WHERE client_id=?1 ORDER BY updated_at DESC,id').bind(clientId).all()).results||[],all=rows.map(row=>({kind:row.kind,value:rowValue(row)}));
@@ -27,7 +27,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
  }
  function protect(snapshot,reference){
   snapshot.notes={...notes(snapshot.notes),coach:reference?.notes?.coach||''};
-  for(const exercise of snapshot.exercises||[]){const old=reference?.exercises?.find(row=>row.id===exercise.id);exercise.notes={...notes(exercise.notes),coach:old?.notes?.coach||''};if(old){exercise.instructions=copy(old.instructions||{});exercise.alternatives=copy(old.alternatives||[]);}}
+  for(const exercise of snapshot.exercises||[]){const old=reference?.exercises?.find(row=>row.id===exercise.id);exercise.notes={...notes(exercise.notes),coach:old?.notes?.coach||''};if(old){if(old.rir!=null)exercise.rir=old.rir;else delete exercise.rir;exercise.instructions=copy(old.instructions||{});exercise.alternatives=copy(old.alternatives||[]);}}
  }
  async function prepareValue(env,clientId,input,actor){
   if(actor!=='client:'+clientId&&input.kind!=='exercise')fail('training_logs_read_only',403);
@@ -87,7 +87,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
  }
  async function resolve(env,clientId,input,actor,origin){
   const request=await item(env,clientId,'request',input.id);if(!request||request.status!=='pending')fail('review_not_pending',409);
-  if(input.decision==='decline'){const value={...request,status:'declined',resolvedAt:now(),resolvedBy:actor};const result=await db(env).prepare("UPDATE training_items SET snapshot=?1,state='declined',revision=revision+1,updated_at=?2 WHERE client_id=?3 AND kind='request' AND id=?4 AND revision=?5 RETURNING id").bind(JSON.stringify(value),now(),clientId,input.id,request.revision).first();if(!result)fail('planner_conflict',409);return {ok:true};}
+  if(input.decision==='decline'){const value={...request,status:'declined',coachReply:clean(input.reply||'',8000),resolvedAt:now(),resolvedBy:actor};const result=await db(env).prepare("UPDATE training_items SET snapshot=?1,state='declined',revision=revision+1,updated_at=?2 WHERE client_id=?3 AND kind='request' AND id=?4 AND revision=?5 RETURNING id").bind(JSON.stringify(value),now(),clientId,input.id,request.revision).first();if(!result)fail('planner_conflict',409);return {ok:true};}
   if(input.decision!=='publish')fail('training_invalid',400);
   const current=await store.latest(env,clientId,'training');if(!current)fail('plan_not_found',404);
   const routine=current.plan.routines.find(row=>row.id===request.source.id),stale=!routine||await hash(JSON.stringify(template(routine,current.plan.language)))!==request.source.templateVersion;

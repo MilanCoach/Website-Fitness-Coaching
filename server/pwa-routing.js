@@ -9,6 +9,7 @@ export async function pwaRoute(request,env){
  if(url.origin===env.DOMAIN_WWW_ORIGIN)return get?redirect(website+url.pathname+url.search,308):Response.json({code:'use_original_request_origin'},{status:421,headers:security});
  if(url.origin===env.DOMAIN_ADMIN_ORIGIN)return get&&!url.pathname.startsWith('/api/')?redirect(website+(url.pathname==='/'?'/admin':url.pathname)+url.search):Response.json({code:'use_administrator_page'},{status:421,headers:security});
  if(url.origin===website&&/^\/client(?:\.html|\/)?$/.test(url.pathname))return get?redirect(app+'/'+url.search):Response.json({code:'use_original_request_origin'},{status:421,headers:security});
+ if(url.origin===website&&['/app','/app/'].includes(url.pathname)&&get&&phoneRequest(request))return redirect(app+'/install'+url.search);
  if(url.origin===website&&['/app','/app/'].includes(url.pathname)||url.origin===app&&url.pathname==='/install'&&phoneRequest(request)){
   if(!get)return new Response(null,{status:405,headers:security});
   const source=await env.ASSETS.fetch(new Request(new URL('/app.html',url.origin)));return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers:{...security,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':csp}});

@@ -10,7 +10,7 @@ export async function makeTrainingPDF(env,entry,clientName,origin){
  const notes=value=>{for(const [author,note]of Object.entries(value||{}))if(note)line((author==='coach'?'Coach notes: ':'Your notes: ')+note,9);};
  const snapshot=entry.template;line('MG COACHING',11);line(snapshot.name,23);line(clientName+' · '+(entry.kind==='coach'?'Coach template · '+entry.programme+' · programme v'+entry.sequence:'Personal template'),9);if(entry.templateVersion)line('Template version: '+entry.templateVersion,8);line(new Date(entry.publishedAt||Date.now()).toISOString().slice(0,10),9);y-=12;notes(snapshot.notes);if(snapshot.restSeconds!=null)line('Default rest: '+snapshot.restSeconds+' s',9);
  for(const [index,exercise]of snapshot.exercises.entries()){
-  if(y<170)next();line((index+1)+'. '+exercise.name,14);if(exercise.group)line('Superset / circuit: '+exercise.group,9);notes(exercise.notes);
+  if(y<170)next();line((index+1)+'. '+exercise.name,14);if(exercise.rir!=null)line('Target RIR: '+exercise.rir,9);if(exercise.group)line('Superset / circuit: '+exercise.group,9);notes(exercise.notes);
   for(const [number,set]of exercise.setRows.entries())line((number+1)+' · '+set.type+' · '+columns(exercise.type).map(key=>({weightKg:'Weight',assistanceKg:'Assistance',reps:'Reps',seconds:'Time',distanceM:'Distance'}[key])+': '+(set[key]==null?'—':rounded(set[key]))+' '+({weightKg:'kg',assistanceKg:'kg',reps:'',seconds:'s',distanceM:'m'}[key])).join(' · '),10);
   if(exercise.restSeconds!=null)line('Rest: '+exercise.restSeconds+' s',9);if(exercise.alternatives.length)line('Approved alternatives: '+exercise.alternatives.map(row=>row.name).join(' · '),9);y-=14;
  }

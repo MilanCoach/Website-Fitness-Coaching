@@ -4,11 +4,12 @@ import {clone,uid} from '../model.js';
 // separate identities: a diary date can select any template in its version.
 export const planTemplates=plan=>plan?.dayTemplates?.length?plan.dayTemplates:[{id:'default',name:'Day',meals:plan?.meals||[],instructions:'',supplementItems:[]}];
 export function templateFor(plan,id){return planTemplates(plan).find(row=>row.id===(id||plan?.defaultTemplateId))||planTemplates(plan)[0];}
-export function templateForDate(plan,date){return templateFor(plan,plan?.dayAssignments?.[date]||plan?.defaultTemplateId);}
+export function templateForDate(plan,date){return templateFor(plan,plan?.dayAssignments?.[date]||plan?.weekdayAssignments?.[new Date(date+'T12:00Z').getUTCDay()]||plan?.defaultTemplateId);}
 export function planDay(plan,id){
  const template=templateFor(plan,id),multi=!!plan?.dayTemplates?.length;
- return {...clone(plan),dayTemplates:undefined,defaultTemplateId:undefined,dayAssignments:undefined,templateId:template.id,templateName:template.name,meals:clone(template.meals),instructions:multi?(template.planNotesOverride??[plan.instructions,template.instructions].filter(Boolean).join('\n\n')):plan.instructions||'',supplementItems:clone([...(plan?.supplementItems||[]),...(multi?template.supplementItems||[]:[])])};
+ return {...clone(plan),dayTemplates:undefined,defaultTemplateId:undefined,dayAssignments:undefined,weekdayAssignments:undefined,templateId:template.id,templateName:template.name,meals:clone(template.meals),instructions:multi?(template.planNotesOverride??[plan.instructions,template.instructions].filter(Boolean).join('\n\n')):plan.instructions||'',supplementItems:clone([...(plan?.supplementItems||[]),...(multi?template.supplementItems||[]:[])])};
 }
+export function freshMealIdentities(meals){const result=clone(meals||[]);for(const meal of result){meal.id=uid();for(const item of meal.ingredients||[]){item.id=uid();for(const swap of item.swaps||[]){const old=swap.id;swap.id=uid();if(item.selectedSwap===old)item.selectedSwap=swap.id;}}for(const copy of meal.copiedMeals||[])copy.id=uid();}return result;}
 export function independentDay(day,title='Day'){
  return {id:uid(),name:title,meals:clone(day.meals||[]),instructions:'',planNotesOverride:day.noteEdits?.plan?.value??day.planNotes??'',supplementItems:clone(day.supplementEntries||[]).map(row=>({...row,taken:false,origin:'personal'}))};
 }
@@ -29,3 +30,5 @@ export function requestVersionPlan(original,modified,templateId,planNotesScope='
  const shared=new Set((original.supplementItems||[]).map(row=>row.id));template.supplementItems=clone((modified.supplementItems||[]).filter(row=>!shared.has(row.id)));
  next.meals=clone(templateFor(next).meals);return next;
 }
+
+export function repairMutableMealIds(plan){const scopes=plan.dayTemplates?.length?plan.dayTemplates:[plan];for(const day of scopes){const ids=new Set(),take=row=>{if(!row.id||ids.has(row.id))row.id=uid();ids.add(row.id);};for(const meal of day.meals||[]){take(meal);for(const ingredient of meal.ingredients||[]){take(ingredient);for(const swap of ingredient.swaps||[]){const old=swap.id;take(swap);if(ingredient.selectedSwap===old)ingredient.selectedSwap=swap.id;}}}}if(plan.dayTemplates?.length)plan.meals=clone((plan.dayTemplates.find(day=>day.id===plan.defaultTemplateId)||plan.dayTemplates[0]).meals);return plan;}

@@ -312,3 +312,13 @@ body.mg-workspace .publication-summary .spec{font-size:12px;gap:12px}
 body.mg-workspace #references.live-references{flex:0 0 var(--reference-width,540px);display:flex;min-width:300px;max-width:65%;border-left:1px solid var(--line);border-top:0}
 @media(max-width:1100px){body.mg-workspace #references.live-references{flex-basis:45%;max-width:50%}}
 @media(max-width:720px){body.mg-workspace #references.live-references{width:100%;max-width:none;min-width:0;height:85dvh;border-left:0;border-top:1px solid var(--line)}}
+body.mg-workspace .transcript-text{white-space:pre-wrap;overflow-wrap:anywhere}
+
+body.mg-workspace .management-shell{width:100%;max-width:none;margin:0}body.mg-workspace .workspace-page{max-width:none}body.mg-workspace .sidebar-bottom>.nav-button{display:flex!important}body.mg-workspace .planner-dialog-head{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);z-index:2}body.mg-workspace .dialog-actions{position:sticky;bottom:0;background:var(--bg);padding:10px 0}body.mg-workspace .planner-tabs[hidden]{display:none}body.mg-workspace .nutrient-setting[hidden]{display:none}
+@media (min-width:701px) and (max-width:1100px){body.mg-workspace{--side:68px}body.mg-workspace .brand>div,body.mg-workspace .search-shortcut>span,body.mg-workspace .search-shortcut kbd,body.mg-workspace .management-nav-item>span,body.mg-workspace .workspace-recent,body.mg-workspace .sidebar .nav-section,body.mg-workspace .coach,body.mg-workspace .session-countdown{display:none}body.mg-workspace .management-sidebar{width:68px;padding:12px 6px}body.mg-workspace .brand{padding:0 10px 18px}}
+
+.review-photo-gallery{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.review-photo-gallery .photo-thumbnail{width:90px;height:110px;padding:0;overflow:hidden}.photo-thumbnail img{width:100%;height:100%;object-fit:cover}.review-photo-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.review-photo-comparison img{max-width:100%;max-height:70vh;object-fit:contain}.review-photo-comparison figure{margin:0}.referral-admin-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+
+body.mg-workspace .management-content{width:100%;max-width:none}body.mg-workspace .management-shell{--side:207px}
+@media (min-width:701px) and (max-width:1100px){body.mg-workspace .management-shell{--side:68px;grid-template-columns:68px minmax(0,1fr)}}
+@media (max-width:700px){body.mg-workspace .management-shell{--side:58px}}

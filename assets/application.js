@@ -271,6 +271,7 @@
     if (isBooking) startBookingIndicator();
     requestId ||= API.requestId();
     try {
+      const referralAttribution=await window.MGReferral?.ready||window.MGReferral?.read();if(referralAttribution)payload={...payload,referralAttribution};
       const result = await (isBooking ? API.book({...payload,retryToken}, requestId) : API.requestContact(payload, requestId));
       if (generation !== submissionGeneration) return;
       const isCall = isBooking;
