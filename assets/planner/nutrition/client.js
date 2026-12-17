@@ -79,7 +79,7 @@ export function createNutritionClient({api,getPWA=()=>null,getData,download,init
  }
  async function mount(content){if(!host||clientId!==getData().profile.clientId){dispose();initialize();}content.classList.add('nutrition-surface');content.append(host);if(!screens.current)await openDay(date,{root:true});else screens.refresh();}
  function dispose(){unsub?.();screens?.dispose();store?.dispose();shopping?.dispose();document.querySelectorAll('.nut-menu,.nut-toast').forEach(node=>node.remove());host=null;screens=null;store=null;clientId=null;calendarStates.clear();}
- return {mount,flush:()=>store?.flush(),pending:()=>store?.pending()||false,failed:()=>store?.failed()||false,dispose,openDay,openMeal,openIngredient,calendar};
+ return {mount,openReminder:async value=>{const targetDate=value.date||localDay();await openDay(targetDate,{root:true});const current=store.peek(targetDate),mealId=value.mealId||current?.meals?.[value.mealIndex]?.id;if(mealId&&current?.meals?.some(meal=>meal.id===mealId))openMeal(targetDate,mealId);},flush:()=>store?.flush(),pending:()=>store?.pending()||false,failed:()=>store?.failed()||false,dispose,openDay,openMeal,openIngredient,calendar};
 }
 
 // Reuse the diary, meal, ingredient and nutrient screens for the frozen check-in

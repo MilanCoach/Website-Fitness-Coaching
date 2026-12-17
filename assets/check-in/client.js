@@ -28,5 +28,5 @@ export function createCheckinsClient({api,getPWA=()=>null,getData,navigate,openN
  }
  async function openSubmission(id){const submission=await api('checkin-submission',{id});current?.dispose();current=await checkinForm({app:host,submission,api:formAPI,onBack:back,getHistoricalBlob:async entry=>{const response=await fetch('/api/onboarding/client/document-file',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({id,file:'attachment-'+entry.id})});if(!response.ok)throw new Error('Attachment unavailable');return response.blob();},openNutrition:async date=>{scroll=scroller().scrollTop;returnUntil=Date.now()+600000;leavingForNutrition=true;await openNutrition(date);}});scroll=0;}
  async function leave(){if(current){scroll=scroller().scrollTop;await current.flush();if(leavingForNutrition)leavingForNutrition=false;else{current.dispose();current=null;returnUntil=0;}}}
- return {mount,open,leave,restoreScroll:()=>{if(current&&host?.isConnected)scroller().scrollTop=scroll;},flush:()=>current?.flush(),dispose(){current?.dispose();current=null;memory.clear();returnUntil=0;}};
+ return {mount,open,openSubmission,leave,restoreScroll:()=>{if(current&&host?.isConnected)scroller().scrollTop=scroll;},flush:()=>current?.flush(),dispose(){current?.dispose();current=null;memory.clear();returnUntil=0;}};
 }

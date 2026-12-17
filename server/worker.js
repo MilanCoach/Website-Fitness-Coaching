@@ -1,3 +1,4 @@
+import {runClientNotifications} from './notification-scheduler.js';
 import {verifyTurnstile,turnstileSettings} from './turnstile.js';
 import "../assets/vendor/libphonenumber-max.js";
 
@@ -829,6 +830,7 @@ const handler = createHandler();
 export default {
   fetch: handler,
   async scheduled(_controller, env) {
+    await runClientNotifications(env).catch(error=>console.error('client_notifications_failed',error.code||error.name));
     await handler.expirePendingBookings(env);
     await handler.cleanupPublicPrivacy(env);
     await handler.cleanupOnboarding(env);

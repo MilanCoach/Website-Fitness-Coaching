@@ -1,8 +1,9 @@
+import {notificationLabel} from '../coaching/notification-model.js';
 import {e,p,button,selectField,safe,showError,panel,askText,confirm} from './ui.js';
 import {icon} from './icons.js';
 import {appText,appLocale,interfaceLanguages} from './app-locale.js';
 import {settingsRow,nestedHeading,contactSelector,contractActions,themeMode,applyAppTheme,rememberLanguage} from './app-controls.js';
-export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged}){
+export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged,renderNotifications}){
  let screen='root',timer,pending={},picks={},saving=Promise.resolve(),generation=0;
  const lang=()=>getData()?.profile.preferences.language||'en',t=key=>appText(lang(),key),row=(key,fn,options={})=>settingsRow(t(key),safe(fn),options);
  const show=async next=>{screen=next;await renderApp();};
@@ -32,14 +33,15 @@ export function createSettings({getData,api,navigate,renderApp,setProfile,signOu
   const data=getData();if(!data)return;const profile=data.profile;
   content.classList.add('app-settings');content.dataset.settingsScreen=screen;
   const titles={root:'settings',personal:'personal',security:'security',passkeys:'passkeys',devices:'devices',billing:'billing',appearance:'appearance',language:'language',units:'units',legal:'legal',coaching:'notes'},parent=['passkeys','devices'].includes(screen)?'security':'root';
-  nestedHeading(content,{title:t(titles[screen]||'settings'),trail:screen==='root'?[]:[t(['personal','security','passkeys','devices','billing'].includes(screen)?'account':'settings'),...(['passkeys','devices'].includes(screen)?[t('security')]:[]),t(titles[screen])],back:()=>screen==='root'?navigate('home'):show(parent),onTrail:index=>show(index===1&&parent==='security'?'security':'root')});
+  nestedHeading(content,{title:screen==='notifications'?notificationLabel(lang(),'notifications'):t(titles[screen]||'settings'),trail:screen==='root'?[]:[t(['personal','security','passkeys','devices','billing'].includes(screen)?'account':'settings'),...(['passkeys','devices'].includes(screen)?[t('security')]:[]),screen==='notifications'?notificationLabel(lang(),'notifications'):t(titles[screen])],back:()=>screen==='root'?navigate('home'):show(parent),onTrail:index=>show(index===1&&parent==='security'?'security':'root')});
   const group=(title,rows)=>content.append(e('section',{class:'app-settings-group'},e('h2',{},t(title)),...rows));
   if(screen==='root'){
    group('account',[row('personal',()=>show('personal'),{name:'person'}),row('security',()=>show('security'),{name:'shield'}),row('documents',()=>navigate('documents'),{name:'document'}),row('billing',()=>show('billing'),{name:'card'})]);
-   group('preferences',[row('appearance',()=>show('appearance'),{name:'appearance',detail:t(themeMode())}),row('language',()=>show('language'),{name:'language'}),row('units',()=>show('units'),{name:'sliders'})]);
+   group('preferences',[settingsRow(notificationLabel(lang(),'notifications'),safe(()=>show('notifications')),{name:'bell'}),row('appearance',()=>show('appearance'),{name:'appearance',detail:t(themeMode())}),row('language',()=>show('language'),{name:'language'}),row('units',()=>show('units'),{name:'sliders'})]);
    group('support',[row('contact',()=>contactSelector(lang()),{name:'chat'}),row('legal',()=>show('legal'),{name:'info'}),...(Object.values(profile.guides||{}).some(Boolean)?[settingsRow(t('notes'),safe(()=>show('coaching')),{name:'document'})]:[])]);
    content.append(row('signOut',signOut,{name:'sign-out',className:'app-sign-out'}));return;
   }
+  if(screen==='notifications'){await renderNotifications(content);return;}
   if(screen==='personal'){for(const [label,value]of [['name',profile.name],['email',profile.email],['phone',profile.phone]])if(value)content.append(e('div',{class:'app-information-row'},e('span',{},t(label)),e('span',{},value)));content.append(row('contact',()=>contactSelector(lang()),{name:'chat'}));}
   else if(screen==='security'){content.append(row('passkeys',()=>show('passkeys'),{name:'shield'}));if(getPWA())content.append(row('devices',()=>show('devices'),{name:'devices'}));}
   else if(screen==='passkeys'){

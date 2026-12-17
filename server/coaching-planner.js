@@ -147,7 +147,7 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if((action==='register-options'||action==='register-verify')&&input.setupToken){return action==='register-options'?json(await auth.registrationOptions(env,input,origin)):auth.registrationVerify(request,env,input,origin);}
   const client=await auth.identity(request,env,{touch:action==='activity'}),id=client.client_id,actor='client:'+id;
   if(action==='activity')return json({ok:true});
-  const notifications=await clientNotifications(env,id,action,input,now());if(notifications)return notifications;
+  const notifications=await clientNotifications(env,id,action,input,now(),{client,request,origin});if(notifications)return notifications;
   const referrals=createReferrals({now,mail});if(action==='referrals')return json(await referrals.summary(env,id));if(action==='referral-claim'){if(client.status==='left')fail('client_downloads_only',403);return json(await referrals.claim(env,id,input));}
   if(action==='devices'||action.startsWith('device-')){const result=await installations.client(env,client,action,input,origin);if(result)return json(result);}
   if(client.status==='left'&&!['bootstrap','account','version','file','documents','document-file','nutrition-pdf','training-state','training-item','training-pdf','training-csv','sync-diagnostic','day','week','nutrition-media','nutrition-foods','nutrition-shopping','templates','workouts','seen'].includes(action))fail('client_downloads_only',403);

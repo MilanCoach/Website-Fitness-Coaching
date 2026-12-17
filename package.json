@@ -43,7 +43,9 @@
     "test:training-browser": "npm run build && node tests/training-browser.mjs && node tests/training-admin-browser.mjs",
     "test:nutrition-media-browser": "npm run build && node tests/nutrition-media-browser.mjs",
     "test:admin-workspace-browser": "npm run build && node tests/admin-workspace-browser.mjs",
-    "test:handoff-browser": "npm run build && node tests/handoff-browser.mjs"
+    "test:handoff-browser": "npm run build && node tests/handoff-browser.mjs",
+    "setup:notifications": "node scripts/setup-notifications.mjs",
+    "test:notifications": "node --test tests/client-notifications*.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
