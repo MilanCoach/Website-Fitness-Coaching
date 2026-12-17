@@ -10,7 +10,7 @@ export async function listClients(env,now){
  const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT client_id,kind,MAX(published_at) AS published_at FROM planner_versions GROUP BY client_id,kind').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
- const applicants=(await env.ONBOARDING_DB.prepare("SELECT * FROM coaching_applicants WHERE status='applicant' AND expires_at>?1 ORDER BY created_at DESC").bind(now).all()).results||[];
+ const applicants=(await env.ONBOARDING_DB.prepare("SELECT a.*,c.name AS referral_name FROM coaching_applicants a LEFT JOIN referral_pending r ON r.client_id=a.client_id AND r.expires_at>?1 LEFT JOIN referral_codes k ON k.code=r.code LEFT JOIN referral_people p ON p.id=k.person_id LEFT JOIN coaching_clients c ON c.id=p.client_id AND c.deleted_at IS NULL WHERE a.status='applicant' AND a.expires_at>?1 ORDER BY a.created_at DESC").bind(now).all()).results||[];
  const portalSetups=(await env.ONBOARDING_DB.prepare('SELECT id,client_id,created_at,expires_at,code_requested_at,code_expires_at,used_at,revoked_at FROM planner_enrolments WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at>?1').bind(now).all()).results||[];
  const get=(id,name,email)=>{if(!clients.has(id))clients.set(id,{id,name,email,invites:[],submissions:[],events:[],downloads:[],archivePending:false});return clients.get(id);};
  for(const invite of invites){const client=get(invite.client_id,invite.name,invite.email);client.invites.push({...invite,status:invite.status==='active'&&invite.expires_at<=now?'expired':invite.status});if(invite.kind==='contract'){client.name=invite.name;client.email=invite.email;}}
@@ -32,5 +32,5 @@ export async function listClients(env,now){
   for(const row of client.submissions)if(!client.events.some(event=>event.subject_id===row.id&&event.kind==='document_submitted'))client.events.push({subject_id:row.id,kind:'document_submitted',created_at:row.created_at,detail:row.kind});
   client.events.sort((a,b)=>a.created_at-b.created_at);
  }
- return {clients:[...clients.values()].sort((a,b)=>b.lastAt-a.lastAt),applicants};
+ return {clients:[...clients.values()].filter(client=>!client.deleted_at).sort((a,b)=>b.lastAt-a.lastAt),applicants};
 }

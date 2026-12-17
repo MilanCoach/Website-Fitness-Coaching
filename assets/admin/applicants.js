@@ -2,12 +2,13 @@ import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {showManualMessage} from './manual-whatsapp.js';
 import {privateNote} from './workspace-tools.js';
 import {inviteClient} from './clients.js';
+import {attributionCard} from './referrals.js';
 
 const methods=[['video','Video call'],['whatsapp_audio','WhatsApp audio call'],['whatsapp_messaging','WhatsApp messaging'],['other','Other']];
 export function applicantList(ctx) {
   const section=e('section',{class:'workspace-section'},e('h2',{},'Applicants')),list=e('div',{class:'workspace-card task-list'});section.append(list);
   const rows=ctx.applicants||[];if(!rows.length)list.append(p('No applications awaiting review.','empty-state'));
-  for(const row of rows)list.append(e('div',{class:'workspace-task'},e('div',{},e('strong',{},row.name),p(row.email,'muted'),p((methods.find(([id])=>id===row.contact_method)?.[1]||row.contact_method)+(row.appointment_at?' · '+dateTime(row.appointment_at):'')+' · '+row.booking_state.replaceAll('_',' '),'field-note')),button('Review applicant',()=>ctx.go({view:'applicant',id:row.id}))));
+  for(const row of rows)list.append(e('div',{class:'workspace-task'},e('div',{},e('strong',{},row.name),p(row.email,'muted'),row.referral_name?p('Referred by '+row.referral_name,'referral-saved'):null,p((methods.find(([id])=>id===row.contact_method)?.[1]||row.contact_method)+(row.appointment_at?' · '+dateTime(row.appointment_at):'')+' · '+row.booking_state.replaceAll('_',' '),'field-note')),button('Review applicant',()=>ctx.go({view:'applicant',id:row.id}))));
   return section;
 }
 export async function sendNumberVerification(ctx,clientId) {
@@ -64,7 +65,8 @@ export function renderApplicant(ctx,page) {
     payload.appointmentAt=date.value?new Date(date.value).getTime():null;
     try{await ctx.mutate('admin/applicant-review',payload,'Applicant review saved.');}catch(value){error.textContent=value.message;error.hidden=false;}finally{save.disabled=false;}
   });
-  root.append(form,privateNote(ctx,{applicantId:row.id}));
+  if(row.referral_name)form.prepend(p('Referred by '+row.referral_name,'referral-saved'));
+  root.append(form,attributionCard(ctx,{clientId:row.client_id,applicantId:row.id,name:row.name}),privateNote(ctx,{applicantId:row.id}));
 }
 function localDateTime(stamp){const date=new Date(stamp-dateOffset(stamp));return date.toISOString().slice(0,16);}
 function dateOffset(stamp){return new Date(stamp).getTimezoneOffset()*60000;}

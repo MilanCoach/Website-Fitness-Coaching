@@ -1,0 +1,114 @@
+MG COACHING — ONBOARDING AND REFERRAL UPDATE
+16 December 2026
+
+Repository: MilanCoach/Website-Fitness-Coaching
+Base: 45fa8a258c0b0af37c8dbc9eea8892a2d0b0d13a
+Branch: codex/onboarding-oled-referrals
+
+IMPLEMENTED
+
+Contract and payment
+- Scoped AMOLED design: black background, system typography, compact spacing,
+  restrained borders, responsive layouts and accessible fields and controls.
+- Agreement summary first; full contractual provisions remain accessible in
+  expandable groups. The final acceptance block repeats services, actual agreed
+  price, included onboarding, start, duration and cancellation information.
+- Agreed prices, promotions and response deadlines come from the invitation's
+  immutable snapshot. The included onboarding allocation is never an added fee.
+- Separate, initially unchecked consent choices and payment-obligation wording
+  are retained. Historical signed documents are not rewritten.
+- SEPA is preselected. Cards and supported wallets remain available through
+  Stripe. Payment details and mandates remain on Stripe's hosted Checkout.
+  The website's contract/payment pages use the new theme; this does not replace
+  Stripe's hosted interface with custom card or IBAN fields.
+- Payment setup, processing, scheduled collections, confirmed payments and
+  recovery have separate states. The next collection uses Stripe billing data.
+- Future contract text covers automatic referral-credit application and corrects
+  the obsolete portal setup/session timings. The PDF fallback now correctly
+  describes Stripe-only SEPA/card/wallet payments. Content version is
+  2026-12-16-onboarding-2.
+
+Referrals: application, dashboard, contract, payment and app
+- Personal links open application.html with the same stable personal code that
+  can be entered manually. No booking questions were added.
+- The first valid browser attribution lasts 90 days from capture. The existing
+  form includes it invisibly, and the server binds it to the applicant's stable
+  client ID. The separate contract invitation inherits that association.
+- The applicant list and review show the referrer. Applicant review and client
+  overview provide a selector for adding or changing the referrer manually.
+  Programme-wide assignment also uses a client selector.
+- Before confirmation, explicitly entering a valid code can replace saved
+  browser attribution. Contract and payment pages show the saved state. A
+  confirmed claim requires an audited administrative correction.
+- Contract signing confirms an eligible saved attribution. Usable rewards still
+  depend on the existing contract/payment rules. Attribution alone awards none.
+- Fixed premature confirmation attempts that could poison later confirmation.
+  Delayed confirmation retains the original timely submission and first-contract
+  identity; retries cannot create another reward.
+- The app shows saved referrals and keeps its existing online retrospective claim
+  flow, 30-day deadline, credit history, sharing and programme rules.
+- Current/former-client eligibility, reciprocal-pair limits, lifetime identity,
+  automatic credit use and protected onboarding remain governed by the existing
+  programme. Existing review thresholds and cash/refund accounting are preserved.
+
+Questionnaire
+- Existing questionnaire layout and fields are retained.
+- A small expandable "Do you want to refer someone?" offers a personal share
+  link before app installation. It also appears with the questionnaire receipt.
+- Native device sharing is used where available, with copy/manual-copy fallback.
+
+Public examples
+- /onboarding/example/contract
+- /onboarding/example/questionnaire
+- /onboarding/example/payment
+- These require no invitation or client account. They reuse the actual form
+  rendering, validation controls, attachment processing, PDF generator and ZIP
+  exporter. They contain no extra demo banners or warning copy.
+- Example submissions remain in the browser; they do not call private onboarding
+  APIs, create client records, send messages, grant access, or create Stripe
+  payment authorisations/collections. The payment interface completes locally.
+- Example PDFs have no fabricated provider-approval record. They contain sample
+  business details and the entered form values. Production invitations continue
+  to require real, pinned provider approval and retain the original audit trail.
+- The two standalone HTML files use these same components with embedded fonts,
+  templates and code, and can be opened locally without a server.
+- Regenerate: node scripts/export-onboarding-examples.mjs /absolute/destination
+
+Permanent client removal
+- Client overview > Remove client > Delete client permanently.
+- Open the preview, enable the explicit safety switch, enter the full client
+  email, then confirm. The final button stays disabled until both match.
+- The server independently checks the authenticated owner, switch, email,
+  five-minute preview, unchanged records, billing leases and active submissions.
+- End active recurring billing and resolve processing/outstanding payments first.
+  Removal never silently cancels a contract or charges/refunds a payment.
+- Removes the client from the dashboard, prevents restoration, revokes online
+  access and invitations, and deletes online coaching data and its files.
+- Signed contracts/guardian approvals, financial records and referral audit
+  history are retained. A minimal anonymised tombstone preserves their links.
+  Existing Mac archives and time-limited backups are retained; this action does
+  not erase unrelated copies on other devices or alter another client's credit.
+- Object-storage cleanup failures are queued and retried by housekeeping.
+  Removed personal codes stop accepting new attribution.
+
+REQUIRED BEFORE ROLLOUT
+
+1. Apply migration 0024_client_removal.sql after existing migrations through 0023.
+   The new deleted_at column is used by normal form/dashboard/auth queries.
+2. Install the lockfile dependencies (npm ci). esbuild is now explicit because
+   the build creates the browser PDF/ZIP bundle for public examples.
+3. Run npm test and npm run build in your normal checkout.
+4. Review locally, then use the existing sandbox/live rollout process yourself.
+   No remote migration, deployment, provider message, payment, real signing or
+   deletion of an existing client was performed in this work.
+
+DELIVERY
+
+The ZIP supplies changes.patch, changed-files/, this guide, validation results,
+checksums, and both standalone example HTML files. Apply with:
+
+  node apply-update.mjs /absolute/path/to/Website-Fitness-Coaching --check
+  node apply-update.mjs /absolute/path/to/Website-Fitness-Coaching
+
+The installer checks the complete patch before changing files. A conflict stops
+it; it does not overwrite unrelated changes or deploy anything.

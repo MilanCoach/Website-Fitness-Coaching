@@ -1,0 +1,86 @@
+/* Scoped to contract/payment/receipt. Questionnaire styling remains unchanged. */
+:root[data-document-design=oled]{font-size:16px;--intake-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+:root[data-document-design=oled][data-theme=dark]{--bg:#000;--page:#000;--paper:#080808;--surface:#101010;--field:#111;--text:#eee;--muted:#a0a0a0;--border:#262626;--divider:#262626;--blue:#e8e8e8;--pale:#151515;--green:#acd0b5;--shadow:none;--red:#edaaa5;--red-bg:#211413}
+:root[data-document-design=oled] body,:root[data-document-design=oled] body *{font-family:var(--intake-font)!important}
+:root[data-document-design=oled] body{font-size:15px;line-height:1.55}
+:root[data-document-design=oled] .topbar{height:72px;background:var(--bg);padding:0 max(24px,calc((100vw - 1120px)/2));border-color:var(--border)}
+:root[data-document-design=oled] .brand{font-size:14px;letter-spacing:-.2px;gap:12px}
+:root[data-document-design=oled] .brand small{font-size:11px;letter-spacing:.03em}
+:root[data-document-design=oled] .brand-mark{width:43px;height:34px}
+:root[data-document-design=oled] main{width:min(1120px,calc(100% - 48px));padding-bottom:64px}
+:root[data-document-design=oled] h1,:root[data-document-design=oled] h2,:root[data-document-design=oled] h3{line-height:1.25;font-weight:550;letter-spacing:-.035em}
+:root[data-document-design=oled] h1{font-size:clamp(29px,4.2vw,40px);margin:8px 0 12px}
+:root[data-document-design=oled] h2{font-size:20px}
+:root[data-document-design=oled] h3{font-size:16px}
+:root[data-document-design=oled] .opening{padding:42px 0 28px}
+:root[data-document-design=oled] .opening::before{content:'MG COACHING / GETTING STARTED';font-size:10px;color:var(--muted);letter-spacing:.13em}
+:root[data-document-design=oled] .opening .lead{font-size:15px;max-width:640px}
+:root[data-document-design=oled] .download-promise{font-size:12px;color:var(--muted)}
+:root[data-document-design=oled] .layout{grid-template-columns:166px minmax(0,1fr);gap:38px}
+:root[data-document-design=oled] .document-nav{top:24px;padding-top:10px}
+:root[data-document-design=oled] .document-nav a{font-size:12px;padding:9px 12px;border-left-width:1px}
+:root[data-document-design=oled] .document-nav .expiry{font-size:11px;margin:18px 12px}
+:root[data-document-design=oled] .paper{box-shadow:none;background:var(--bg);border:0;border-radius:0}
+:root[data-document-design=oled] .document-section,:root[data-document-design=oled] .submit-section{padding:28px 0;border-radius:0;border-color:var(--border)}
+:root[data-document-design=oled] .section-title{margin-bottom:20px}
+:root[data-document-design=oled] #overview{padding-top:0}
+:root[data-document-design=oled] .summary{gap:20px;padding:18px 0 24px}
+:root[data-document-design=oled] .summary strong{font-size:25px;letter-spacing:-.03em;font-weight:500;line-height:1.3}
+:root[data-document-design=oled] .summary span{font-size:12px}
+:root[data-document-design=oled] .clause{font-size:14px;line-height:1.8;margin-bottom:14px}
+:root[data-document-design=oled] .field{margin-bottom:18px}
+:root[data-document-design=oled] .field label,:root[data-document-design=oled] .field legend{font-size:13px;font-weight:500}
+:root[data-document-design=oled] .inline-field{display:block}
+:root[data-document-design=oled] .inline-field.has-value input:not(:focus),:root[data-document-design=oled] .inline-field.has-value select:not(:focus){background:var(--field);border-color:var(--border);padding-left:12px}
+:root[data-document-design=oled] input,:root[data-document-design=oled] textarea,:root[data-document-design=oled] select{font-size:14px;min-height:44px;padding:10px 12px;border-radius:6px;line-height:1.4}
+:root[data-document-design=oled] input[type=checkbox],:root[data-document-design=oled] input[type=radio]{width:17px;height:17px;min-height:17px;margin-top:3px;accent-color:var(--text);padding:0}
+:root[data-document-design=oled] .choice{font-size:13px;gap:10px;padding:9px 0}
+:root[data-document-design=oled] .field-note{font-size:12px;line-height:1.6}
+:root[data-document-design=oled] .notice{font-size:12px;padding:12px 14px;background:var(--surface);border-color:var(--border);margin-bottom:20px}
+:root[data-document-design=oled] .button{min-height:43px;padding:10px 17px;border-radius:6px;background:var(--text);border-color:var(--text);color:var(--bg);font-size:13px;font-weight:550;line-height:1.45}
+:root[data-document-design=oled] .button.secondary{color:var(--text);background:transparent;border-color:var(--border)}
+:root[data-document-design=oled] .button:hover{filter:brightness(.9)}
+:root[data-document-design=oled] .info-button{width:18px;height:18px;min-width:18px;font-size:11px}
+:root[data-document-design=oled] .info-panel{font-size:12px;background:var(--surface);border-color:var(--border)}
+:root[data-document-design=oled] .language-label select{width:112px;font-size:12px;min-height:35px}
+:root[data-document-design=oled] .contract-details{border-bottom:1px solid var(--border)}
+:root[data-document-design=oled] .contract-details>summary{cursor:pointer;list-style:none;padding:22px 0;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:500;gap:16px}
+:root[data-document-design=oled] .contract-details>summary::-webkit-details-marker{display:none}
+:root[data-document-design=oled] .contract-details>summary::after{content:'+';font-size:22px;font-weight:300;color:var(--muted)}
+:root[data-document-design=oled] .contract-details[open]>summary::after{content:'−'}
+:root[data-document-design=oled] .contract-details .document-section{padding:14px 0;border:0}
+:root[data-document-design=oled] .contract-details .section-title h2{font-size:15px;letter-spacing:0}
+:root[data-document-design=oled] .contract-details .clause{font-size:13px;color:var(--muted)}
+:root[data-document-design=oled] .order-summary{border:1px solid var(--border);border-radius:8px;padding:19px;background:var(--surface);margin-bottom:20px;font-size:13px}
+:root[data-document-design=oled] .order-summary h3{margin-bottom:12px}
+.intake-fact{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:7px 0;font-size:13px;line-height:1.5}
+.intake-fact>span:first-child{color:var(--muted)}
+.intake-fact.total{border-top:1px solid var(--border);margin-top:7px;padding-top:15px;font-size:17px;font-weight:550}
+.intake-referral{padding:14px 0 20px;font-size:13px}
+.intake-referral summary{color:var(--muted);cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:4px;width:fit-content}
+.referral-saved{color:var(--green,#9cc8a8);font-size:13px;line-height:1.6}
+.referral-saved:empty{display:none}
+.referral-code-row{display:flex;gap:8px;max-width:400px;margin-top:12px;align-items:center}
+.referral-code-row input{min-width:0;flex:1}
+.referral-error{font-size:12px;color:var(--red);margin-top:8px}
+.questionnaire-referral{padding:18px 0;font-size:14px;border-top:1px solid var(--border);margin-top:18px}
+.questionnaire-referral summary{cursor:pointer;color:var(--muted);width:fit-content}
+.questionnaire-referral .button{min-height:38px;padding:8px 13px;margin:9px 9px 0 0;font-size:13px}
+.referral-personal-code{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+:root[data-document-design=oled] .result-card{background:var(--bg);padding:24px 0;max-width:760px;border:0;border-radius:0}
+:root[data-document-design=oled] .result-heading{display:flex;align-items:center;justify-content:space-between}
+:root[data-document-design=oled] .success-icon{width:32px;height:32px;font-size:19px;background:var(--surface);margin:0}
+:root[data-document-design=oled] .result-card .lead{font-size:14px;color:var(--muted);margin:8px 0 22px}
+:root[data-document-design=oled] .payment-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:64px;align-items:start;max-width:none}
+:root[data-document-design=oled] .payment-summary{position:sticky;top:24px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:21px}
+:root[data-document-design=oled] .payment-summary h2{font-size:16px;margin-bottom:16px}
+:root[data-document-design=oled] .payment-summary .field-note{margin-top:14px}
+:root[data-document-design=oled] .payment-methods .choice{border:1px solid var(--border);border-radius:7px;padding:15px;margin-bottom:9px;background:var(--bg);cursor:pointer}
+:root[data-document-design=oled] .payment-methods .choice:has(input:checked){border-color:var(--muted);background:var(--surface)}
+:root[data-document-design=oled] .powered-by-stripe{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.payment-status-pill{font-size:11px;display:inline-flex;align-items:center;gap:7px;color:var(--muted);padding:5px 9px;border:1px solid var(--border);border-radius:5px;margin-bottom:18px}
+.payment-status-pill::before{content:'';width:5px;height:5px;background:currentColor;border-radius:50%}
+.intake-services{font-size:13px;color:var(--muted);padding:9px 0 17px;line-height:1.7}
+@media(max-width:850px){:root[data-document-design=oled] .layout{grid-template-columns:1fr;gap:4px}:root[data-document-design=oled] .document-nav{top:0;padding:9px 0;display:flex;flex-wrap:nowrap;overflow-x:auto;background:var(--bg);border-block:1px solid var(--border);margin-bottom:20px;gap:5px}:root[data-document-design=oled] .document-nav a{white-space:nowrap;flex:none;border:0;padding:8px}:root[data-document-design=oled] .document-nav .expiry{display:none}:root[data-document-design=oled] .payment-layout{gap:28px;grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:640px){:root[data-document-design=oled] main{width:calc(100% - 36px)}:root[data-document-design=oled] .topbar{height:64px;padding:0 18px}:root[data-document-design=oled] .opening{padding:30px 0 24px}:root[data-document-design=oled] .top-actions{gap:6px}:root[data-document-design=oled] .payment-layout{display:flex;flex-direction:column;gap:24px}:root[data-document-design=oled] .payment-summary{position:static;width:100%;order:-1}:root[data-document-design=oled] .payment-main{width:100%}:root[data-document-design=oled] .summary{gap:13px}:root[data-document-design=oled] .summary strong{font-size:21px}:root[data-document-design=oled] .summary span{font-size:11px}:root[data-document-design=oled] .field-row{gap:14px}:root[data-document-design=oled] .submit-section .button{font-size:13px}:root[data-document-design=oled] .document-section{scroll-margin-top:70px}:root[data-document-design=oled] .brand small{display:none}}
+@media(prefers-reduced-motion:reduce){:root[data-document-design=oled] *{scroll-behavior:auto!important}}

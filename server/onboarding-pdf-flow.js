@@ -101,7 +101,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
   text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone].join('\n'));
   text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
-  text('Payment: '+(snapshot.paymentSystem==='stripe'?'Stripe Checkout: SEPA Direct Debit preferred; recurring card payment fallback.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
+  text('Payment: '+(['stripe','stripe_only'].includes(snapshot.paymentSystem)?'Stripe Checkout: SEPA Direct Debit (recommended), or automatic card payments including Apple Pay and Google Pay where supported. All payments are in euros.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
   if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
   for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));}
   heading('Online acceptance and separate choices');
@@ -110,7 +110,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   text('Supplying media is voluntary. Nudity and sexualised content are excluded. Consent may be withdrawn by email or WhatsApp without affecting earlier lawful processing. No advertising or publication is authorised.');
   heading('Acceptance record');
   answer('Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
-  answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
+  if(Number.isFinite(snapshot.approvedAt))answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
   for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
   if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
   answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);

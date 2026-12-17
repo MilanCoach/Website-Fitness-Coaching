@@ -46,6 +46,7 @@
     "test:handoff-browser": "npm run build && node tests/handoff-browser.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",
     "jsonc-parser": "3.3.1",

@@ -10,7 +10,7 @@ export const validate=fn=>{try{return fn();}catch(error){fail('planner_invalid_i
 export const plannerEvent=(env,{clientId,subjectId=null,kind,actor,at,detail={}})=>env.ONBOARDING_DB.prepare('INSERT INTO planner_events (id,client_id,subject_id,kind,actor,created_at,detail) VALUES (?1,?2,?3,?4,?5,?6,?7)').bind(uid(),clientId,subjectId,kind,actor,at,JSON.stringify(detail));
 export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
  const db=env=>env.ONBOARDING_DB;
- const client=async(env,id)=>{const row=await db(env).prepare('SELECT * FROM coaching_clients WHERE id=?1').bind(id).first();if(!row)fail('client_not_found',404);return row;};
+ const client=async(env,id)=>{const row=await db(env).prepare('SELECT * FROM coaching_clients WHERE id=?1 AND deleted_at IS NULL').bind(id).first();if(!row)fail('client_not_found',404);return row;};
  const versions=async(env,id)=>{await client(env,id);return ((await db(env).prepare('SELECT * FROM planner_versions WHERE client_id=?1 ORDER BY kind,sequence DESC').bind(id).all()).results||[]).map(versionRow);};
  const version=async(env,id,clientId)=>{const row=await db(env).prepare('SELECT * FROM planner_versions WHERE id=?1 AND client_id=?2').bind(id,clientId).first();if(!row)fail('plan_not_found',404);return versionRow(row);};
  const latest=async(env,id,kind)=>versionRow(await db(env).prepare('SELECT * FROM planner_versions WHERE client_id=?1 AND kind=?2 ORDER BY sequence DESC LIMIT 1').bind(id,kind).first());

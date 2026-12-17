@@ -10,6 +10,8 @@ import {deliveryOptions,selectedChannel,sendManualCode,sendManualCheckin} from '
 import {el as e,button,paragraph as p,euros,dateText,dateTime} from '../coaching/ui.js';
 import {sendMenu,sendQuestionnaire,sendCheckin,contractStatus} from './clients.js';
 import {icon} from './icons.js';
+import {deletionControl} from './client-deletion.js';
+import {attributionCard} from './referrals.js';
 import {clientPayments} from './payments.js';
 const labels={document_reviewed:'Document reviewed',download_code_created_manually:'Download verification code created for manual WhatsApp delivery',checkin_whatsapp_sent_manually:'Check-in marked as sent on WhatsApp',bank_payment_recorded:'Bank transfer confirmed',bank_payment_reversed:'Bank transfer record corrected',bank_period_amount_agreed:'Bank transfer period amount agreed',invitation_issued:'Invitation issued',invitation_started:'Started',invitation_revoked:'Invitation revoked',document_submitted:'Document completed',questionnaire_archive_requested:'Questionnaire replacement requested',questionnaire_archived_on_mac:'Questionnaire archived on Mac',questionnaire_cloud_copy_deleted:'Previous questionnaire cloud copy removed',download_link_sent:'Download link sent',download_link_revoked:'Download link revoked',checkin_reviewed:'Check-in reviewed',checkin_whatsapp_sent:'Check-in link sent on WhatsApp',checkin_schedule_updated:'Check-in schedule updated',stripe_invoice_paid:'Monthly payment received',stripe_invoice_payment_failed:'Payment failed',stripe_invoice_payment_action_required:'Payment authentication required',stripe_checkout_session_completed:'Payment authorisation completed',stripe_customer_subscription_created:'Subscription created',stripe_customer_subscription_updated:'Subscription updated',stripe_customer_subscription_deleted:'Subscription ended',billing_pause:'Coaching pause scheduled',billing_price:'Price change scheduled',billing_discount:'Discount scheduled',billing_credit:'Credit issued',billing_refund:'Refund issued',billing_cancel:'Cancellation scheduled',billing_undo_cancellation:'Cancellation reversed',client_status_changed:'Client status changed',client_activated:'Required onboarding complete'};
 const kindLabel=kind=>kind==='checkin'?'Check-in':kind==='questionnaire'?'Questionnaire':kind==='guardian'?'Guardian approval':'Contract';
@@ -18,6 +20,7 @@ export async function renderClient(ctx,page){const client=ctx.clients.find(item=
  const selected=sectionOf(page);
  for(const [id,label]of clientSections){const link=button(label,()=>ctx.go(clientRoute(client.id,id)),'quiet');if(selected===id)link.setAttribute('aria-current','page');tabs.append(link);}
  const body=e('div',{class:'client-profile-content client-content'}),layout=e('div',{class:'client-layout workspace-client-layout'},tabs,body);root.append(layout);const tab=page.tab||'overview';
+ if(tab==='overview')body.append(attributionCard(ctx,{clientId:client.id,name:client.name}),deletionControl(ctx,client));
  if(tab==='records'){await renderCurrentRecords(ctx,client,body,{record:page.record});return;}
  if(tab==='library'){await renderClientLibrary(ctx,client,body);return;}
  if(tab==='schedule'){await renderSchedule(ctx,client,body);return;}

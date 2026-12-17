@@ -4,6 +4,7 @@ import { cp, mkdir, readdir, rm, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import path from "node:path";
+import {build} from 'esbuild';
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -26,9 +27,10 @@ for (const name of await readdir(root)) {
 
 await cp(path.join(root,"node_modules/@simplewebauthn/browser/esm"),path.join(destination,"assets/vendor/simplewebauthn"),{recursive:true});
 await cp(path.join(root,"node_modules/@simplewebauthn/browser/LICENSE.md"),path.join(destination,"assets/vendor/simplewebauthn-LICENSE.md"));
+await build({entryPoints:[path.join(root,'assets/onboarding/example-pdf-entry.js')],outfile:path.join(destination,'assets/vendor/onboarding-example-pdf.js'),bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',legalComments:'eof'});
 console.log("Built public files in dist/.");
 
-const pwaFiles=['/','/client','/manifest.webmanifest','/assets/onboarding/onboarding.css','/assets/theme.css','/assets/theme.js','/assets/brand.css','/assets/mg-monogram.svg','/assets/coaching/ui.js','/assets/coaching/billing-rules.js','/assets/coaching/referral-copy.js','/assets/coaching/referrals.css','/assets/client-files.js','/assets/turnstile.js'];
+const pwaFiles=['/','/client','/manifest.webmanifest','/assets/onboarding/onboarding.css','/assets/onboarding/oled.css','/assets/theme.css','/assets/theme.js','/assets/brand.css','/assets/mg-monogram.svg','/assets/coaching/ui.js','/assets/coaching/billing-rules.js','/assets/coaching/referral-copy.js','/assets/coaching/referrals.css','/assets/client-files.js','/assets/turnstile.js'];
 async function collect(directory){for(const file of await readdir(path.join(destination,directory),{withFileTypes:true})){const name=directory+'/'+file.name;if(file.isDirectory())await collect(name);else if(!name.endsWith('/sw.js')&&!name.endsWith('/install.js'))pwaFiles.push('/'+name);}}
 await collect('assets/training');await collect('assets/planner');await collect('assets/pwa');await collect('assets/check-in');await collect('assets/onboarding/fonts');pwaFiles.push('/assets/onboarding/drafts.js');
 try{await collect('assets/fonts');}catch(error){if(error.code!=='ENOENT')throw error;}

@@ -10,6 +10,7 @@ export function shareActions(url,{language='en',title='MG Coaching'}={}){
 export async function referralsPage(root,{api,language='en',back=()=>{},refresh=()=>{}}){
  const t=referralCopy(language);root.append(button('‹ '+t.title,back,'quiet'),e('h1',{},t.title));const data=await api('referrals');
  root.append(e('section',{class:'referral-balance'},p(t.balance,'muted'),e('strong',{},money(data.balance,language)),p(t.automatic,'muted')),shareActions(data.url,{language}),p(data.code,'referral-personal-code'));
+ if(data.claim?.state==='confirmed'||data.pendingAttribution)root.append(p(({en:'✓ Your referral is saved.',de:'✓ Deine Empfehlung ist gespeichert.',fr:'✓ Votre parrainage est enregistré.',sr:'✓ Tvoja preporuka je sačuvana.'})[language]||'✓ Your referral is saved.','referral-saved'));
  root.append(p(t.synced+': '+new Date(data.syncedAt).toLocaleString(language),'muted'));
  root.append(p(t.pending,'muted'));
  if(data.manualVerification)root.append(p(data.verification?.state==='pending'?t.verificationPending:t.manual,'notice'));

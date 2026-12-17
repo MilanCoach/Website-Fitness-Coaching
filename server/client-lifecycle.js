@@ -3,7 +3,7 @@ import {recordEvent} from './onboarding-events.js';
 
 export async function activateReadyClients(env,stamp,clientId=null){
  const ready=await env.ONBOARDING_DB.prepare(`UPDATE coaching_clients SET status='active',updated_at=?1
- WHERE status='onboarding' AND lifecycle_override IS NULL AND (?2 IS NULL OR id=?2)
+ WHERE deleted_at IS NULL AND status='onboarding' AND lifecycle_override IS NULL AND (?2 IS NULL OR id=?2)
  AND EXISTS(SELECT 1 FROM onboarding_submissions s WHERE s.client_id=coaching_clients.id
    AND s.kind='contract' AND s.current=1 AND s.payment_status='paid'
    AND (s.contract_state='complete_verified' OR (s.contract_state='complete' AND NOT EXISTS
@@ -15,7 +15,7 @@ export async function activateReadyClients(env,stamp,clientId=null){
 }
 export async function notifyDepartures(env,mail,stamp,origin){
  if(!origin)return;
- const rows=(await env.ONBOARDING_DB.prepare("SELECT id,name,email,portal_access_until FROM coaching_clients WHERE status='left' AND portal_access_until>?1 AND departure_notice_at IS NULL").bind(stamp).all()).results||[];
+ const rows=(await env.ONBOARDING_DB.prepare("SELECT id,name,email,portal_access_until FROM coaching_clients WHERE deleted_at IS NULL AND status='left' AND portal_access_until>?1 AND departure_notice_at IS NULL").bind(stamp).all()).results||[];
  for(const row of rows){
   const until=new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(row.portal_access_until))+' (Europe/Berlin)';
   await env.ONBOARDING_DB.batch([
@@ -26,7 +26,7 @@ export async function notifyDepartures(env,mail,stamp,origin){
 }
 export async function changeClientStatus(env,input,owner,stamp){
  const status=input.status;if(!['active','onboarding','left','automatic'].includes(status))fail('invalid_client_status');
- const client=await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients WHERE id=?1').bind(input.clientId).first();if(!client)fail('client_not_found',404);
+ const client=await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients WHERE id=?1 AND deleted_at IS NULL').bind(input.clientId).first();if(!client)fail('client_not_found',404);
  if(status==='automatic'){
   await env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET lifecycle_override=NULL,updated_at=?1 WHERE id=?2").bind(stamp,input.clientId).run();
   await activateReadyClients(env,stamp,input.clientId);

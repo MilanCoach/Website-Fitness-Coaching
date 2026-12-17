@@ -14,7 +14,7 @@ export function createPlannerAuth({now=()=>Date.now(),mail,fetch=globalThis.fetc
  const db=env=>env.ONBOARDING_DB;
  const whatsapp=createWhatsAppVerification({now,fetch});
  const relyingParty=(env,origin)=>{const requested=new URL(origin),legacy=env.DOMAIN_MIGRATION_STAGE==='pwa'&&origin===env.DOMAIN_LEGACY_CLIENT_ORIGIN;const configured=legacy?requested:new URL(env.CLIENT_PORTAL_ORIGIN||env.ONBOARDING_ORIGIN||origin);if(configured.origin!==origin)fail('portal_origin_mismatch',403);if(configured.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(configured.hostname))fail('portal_https_required',503);return {rpID:configured.hostname,origin:configured.origin};};
- async function active(env,id){const c=await db(env).prepare("SELECT c.id,c.name,c.email,c.status,c.portal_access_until FROM coaching_clients c JOIN planner_profiles p ON p.client_id=c.id WHERE c.id=?1 AND p.enabled=1 AND (c.status<>'left' OR c.portal_access_until>?2)").bind(id,now()).first();if(!c)fail('client_sign_in_required',401);return c;}
+ async function active(env,id){const c=await db(env).prepare("SELECT c.id,c.name,c.email,c.status,c.portal_access_until FROM coaching_clients c JOIN planner_profiles p ON p.client_id=c.id WHERE c.id=?1 AND c.deleted_at IS NULL AND c.deleted_at IS NULL AND p.enabled=1 AND (c.status<>'left' OR c.portal_access_until>?2)").bind(id,now()).first();if(!c)fail('client_sign_in_required',401);return c;}
  async function issueEnrolment(env,id,actor,origin,{recovery=false,identityVerified=false,automatic=false,manualDelivery=false,manualAudit=null}={}){
   // Invitations follow the configured client origin even when issued from the
   // new public website. WebAuthn verification still checks its exact origin.
