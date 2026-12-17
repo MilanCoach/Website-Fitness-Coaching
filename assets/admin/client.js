@@ -1,4 +1,5 @@
 import {clientRoute,clientSections,sectionOf} from './workspace-data.js';
+import {renderClientReminders} from './reminders.js';
 import {renderCurrentRecords,renderClientLibrary,renderSchedule,plannerApi} from './records.js';
 import {unavailable} from './workspace.js';
 import {editContacts,privateNote,guarded} from './workspace-tools.js';
@@ -22,6 +23,7 @@ export async function renderClient(ctx,page){const client=ctx.clients.find(item=
  const body=e('div',{class:'client-profile-content client-content'}),layout=e('div',{class:'client-layout workspace-client-layout'},tabs,body);root.append(layout);const tab=page.tab||'overview';
  if(tab==='overview')body.append(attributionCard(ctx,{clientId:client.id,name:client.name}),deletionControl(ctx,client));
  if(tab==='records'){await renderCurrentRecords(ctx,client,body,{record:page.record});return;}
+ if(tab==='reminders'){renderClientReminders(ctx,client,body);return;}
  if(tab==='library'){await renderClientLibrary(ctx,client,body);return;}
  if(tab==='schedule'){await renderSchedule(ctx,client,body);return;}
  if(tab==='plans'){await renderClientPlans(ctx,client,body,{tab:page.planTab,kind:page.kind||'nutrition',sourcePlan:ctx.workspaceState.planCopies?.get(page.copy),assign:page.assign==='true',trainingTab:page.trainingTab||'history'});return;}

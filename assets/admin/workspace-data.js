@@ -1,11 +1,11 @@
 export const destinations = [
- ['overview','Work desk','overview'],['clients','Clients','clients'],['checkins','Check-ins','checkins'],['requests','Requests','document'],
+ ['overview','Work desk','overview'],['clients','Clients','clients'],['reminders','Reminders','reminders'],['checkins','Check-ins','checkins'],['requests','Requests','document'],
  ['programmes','Programmes','plans'],['onboarding','Onboarding','onboarding'],
  ['plans','Plan library','plans'],['payments','Billing','payments'],['referrals','Referrals','clients']
 ];
 export const clientSections = [
  ['overview','Overview'],['training','Training'],['nutrition','Nutrition'],['schedule','Schedule'],
- ['records','Current records'],['checkins','Check-ins'],['documents','Documents'],['payments','Billing'],
+ ['records','Current records'],['checkins','Check-ins'],['reminders','Reminders'],['documents','Documents'],['payments','Billing'],
  ['access','App access'],['library','Client library'],['history','Activity']
 ];
 export function clientRoute(id,section='overview') {
@@ -36,8 +36,14 @@ export function taskQueue(ctx) {
  for(const row of [...ctx.requests.pauses,...ctx.requests.cancellations])if(row.status==='received'){const c=ctx.clients.find(c=>c.id===row.client_id);add('billing-request:'+row.id,'Billing',row.type==='withdrawal'?'Review recorded withdrawal':row.start_date?'Review pause request':'Review cancellation',c,'Notice received; review the agreement and dates',{view:'payments',tab:'requests'},{stamp:row.created_at||row.received_at,name:row.name||c?.name});}
  for(const invoice of ctx.billing.invoices||[])if(invoice.status==='open'&&invoice.amountRemaining>0){const account=ctx.billing.accounts.find(a=>a.subscription_id===invoice.subscription),c=ctx.clients.find(c=>c.id===account?.client_id);add('invoice:'+invoice.id,'Billing','Review outstanding payment',c,new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(invoice.amountRemaining/100)+(invoice.nextAttempt?' · Retry scheduled':''),c?clientRoute(c.id,'payments'):{view:'payments',tab:'invoices'},{stamp:invoice.created});}
  for(const review of ctx.referralData?.reviews||[]){const c=ctx.clients.find(c=>c.id===review.client_id);add('referral:'+review.id,'Referrals','Review '+review.kind.replaceAll('_',' '),c,'Informational review; credit remains usable',{view:'referrals',id:review.id},{stamp:review.created_at,done:review.status!=='open'});}
+ for(const item of ctx.workspaceRecords?.reminders?.items||[]){
+  const c=ctx.clients.find(c=>c.id===item.client_id),rule=ctx.workspaceRecords.reminders.rules.find(r=>r.id===item.rule_id),done=item.status!=='pending';
+  if(!c||!rule||!done&&(!rule.enabled||c.lifecycle==='left')||!done&&item.due_at>now&&(item.snoozed_until||0)<=now)continue;
+  add('reminder:'+item.id,'Reminders',item.title,c,item.note||item.source?.label||'A personal follow-up',{view:'client',id:c.id,tab:'reminders'},{stamp:item.due_at,done,reminderItem:item,reminderRule:rule,snoozedUntil:item.snoozed_until||0});
+ }
+ if(ctx.workspaceRecords?.reminders)for(const c of ctx.clients.filter(c=>c.lifecycle==='active'&&!ctx.workspaceRecords.reminders.rules.some(r=>r.client_id===c.id)))add('reminder-setup:'+c.id,'Reminders','Set up personal reminders',c,'Choose the timing and follow-ups for this client',{view:'client',id:c.id,tab:'reminders'},{reminderSetup:true});
  for(const row of ctx.workspaceRecords?.followups||[]){const c=ctx.clients.find(c=>c.id===row.client_id);add('followup:'+row.id,'Follow-ups',row.title,c,'Due '+new Date(row.due_at).toLocaleDateString('en-GB',{timeZone:'Europe/Berlin'}),c?clientRoute(c.id):{view:'overview'},{name:c?.name||'General follow-up',stamp:row.due_at,done:!!row.completed_at,manual:row});}
- for(const task of tasks){const snooze=ctx.workspaceRecords?.snoozes?.find(row=>row.task_id===task.id);task.snoozedUntil=snooze?.until_at||0;task.snoozed=!task.done&&task.snoozedUntil>now;}
+ for(const task of tasks){const snooze=ctx.workspaceRecords?.snoozes?.find(row=>row.task_id===task.id);task.snoozedUntil=Math.max(task.snoozedUntil||0,snooze?.until_at||0);task.snoozed=!task.done&&task.snoozedUntil>now;}
  return tasks.sort((a,b)=>(a.done===b.done?0:a.done?1:-1)||(a.stamp||0)-(b.stamp||0)||a.name.localeCompare(b.name));
 }
 export function quickFind(ctx,query) {

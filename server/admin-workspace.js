@@ -3,9 +3,10 @@ import {clean,fail,hash,validEmail,json} from './onboarding-core.js';
 import {plannerEvent} from './planner-store.js';
 import {workspaceDefaults,saveWorkspaceDefaults} from './workspace-defaults.js';
 import {createArchiveJobs} from './archive-jobs.js';
+import {createAdminReminders} from './admin-reminders.js';
 
 export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
- const db=env=>env.ONBOARDING_DB,archives=createArchiveJobs({now});
+ const db=env=>env.ONBOARDING_DB,archives=createArchiveJobs({now}),reminders=createAdminReminders({now,store});
  const event=(env,id,kind,owner,detail={})=>plannerEvent(env,{clientId:id,kind,actor:owner,at:now(),detail});
  async function contact(env,input,owner){
   const c=await store.client(env,input.clientId);
@@ -46,7 +47,8 @@ export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
   return {ok:true,revision:c.contact_revision+1};
  }
  async function admin(env,action,input,owner){
-  if(action==='workspace-state')return json({defaults:(await workspaceDefaults(env)).values,followups:(await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[],snoozes:(await db(env).prepare('SELECT * FROM admin_task_snoozes').all()).results||[]});
+  if(action==='workspace-state')return json({defaults:(await workspaceDefaults(env)).values,followups:(await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[],snoozes:(await db(env).prepare('SELECT * FROM admin_task_snoozes').all()).results||[],reminders:await reminders.state(env)});
+  const reminderResponse=await reminders.admin(env,action,input,owner);if(reminderResponse)return reminderResponse;
   if(action==='defaults')return json(await workspaceDefaults(env));
   if(action==='defaults-save')return json(await saveWorkspaceDefaults(env,input,owner,now()));
   if(action==='archive-status')return json(await archives.status(env));

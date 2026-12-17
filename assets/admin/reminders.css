@@ -1,0 +1,70 @@
+body.mg-workspace .reminders-page{max-width:1280px}
+body.mg-workspace .reminder-intro{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:17px 0 23px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
+body.mg-workspace .reminder-intro strong{font-size:23px;font-weight:450;letter-spacing:-.4px}
+body.mg-workspace .reminder-intro p{margin:5px 0 0}
+body.mg-workspace .reminder-tabs{gap:4px}
+body.mg-workspace .reminder-client-group{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft);margin:0 0 18px}
+body.mg-workspace .reminder-group-heading{display:flex;align-items:center;gap:11px;padding:14px 18px;background:var(--panel)}
+body.mg-workspace .reminder-group-heading .textbutton{font-size:15px;font-weight:550;padding:0;min-height:24px;color:var(--text);justify-content:flex-start}
+body.mg-workspace .reminder-client-main{flex:1;min-width:0}
+body.mg-workspace .reminder-client-main h3{margin:0 0 3px}
+body.mg-workspace .reminder-client-main p{margin:2px 0 0}
+body.mg-workspace .reminder-card{padding:18px;border-top:1px solid var(--line);position:relative}
+body.mg-workspace .reminder-card.reminder-due:before{content:"";position:absolute;left:0;top:21px;width:2px;height:20px;background:var(--good);border-radius:2px}
+body.mg-workspace .reminder-card h3,body.mg-workspace .reminder-rule h3{font-size:15px;font-weight:550;margin:0 0 7px}
+body.mg-workspace .reminder-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+body.mg-workspace .reminder-card-top .badge{flex-shrink:0}
+body.mg-workspace .reminder-note{max-width:78ch;white-space:pre-wrap}
+body.mg-workspace .reminder-timing{font-size:12px;color:var(--muted);margin:7px 0 14px}
+body.mg-workspace .reminder-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px}
+body.mg-workspace a.button.reminder-whatsapp{border-color:color-mix(in srgb,var(--good) 45%,var(--line))!important;color:var(--good)!important;background:transparent!important;text-decoration:none}
+body.mg-workspace .reminder-no-phone{color:var(--muted);font-size:11px;padding:5px 0}
+body.mg-workspace .reminder-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:20px}
+body.mg-workspace .reminder-template-grid .panel{margin:0;display:flex;flex-direction:column;align-items:flex-start}
+body.mg-workspace .reminder-template-grid .panel>p{flex:1}
+body.mg-workspace .reminder-template-grid h3{margin-top:0}
+body.mg-workspace .reminder-client-list{margin-top:17px}
+body.mg-workspace .reminder-client-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+body.mg-workspace .reminder-client-row .reminder-actions{margin-top:0}
+body.mg-workspace .reminder-empty{padding:32px 22px}
+body.mg-workspace .reminder-empty h2{font-size:18px}
+body.mg-workspace .reminder-editor{width:min(520px,calc(100vw - 24px));max-width:520px;max-height:90dvh;overflow:auto;color:var(--text);background:var(--soft)}
+body.mg-workspace .reminder-editor h2{margin-bottom:0;font-size:21px}
+body.mg-workspace .reminder-editor-section{border-top:1px solid var(--line);margin-top:20px;padding-top:5px}
+body.mg-workspace .reminder-editor-section h3{font-size:13px;margin:12px 0}
+body.mg-workspace .reminder-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+body.mg-workspace .reminder-editor-summary{padding:12px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:12px;margin:15px 0}
+body.mg-workspace .reminder-history{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+body.mg-workspace .reminder-history summary{cursor:pointer;padding:7px 0;color:var(--muted)}
+body.mg-workspace .reminder-rule{margin-bottom:12px}
+body.mg-workspace .task-stack>.reminder-actions{padding:0 12px 12px 38px;margin:0}
+@media(max-width:700px){body.mg-workspace .reminder-template-grid{grid-template-columns:1fr}body.mg-workspace .reminder-client-row{flex-wrap:wrap}body.mg-workspace .reminder-client-row .reminder-actions{width:100%;padding-left:44px}body.mg-workspace .reminder-field-row{grid-template-columns:1fr;gap:0}body.mg-workspace .reminder-group-heading{padding:13px}body.mg-workspace .reminder-card{padding:15px}}
+
+/* Settings: one line per reminder, with the occasional controls folded away. */
+body.mg-workspace .reminder-settings-list{border-top:1px solid var(--line);margin:14px 0 0}
+body.mg-workspace .reminder-settings-row{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 2px;border-bottom:1px solid var(--line)}
+body.mg-workspace .reminder-settings-main{flex:1;min-width:0}
+body.mg-workspace .reminder-settings-main h3{margin:0;font-size:14px;font-weight:500;line-height:1.5}
+body.mg-workspace .reminder-settings-main p{margin:3px 0 0;font-size:11px}
+body.mg-workspace .reminder-settings-row .reminder-timing-button{margin-left:auto;font-size:12px;min-width:105px;justify-content:flex-end;color:var(--text);padding:5px 8px;flex-shrink:0}
+body.mg-workspace .reminder-timing-button:after{content:'›';font-size:17px;color:var(--muted);margin-left:5px}
+body.mg-workspace .reminder-switch{display:block;width:32px;height:20px;position:relative;flex:none;margin:0;cursor:pointer}
+body.mg-workspace .reminder-switch input{position:absolute!important;inset:0!important;opacity:0;width:100%!important;height:100%!important;margin:0!important;cursor:pointer}
+body.mg-workspace .reminder-switch>span{display:block;width:32px;height:20px;border:1px solid var(--line);border-radius:20px;background:var(--panel);pointer-events:none}
+body.mg-workspace .reminder-switch>span:after{content:'';position:absolute;left:4px;top:4px;width:12px;height:12px;background:var(--muted);border-radius:50%;transition:transform .12s}
+body.mg-workspace .reminder-switch input:checked+span{background:var(--text);border-color:var(--text)}
+body.mg-workspace .reminder-switch input:checked+span:after{background:var(--bg);transform:translateX(12px)}
+body.mg-workspace .reminder-switch:has(input:focus-visible){outline:2px solid var(--text);outline-offset:4px;border-radius:20px}
+body.mg-workspace .reminder-switch:has(input:disabled){opacity:.5;cursor:wait}
+body.mg-workspace .reminder-settings-footnote{font-size:11px;color:var(--muted);margin:15px 0 0}
+body.mg-workspace .reminder-settings-section{font-size:13px;color:var(--muted);margin:28px 0 0}
+body.mg-workspace .reminder-editor-simple .planner-dialog-head{padding-bottom:17px;margin-bottom:3px;border-bottom:0;background:transparent}
+body.mg-workspace .reminder-primary-timing{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:0 12px;align-items:start}
+body.mg-workspace .reminder-primary-timing .field:has(select[name=trigger]){grid-column:1/-1}
+body.mg-workspace .reminder-primary-timing .field:has(select[name=frequency]){grid-column:1/-1}
+body.mg-workspace .reminder-timing-preview{font-size:12px;color:var(--muted);margin:0 0 16px}
+body.mg-workspace .reminder-more-options{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;margin:8px 0 0;padding:0}
+body.mg-workspace .reminder-more-options>summary{font-size:12px;color:var(--muted);min-height:42px;padding:12px 0;cursor:pointer}
+body.mg-workspace .reminder-more-body{padding:5px 0 0}
+body.mg-workspace .reminder-editor-simple .dialog-actions{margin-top:8px;padding:14px 0 0;background:var(--soft);border:0}
+@media(max-width:550px){body.mg-workspace .reminder-settings-row{gap:10px;flex-wrap:wrap}body.mg-workspace .reminder-settings-main{min-width:130px}body.mg-workspace .reminder-settings-row .reminder-timing-button{min-width:0}body.mg-workspace .reminder-primary-timing{grid-template-columns:1fr}body.mg-workspace .reminder-settings-main h3{font-size:13px}}

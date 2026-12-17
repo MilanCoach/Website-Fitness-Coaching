@@ -1,4 +1,5 @@
 import {renderReferrals} from './referrals.js';
+import {renderReminders} from './reminders.js';
 import {mountWorkspace,loadWorkspaceStyles,renderDesk,renderRequestsPage,renderProgrammes} from './workspace.js';
 import {createReferences} from './references.js';
 import {renderWorkspaceSettings,applyAdminAppearance} from './settings.js';
@@ -65,6 +66,7 @@ export async function startAdmin({app,api,downloadFile}){
     else if(target.view==='checkins')await renderCheckins(ctx,target);
     else if(target.view==='clients'||target.view==='onboarding')renderClients(ctx,target);
     else if(target.view==='referrals')await renderReferrals(ctx,target);
+    else if(target.view==='reminders')renderReminders(ctx,target);
     else if(target.view==='payments')await renderPayments(ctx,target);
     else if(target.view==='requests')renderRequestsPage(ctx);
     else if(target.view==='programmes')renderProgrammes(ctx);

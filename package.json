@@ -45,7 +45,9 @@
     "test:admin-workspace-browser": "npm run build && node tests/admin-workspace-browser.mjs",
     "test:handoff-browser": "npm run build && node tests/handoff-browser.mjs",
     "setup:notifications": "node scripts/setup-notifications.mjs",
-    "test:notifications": "node --test tests/client-notifications*.test.mjs"
+    "test:notifications": "node --test tests/client-notifications*.test.mjs",
+    "test:reminders": "node --test tests/admin-reminders.test.mjs",
+    "test:reminders-browser": "npm run build && node tests/admin-reminders-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

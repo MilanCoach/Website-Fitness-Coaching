@@ -1,5 +1,15 @@
 // Shared user-facing API errors. Keep machine codes intact for callers.
 const common = {
+  invalid_reminder_config: 'Check the start, time, frequency and duration. Times use Europe/Berlin; choose another time if the clock change skips it.',
+  invalid_reminder_date: 'Choose a future date and time for this reminder.',
+  invalid_reminder_revision: 'Refresh the reminder list before saving this change.',
+  invalid_reminder_id: 'This reminder could not be identified. Reopen it from the list.',
+  reminder_title_required: 'Give this reminder a title.',
+  reminder_client_required: 'Choose the client this reminder is for.',
+  reminder_client_left: 'This client’s coaching has ended. Keep their reminder schedules paused.',
+  reminder_not_found: 'This reminder is no longer available. Refresh the list.',
+  invalid_reminder_action: 'Reopen this reminder and choose one of its available actions.',
+  reminder_undo_unavailable: 'A later reminder in this schedule has already been changed. Keep that work and edit the current reminder instead.',
   contact_code_invalid: 'That email verification code is incorrect. Ask the client to check the code and try again.',
   contact_verification_expired: 'This contact verification expired or the contact details changed. Start the contact update again.',
   invalid_contact_details: 'Enter the client’s full name and a valid email address.',
@@ -210,6 +220,7 @@ const own=(object,key)=>object&&Object.hasOwn(object,key)?object[key]:undefined;
 const admin = action => action.startsWith('admin/');
 export function apiErrorMessage(problem={}, {action='',messages={},status=0}={}) {
   const code=typeof problem?.code==='string'?problem.code:'';
+  if(code==='planner_conflict'&&action.startsWith('admin/plans/reminder-'))return 'This reminder changed since you opened it. Your entries are still here. Refresh the list and review the latest version before saving.';
   if(code==='planner_conflict'&&action==='admin/plans/profile')return 'Client settings changed since you opened them. Your changes are still on this page. Copy any unsaved text, reopen Client access & Home, review the latest settings and reapply your changes.';
   if(code==='client_sign_in_required'&&admin(action))return action==='admin/plans/setup-invitation'?common.portal_invitation_ineligible:'This client’s portal access is unavailable. Check the client’s access settings and coaching status. Your administrator session has not been ended by this error.';
   if(code==='verified_whatsapp_required'&&admin(action))return 'The client’s WhatsApp number must be verified before sending a setup code. Complete WhatsApp verification in the client overview.';
