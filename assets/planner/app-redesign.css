@@ -154,3 +154,8 @@ body.mg-client:has(#portal){position:fixed;inset:0;width:100%;height:100%;overfl
 .mg-client .app-login-screen>[data-portal-error]{grid-row:4;align-self:start;margin:12px 43px 0;font-size:14px}
 @media(max-width:350px){.mg-client .app-language-row{font-size:12px;gap:4px}.mg-client .app-language-control button{font-size:11px;padding-inline:4px}.mg-client .app-language-arrow{min-width:28px}.mg-client .home-heading .home-greeting{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.mg-client .app-spinner{animation-duration:1.5s}}
+
+/* Home menu: the approved stacked, anchored dropdown. */
+.mg-client .home-context-menu{position:fixed;inset:auto;margin:0;padding:7px 12px;border:1px solid var(--pl-line,#333);border-radius:10px;background:var(--pl-surface,#191919);color:var(--pl-text,#e9e9e9);box-shadow:0 10px 28px #0005;z-index:5000;max-width:calc(100vw - 24px);min-height:0;overflow:auto;max-height:calc(100dvh - 24px)}
+.mg-client .home-context-menu:not(:popover-open)[popover]{display:none}.mg-client .home-context-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:49px;padding:11px 6px;border:0;border-radius:5px;background:transparent;color:inherit;text-align:left;font:16px/1.45 Arial,Helvetica,sans-serif;cursor:pointer}.mg-client .home-context-menu button:hover{background:color-mix(in srgb,var(--pl-text) 6%,transparent)}.mg-client .home-context-menu svg{width:18px;height:18px;flex:none}.mg-client .home-context-menu hr{margin:6px 0;border:0;border-top:1px solid var(--pl-line,#333)}
+:root[data-app-theme=black] .mg-client .home-context-menu{background:#191919;border-color:#333;box-shadow:0 10px 28px #0009}

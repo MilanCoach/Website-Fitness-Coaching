@@ -1,3 +1,4 @@
+import {onQuantityIdle} from './input-idle.js';
 import {e,p,field,panel,askText,confirm,showError} from '../ui.js';
 import {clone,quantity,availableUnits,nutrientFactor,NUTRIENTS} from '../model.js';
 import {MACROS,nutrientColour} from './nutrients.js';
@@ -30,11 +31,12 @@ export function menu(anchor,items,{label='Actions',width=224}={}){
 }
 export function toast(message,undo){document.querySelector('.nut-toast')?.remove();const box=e('div',{class:'nut-toast',role:'status'},e('span',{},message));let timer;const clear=()=>{clearTimeout(timer);box.remove();};if(undo)box.append(action('Undo',run(async()=>{clear();await undo();})));document.body.append(box);timer=setTimeout(clear,8000);return clear;}
 export function quantityControl(item,changed,{label='Quantity',disabled=false}={}){
- const root=e('div',{class:'nut-quantity','data-no-tab-swipe':true}),input=e('input',{type:'text',inputmode:'decimal',value:number(item.quantity,6),'aria-label':label,disabled}),unit=action(item.unit||'g',null,'nut-unit',{'aria-label':label+' unit',disabled}),error=e('span',{class:'nut-input-error',role:'status',hidden:true});
+ const root=e('div',{class:'nut-quantity','data-no-tab-swipe':true,'data-guide-quantity':item.id||''}),input=e('input',{type:'text',inputmode:'decimal',value:number(item.quantity,6),'aria-label':label,disabled}),unit=action(item.unit||'g',null,'nut-unit',{'aria-label':label+' unit',disabled}),error=e('span',{class:'nut-input-error',role:'status',hidden:true});
  const resize=()=>{input.style.width='calc('+Math.max(1.5,Math.min(11,input.value.length+.4))+'ch + 14px)';};
  input.addEventListener('input',()=>{resize();try{const next=quantity(input.value);if(next>100000)throw new Error('Quantity is too large.');const before=item.quantity;item.quantity=next;try{nutrientFactor(item);}catch(e){item.quantity=before;throw e;}input.setCustomValidity('');error.hidden=true;changed?.();}catch(cause){input.setCustomValidity(cause.message);error.textContent=cause.message;error.hidden=false;}});
  input.addEventListener('blur',()=>{input.value=number(item.quantity,6);resize();input.setCustomValidity('');error.hidden=true;});
  unit.onclick=()=>menu(unit,availableUnits(item.food).map(next=>({label:({g:'Grams (g)',kg:'Kilograms (kg)',mg:'Milligrams (mg)',oz:'Ounces (oz)',lb:'Pounds (lb)',mL:'Millilitres (mL)'})[next]||next,checked:next===item.unit,onClick:()=>{const factor=nutrientFactor(item),per=nutrientFactor({...item,quantity:1,unit:next});item.quantity=factor/per;item.unit=next;input.value=number(item.quantity,6);unit.firstChild.textContent=next;resize();changed?.();}})),{label:'Unit',width:200});
+ onQuantityIdle(input,()=>root.dispatchEvent(new root.ownerDocument.defaultView.CustomEvent('nut:quantity-commit',{bubbles:true})));
  unit.append(e('span',{'aria-hidden':'true'},'⌄'));root.append(input,unit,error);resize();return root;
 }
 export function progress(total,goal,{key='kcal',left='Intake',right='Goal',rightValue,indeterminate=false}={}){

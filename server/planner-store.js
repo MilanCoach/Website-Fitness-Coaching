@@ -1,4 +1,5 @@
 import {homeSchedule} from '../assets/planner/home-model.js';
+import {guideProgress} from '../assets/planner/guide-model.js';
 import {protectNotes} from '../assets/planner/content.js';
 import {hashBytes,json,fail,clean} from './onboarding-core.js';
 import {archiveDigest} from './onboarding-replacements.js';
@@ -24,6 +25,7 @@ export function createPlannerStore({now=()=>Date.now(),pdf=makePlanPDF}={}){
  async function prepareProfile(env,id,input,{admin=false}={}){
   const previous=await profile(env,id);if(input.revision!==previous.revision)fail('planner_conflict',409);
   const p=input.preferences||previous.preferences,preferences={language:['en','de','fr','sr'].includes(p.language)?p.language:'en',massUnit:['g','oz','lb'].includes(p.massUnit)?p.massUnit:'g',weightUnit:['kg','lb'].includes(p.weightUnit)?p.weightUnit:'kg',theme:['light','dark','black','system'].includes(p.theme)?p.theme:'system',exerciseLanguage:['en','de','fr','sr'].includes(p.exerciseLanguage)?p.exerciseLanguage:'en',homeSchedule:validate(()=>homeSchedule(admin?p.homeSchedule:previous.preferences.homeSchedule,{strict:admin})),defaultRestSeconds:Number.isFinite(p.defaultRestSeconds)?Math.min(86400,Math.max(0,p.defaultRestSeconds)):90,distanceUnit:['km','mi','m','yd'].includes(p.distanceUnit)?p.distanceUnit:'km',nutritionDefault:typeof p.nutritionDefault==='string'&&/^(auto|coach|diary|personal:[a-zA-Z0-9_:-]{1,160})$/.test(p.nutritionDefault)?p.nutritionDefault:'auto',nutritionNotesRead:String(p.nutritionNotesRead||'').slice(0,160)};
+  preferences.appGuide=guideProgress(admin?previous.preferences.appGuide:p.appGuide??previous.preferences.appGuide);
   const guides=admin?Object.fromEntries(['overview','sleep','hydration','activity','supplements','trainingSetup'].map(key=>[key,clean(input.guides?.[key]||'',20000)])):previous.guides;
   const enabled=admin?input.enabled===true:previous.enabled;
   return {previous,preferences,guides,enabled};

@@ -3,7 +3,7 @@ import {e,p,button,selectField,safe,showError,panel,askText,confirm} from './ui.
 import {icon} from './icons.js';
 import {appText,appLocale,interfaceLanguages} from './app-locale.js';
 import {settingsRow,nestedHeading,contactSelector,contractActions,themeMode,applyAppTheme,rememberLanguage} from './app-controls.js';
-export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged,renderNotifications}){
+export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged,renderNotifications,applyGlobalPreferences=true}){
  let screen='root',timer,pending={},picks={},saving=Promise.resolve(),generation=0;
  const lang=()=>getData()?.profile.preferences.language||'en',t=key=>appText(lang(),key),row=(key,fn,options={})=>settingsRow(t(key),safe(fn),options);
  const show=async next=>{screen=next;await renderApp();};
@@ -14,7 +14,7 @@ export function createSettings({getData,api,navigate,renderApp,setProfile,signOu
    if(currentGeneration!==generation||!getData())return;const profile=getData().profile,clientId=profile.clientId;
    let overlay;const started=performance.now(),root=document.querySelector('#portal');
    if(switching){overlay=e('div',{class:'app-language-overlay',role:'status','aria-live':'assertive'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));document.body.append(overlay);root.inert=true;root.setAttribute('aria-busy','true');}
-   try{const next=await api('profile',{...profile,preferences:{...profile.preferences,...patch}});if(currentGeneration!==generation||getData()?.profile.clientId!==clientId)return;setProfile(next);if(patch.language)rememberLanguage(patch.language);if(patch.theme)applyAppTheme(patch.theme);for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];await onPreferencesChanged(patch);}
+   try{const next=await api('profile',{...profile,preferences:{...profile.preferences,...patch}});if(currentGeneration!==generation||getData()?.profile.clientId!==clientId)return;setProfile(next);if(patch.language&&applyGlobalPreferences)rememberLanguage(patch.language);if(patch.theme&&applyGlobalPreferences)applyAppTheme(patch.theme);for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];await onPreferencesChanged(patch);}
    finally{if(overlay)await new Promise(resolve=>setTimeout(resolve,Math.max(0,250-(performance.now()-started))));overlay?.remove();if(switching){root.inert=false;root.removeAttribute('aria-busy');}}
   };
   const result=saving.catch(()=>{}).then(work);saving=result;return result;

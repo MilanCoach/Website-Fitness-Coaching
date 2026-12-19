@@ -1,0 +1,34 @@
+{
+  "originals": [
+    "assets/check-in/client.js",
+    "assets/planner/app-redesign.css",
+    "assets/planner/client.js",
+    "assets/planner/home.js",
+    "assets/planner/icons.js",
+    "assets/planner/navigation.js",
+    "assets/planner/nutrition/client.js",
+    "assets/planner/nutrition/components.js",
+    "assets/planner/settings.js",
+    "assets/training/client.js",
+    "server/planner-store.js"
+  ],
+  "created": [
+    "assets/planner/guide-copy.js",
+    "assets/planner/guide-locale.js",
+    "assets/planner/guide-model.js",
+    "assets/planner/guide-motion.js",
+    "assets/planner/guide-practice.js",
+    "assets/planner/guide-preview-entry.js",
+    "assets/planner/guide-topics.js",
+    "assets/planner/guide-workspace.js",
+    "assets/planner/guides.css",
+    "assets/planner/guides.js",
+    "assets/planner/home-menu.js",
+    "assets/planner/nutrition/input-idle.js",
+    "scripts/build-guide-preview.mjs",
+    "tests/app-guides.test.mjs",
+    "tests/guide-motion.test.mjs",
+    "tests/home-menu.test.mjs",
+    "tests/nutrition-input-idle.test.mjs"
+  ]
+}

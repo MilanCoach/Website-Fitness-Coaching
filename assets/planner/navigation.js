@@ -43,7 +43,7 @@ export function tabNavigation({cover,show,current,onError=()=>{},motion=()=>wind
 
 export function tabSwipes({target=document,tabs,current,navigate,enabled=()=>true}={}){
  let start=null;
- const blocked=node=>!(node instanceof Element)||!!node.closest('input,textarea,select,button,a,dialog,summary,[contenteditable=true],[data-no-tab-swipe],.planner-tabs,.training-reordering,.meals-reordering');
+ const blocked=node=>!(node instanceof Element)||!!node.closest('input,textarea,select,a,dialog,summary,[contenteditable=true],[data-no-tab-swipe],.planner-tabs,.training-reordering,.meals-reordering')||!!node.closest('button')&&!node.closest('.portal-nav');
  function begin(event){
   start=null;if(!enabled()||event.touches.length!==1||document.querySelector('dialog[open]')||blocked(event.target)||!event.target.closest('#portal'))return;
   const point=event.touches[0];if(point.clientX<24||point.clientX>window.innerWidth-24)return;
