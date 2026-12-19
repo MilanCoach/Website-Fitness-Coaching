@@ -1,12 +1,13 @@
+import {acceptOfferButton} from './contract-approval.js';
 import {el as e,button,paragraph as p} from '../coaching/ui.js';
 
 export function workflowGroups(clients,reviews=[]) {
  const current=clients.filter(client=>client.lifecycle!=='left');
- const pending=(client,kind)=>client[kind]&&!(client.reviewedDocumentIds||[]).includes(client[kind].id);
+ const pending=(client,kind)=>client[kind]&&(kind==='contract'&&client.contract.contract_state==='provider_pending'||!(client.reviewedDocumentIds||[]).includes(client[kind].id));
  return [
   {id:'contracts',label:'Contracts to review',rows:current.filter(client=>pending(client,'contract')).map(client=>({client,document:client.contract}))},
   {id:'questionnaires',label:'Questionnaires to review',rows:current.filter(client=>pending(client,'questionnaire')).map(client=>({client,document:client.questionnaire}))},
-  {id:'awaiting',label:'Awaiting questionnaire',rows:current.filter(client=>client.contract&&!client.questionnaire).map(client=>({client,document:client.contract}))},
+  {id:'awaiting',label:'Awaiting questionnaire',rows:current.filter(client=>(client.contract?.contract_state||'complete').startsWith('complete')&&client.contract&&!client.questionnaire).map(client=>({client,document:client.contract}))},
   ...['training','nutrition'].map(kind=>({id:kind,label:kind==='training'?'Training plans':'Nutrition plans',rows:current.filter(client=>client.questionnaire&&!(client.publishedPlanKinds||[]).includes(kind)).map(client=>({client,kind}))})),
   {id:'changes',label:'Client change requests',rows:reviews.map(review=>({client:clients.find(client=>client.id===review.client_id),review})).filter(row=>row.client)}
  ];
@@ -22,6 +23,7 @@ export function renderWorkflow(ctx) {
   const group=groups.find(group=>group.id===selected);list.setAttribute('aria-labelledby','workflow-'+selected);
   if(!group.rows.length)list.append(p('Nothing waiting here.','empty-state'));
   for(const row of group.rows){const client=row.client,controls=e('div',{class:'heading-actions'}),description=row.review?'Plan change requested '+age(row.review.submitted_at):row.kind?'Publish a '+row.kind+' plan to complete this task.':(row.document.kind==='contract'?'Signed contract ':'Completed questionnaire ')+age(row.document.created_at);
+   if(row.document?.contract_state==='provider_pending')controls.append(acceptOfferButton(ctx,client));
    if(row.document){controls.append(button('View document',()=>ctx.preview(row.document)));if(!(client.reviewedDocumentIds||[]).includes(row.document.id))controls.append(button('Mark reviewed',()=>ctx.mutate('admin/document-reviewed',{id:row.document.id},'Document marked as reviewed.').catch(()=>{}),'secondary'));}
    if(row.kind)controls.append(button('Create plan',()=>ctx.go({view:'client',id:client.id,tab:'plans',kind:row.kind})));
    if(row.review)controls.append(button('Review changes',()=>ctx.go({view:'client',id:client.id,tab:'plans',planTab:row.review.kind==='training'?'logs':'requests'})));

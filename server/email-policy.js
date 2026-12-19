@@ -51,9 +51,9 @@ export async function boundedEmailBytes(response){
  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max)throw new Error('PDF is too large');chunks.push(value);}}catch(error){await reader.cancel();throw error;}
  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}return bytes;
 }
-async function contractAttachment(env,submissionId){
+async function contractAttachment(env,submissionId,providerAcceptance=false){
  const row=await env.ONBOARDING_DB.prepare("SELECT * FROM onboarding_submissions WHERE id=?1 AND kind='contract' AND current=1").bind(submissionId).first();
- if(!row||!row.contract_state?.startsWith('complete'))throw new Error('Final contract is unavailable');
+ if(!row||!row.contract_state?.startsWith('complete')&&!(providerAcceptance&&row.contract_state==='provider_acceptance_sending'&&!row.offer_withdrawn_at))throw new Error('Final contract is unavailable');
  const object=await env.ONBOARDING_FILES.get(row.manifest_key);if(!object)throw new Error('Final contract is unavailable');const manifest=await object.json();
  const file=manifest.files.find(f=>f.id==='contract-final')||manifest.files.find(f=>f.id==='document');
  if(!file||file.ownerOnly||!file.key.startsWith('submissions/'+row.id+'/'))throw new Error('Final contract is unavailable');
@@ -75,7 +75,7 @@ export async function buildIntakeReviewedPayload(env,job,{fetch=globalThis.fetch
  else data={...await identityFor(env,to,data),...data};
  if(kind==='contractComplete'){
   data.submissionId||=/^(?:complete-|client-)([a-f0-9-]{36})/.exec(job.id)?.[1];
-  attachments=[await contractAttachment(env,data.submissionId)];
+  attachments=[await contractAttachment(env,data.submissionId,data.providerAcceptance===true)];
  }
  if(kind==='questionnaireComplete'){data={firstName:data.firstName};}
  if(kind==='invoiceIssued'){

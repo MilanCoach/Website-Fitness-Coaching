@@ -6,9 +6,10 @@ import { CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, LANGUAGES, monthlyPeri
 const ink=rgb(.13,.15,.17), muted=rgb(.38,.41,.44), line=rgb(.78,.79,.80);
 import { contractText } from '../assets/onboarding/text.js';
 export { contractText };
-export async function makePDF({env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}) {
+export async function makePDF({env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[],providerApproval=null}) {
  const pdf=await PDFDocument.create();pdf.registerFontkit(fontkit);
- pdf.setTitle(kind==='questionnaire'?'Onboarding questionnaire':kind==='mandate'?'SEPA Direct Debit Mandate':'Fitness coaching contract');
+ const pendingOffer=kind==='contract'&&snapshot.formation==='provider_acceptance_v1'&&!providerApproval;
+ pdf.setTitle(kind==='questionnaire'?'Onboarding questionnaire':pendingOffer?'Coaching offer — approval pending':kind==='mandate'?'SEPA Direct Debit Mandate':'Fitness coaching contract');
  pdf.setAuthor('Milan Grubor Coaching');pdf.setCreationDate(new Date(createdAt));pdf.setModificationDate(new Date(createdAt));
  const load=async file=>{
   const response=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/fonts/'+file,origin)));
@@ -62,6 +63,9 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   text('The payer is notified of the amount and collection date at least 14 calendar days before collection. A notification may cover several collections.');
   text('The payer may differ from the Client. This mandate creates no separate guarantee and does not change the Client’s payment obligations. The privacy notice also applies to payer and mandate data.');
   ensure(100);y-=28;text('Signature of authorised account signer',{font:bold});text('Name / role: _________________________________________');text('Place / date: __________________________________________');
+ }else if(kind==='withdrawal'){
+  heading('Model withdrawal form',true);
+  for(const section of snapshot.sections.filter(section=>section.title==='Model withdrawal form'))for(const paragraph of section.paragraphs)text(contractText(paragraph,snapshot,identity));
  }else if(kind==='questionnaire'){
   heading('Onboarding questionnaire',true);
   heading('Client details');
@@ -73,6 +77,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   if(identity.whatsappSame!==false)text('Telephone is also the client’s WhatsApp number.',{size:9,color:muted});
   for(const section of snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS){
    heading(section.title);
+   if(section.id==='health'&&data.answers.discussHealth){text('The client would rather discuss this section directly. No health-detail answers were submitted in this section.');continue;}
    for(const field of section.fields){
     if(field.showIf&&data.answers[field.showIf]!==(field.showValue||'Yes'))continue;
     if(['unlimitedDays','unlimitedTime','noSessionPreference'].includes(field.id))continue;
@@ -87,7 +92,7 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
     }else if(field.id==='sessions')answer('Preferred sessions per week',data.answers.noSessionPreference?'No preference':data.answers.sessions);
     else if(field.id==='sessionMinutes')answer('Time available per session',data.answers.unlimitedTime?'No time limitation':data.answers.sessionMinutes?`${data.answers.sessionMinutes} minutes`:'Not provided');
     else if(field.id==='availableDays')answer(field.label,data.answers.unlimitedDays?'No limitation — Monday to Sunday':data.answers.availableDays);
-    else answer(field.label,data.answers[field.id]);
+    else {const labels={under1:'Under 1 year','1to2':'1–2 years','3to4':'3–4 years','5plus':'5+ years',gym:'Gym',home:'Home',other:'Somewhere else',none:'No particular diet',vegetarian:'Vegetarian',vegan:'Vegan',targets:'Macro and calorie targets',meals:'Defined meals',swaps:'Meals with swappable ingredients',prep:'Meal prep',unsure:'Not sure',stove:'Stove / hob',oven:'Oven',microwave:'Microwave',airfryer:'Air fryer',blender:'Blender',up:'Going up',down:'Going down',stable:'Roughly stable',yes:'Yes',no:'No'};let value=data.answers[field.id];if(field.type==='radio'||field.type==='checks')value=Array.isArray(value)?value.map(v=>labels[v]||v):labels[value]||value;answer(field.label,value);}
    }
   }
   heading('Confirmation');text('The client confirmed that this information is accurate to the best of their knowledge.');
@@ -97,20 +102,21 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   if(!attachments.length)text('No attachments were provided with this questionnaire.');
   else attachments.forEach((a,i)=>{answer(`${i+1}. Filename`,a.name);text(`File size: ${(a.size/1024/1024).toFixed(2)} MB`,{size:9,color:muted});answer('Description (optional)',a.description||'No description provided.');});
  }else{
-  heading('Fitness coaching contract',true);
+  heading(pendingOffer?'Your coaching offer':'Fitness coaching contract',true);if(pendingOffer)text('PROVIDER ACCEPTANCE PENDING. Your offer can be withdrawn free before acceptance. It expires without charge if the provider does not accept by email within seven calendar days of receipt.',{font:bold});
   text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
-  text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone].join('\n'));
+  text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone,snapshot.provider.vatId?'VAT ID: '+snapshot.provider.vatId:null].filter(Boolean).join('\n'));
   text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
   text('Payment: '+(['stripe','stripe_only'].includes(snapshot.paymentSystem)?'Stripe Checkout: SEPA Direct Debit (recommended), or automatic card payments including Apple Pay and Google Pay where supported. All payments are in euros.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
   if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
-  for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));}
+  for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:snapshot.formation==='provider_acceptance_v1'?'[When the provider’s acceptance email reaches the Client]':data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));}
   heading('Online acceptance and separate choices');
   for(const consent of snapshot.consents||CONSENTS)text((data.consents[consent.id]?'[X] ':'[ ] ')+consent.label);
   if(data.stripeRecurringConsent)text('[X] I agree to authorise recurring payments through Stripe Checkout at '+offerText(offer)+', beginning on '+snapshot.startDate+', until cancelled under this contract. The initial payment includes '+money(parts.assessment)+' assessment and starting plan.');
   text('Supplying media is voluntary. Nudity and sexualised content are excluded. Consent may be withdrawn by email or WhatsApp without affecting earlier lawful processing. No advertising or publication is authorised.');
-  heading('Acceptance record');
-  answer('Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
-  if(Number.isFinite(snapshot.approvedAt))answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
+  heading(snapshot.formation==='provider_acceptance_v1'?'Offer and acceptance record':'Acceptance record');
+  answer(snapshot.formation==='provider_acceptance_v1'?'Client offer':'Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
+  if(snapshot.formation!=='provider_acceptance_v1'&&Number.isFinite(snapshot.approvedAt))answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
+  if(providerApproval)answer('Provider acceptance declaration',providerApproval.by+' — '+new Date(providerApproval.at).toISOString()+'\nThis declaration takes effect when the acceptance email and attached contract reach the Client.');
   for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
   if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
   answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);

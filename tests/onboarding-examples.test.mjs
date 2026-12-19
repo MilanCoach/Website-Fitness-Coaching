@@ -16,38 +16,36 @@ const bundled=build({entryPoints:[new URL('../assets/onboarding/app.js',import.m
 async function render(t,kind){
  const html=await readFile(new URL('../onboarding.html',import.meta.url),'utf8'),dom=new JSDOM(html,{url:'https://coaching.example/onboarding/example/'+kind,runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,requests=[],downloads=[];
  Object.defineProperty(w.crypto,'subtle',{value:webcrypto.subtle});Object.defineProperty(w.crypto,'randomUUID',{value:()=>webcrypto.randomUUID()});
- Object.assign(w,{TextEncoder,TextDecoder,structuredClone,indexedDB:new IDBFactory(),CSS:{escape:s=>s},fetch:async(...args)=>{requests.push(args);throw new Error('Public examples must not send private API requests.');}});
+ Object.assign(w,{TextEncoder,TextDecoder,structuredClone,indexedDB:new IDBFactory(),CSS:{escape:s=>s},fetch:async(...args)=>{const pathname=new URL(args[0],w.location.origin).pathname;if(pathname.startsWith('/assets/onboarding/')&&!pathname.includes('..'))return new Response(await readFile(new URL('.'+pathname,root)));requests.push(args);throw new Error('Public examples must not send private API requests.');},ResizeObserver:class{observe(){}disconnect(){}},matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}})});
+ const append=w.document.head.append.bind(w.document.head);w.document.head.append=(...nodes)=>{append(...nodes);for(const node of nodes)if(node.tagName==='LINK')queueMicrotask(()=>node.dispatchEvent(new w.Event('load')));};w.scrollTo=()=>{};
  w.HTMLElement.prototype.scrollIntoView=function(){};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(value){this.returnValue=value;this.open=false;this.dispatchEvent(new w.Event('close'));};
  w.URL.createObjectURL=blob=>{downloads.push(blob);return 'blob:https://coaching.example/local-document';};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){};
  w.eval(await readFile(new URL('../assets/vendor/libphonenumber-max.js',import.meta.url),'utf8'));
- w.eval(await bundled);await until(()=>w.document.querySelector('#document-form')||w.document.body.textContent.includes('Document unavailable'));
- assert.ok(w.document.querySelector('#document-form'),w.document.body.textContent);
+ w.eval(await bundled);await until(()=>w.document.querySelector('#document-form,#intake')||w.document.body.textContent.includes('Document unavailable'));
+ assert.ok(w.document.querySelector('#document-form,#intake'),w.document.body.textContent);
  t.after(()=>dom.window.close());
- const input=(selector,value)=>{const node=w.document.querySelector(selector);assert.ok(node,selector);if(node.type==='checkbox')node.checked=value;else node.value=value;node.dispatchEvent(new w.Event(node.type==='checkbox'?'change':'input',{bubbles:true}));return node;};
+ const input=(selector,value)=>{const node=w.document.querySelector(selector);assert.ok(node,selector);if(['checkbox','radio'].includes(node.type))node.checked=value;else node.value=value;node.dispatchEvent(new w.Event(node.type==='checkbox'?'change':'input',{bubbles:true}));return node;};
  return {w,input,requests,downloads,findButton:label=>[...w.document.querySelectorAll('button')].find(b=>b.textContent===label)};
 }
-test('public contract uses the production form: fields, terms, referral, submission, downloads and payment setup all work',async t=>{
+test('public contract uses the production offer form and keeps payment blocked pending acceptance',async t=>{
  const {w,input,requests,downloads,findButton}=await render(t,'contract');
- assert.equal(w.document.querySelectorAll('.contract-details').length,3);assert.equal(w.document.querySelector('[data-path="paymentMethodPreference"]:checked').value,'sepa_debit');
- for(const [field,value]of Object.entries({name:'Alex Tester',birthDate:'1999-02-01',street:'Client Street 2',postcode:'24103',city:'Kiel',email:'alex@example.com',phone:'+4915123456789'}))input('#identity-'+field,value);
- input('#identity-country','Germany');input('#consent-accept',true);input('#consent-privacy',true);input('[data-path="stripeRecurringConsent"]',true);
- const disclosure=w.document.querySelector('.intake-referral details');disclosure.open=true;input('[name=referralCode]','MG-7K4M-9Q2R-8V6N');findButton('Apply').click();await until(()=>w.document.querySelector('.referral-saved').textContent.includes('saved'));
+ assert.ok(w.document.querySelector('#mgcontract'));assert.equal(w.document.querySelectorAll('.chapter').length>10,true);
+ for(const [field,value]of Object.entries({name:'Alex Tester',birthDate:'1999-02-01',street:'Client Street 2',postcode:'24103',city:'Kiel',email:'alex@example.com',phone:'+4915123456789'}))input('#'+field,value);
+ input('#country','Germany');for(const id of ['accept','privacy','whatsapp','health'])input('#consent-'+id,true);input('[data-path="stripeRecurringConsent"]',true);
  assert.equal(w.document.querySelector('#document-form').checkValidity(),true,[...w.document.querySelectorAll(':invalid')].map(n=>n.id+':'+n.validationMessage).join(', '));
  w.document.querySelector('#document-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>findButton('Download'));
+ assert.match(w.document.body.textContent,/awaiting approval/);assert.equal(findButton('Open payment setup'),undefined);
  findButton('Download').click();await until(()=>downloads.length===1);findButton('Download all documents as ZIP').click();await until(()=>downloads.length===2);
- findButton('Open payment setup').click();await until(()=>findButton('Continue to secure payment setup'));
- findButton('Continue to secure payment setup').click();await until(()=>w.document.body.textContent.includes('Payment method saved'));
- assert.equal(requests.length,0);assert.doesNotMatch(w.document.body.textContent,/demo|warning|sample only/i);
+ assert.equal(requests.length,0);
 });
-test('public questionnaire keeps its existing fields, offers sharing before app setup and produces downloads',async t=>{
+test('public questionnaire uses topic and all-section views with age, sex and personal availability',async t=>{
  const {w,input,requests,findButton}=await render(t,'questionnaire');
- assert.ok(w.document.querySelector('#answers-goals'));assert.ok(w.document.querySelector('.questionnaire-referral'));assert.equal(w.document.querySelectorAll('.contract-details').length,0);
- for(const field of w.document.querySelectorAll('textarea[data-path]'))input('#'+field.id,'Information for my coaching.');
- input('[data-path=accurate]',true);w.document.querySelector('#document-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
- await until(()=>findButton('Download')||w.document.querySelector('dialog[open]'));
- const confirm=findButton('Continue');if(confirm)confirm.click();await until(()=>findButton('Download'));
- assert.ok(findButton('Download all documents as ZIP'));assert.ok(w.document.querySelector('.questionnaire-referral'));assert.equal(requests.length,0);
+ assert.ok(w.document.querySelector('#goalsText'));assert.equal(w.document.querySelector('[name=availableDays]'),null);assert.ok(w.document.querySelector('#derived-age').value);
+ input('#goalsText','Information for my coaching.');input('[name=experience][value=under1]',true);input('[name=sex][value=M]',true);input('#height','180');input('#weight','80');input('#privateHealth',true);input('[name=trainingLocation][value=gym]',true);input('#gymName','My gym');input('#availabilityRestrictions','No Tuesdays');input('[data-path=accurate]',true);
+ w.document.querySelector('[data-mode-choice=all]').click();assert.equal(w.document.querySelector('#availabilityRestrictions').value,'No Tuesdays');
+ w.document.querySelector('#intake').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>findButton('Download'));
+ assert.ok(findButton('Download all documents as ZIP'));assert.equal(requests.length,0);
 });
 test('example downloads use the real PDF generator and ZIP exporter, including complete filled answers and selected files',async t=>{
  const previousLocation=globalThis.location,previousFetch=globalThis.fetch,previousSession=globalThis.sessionStorage;

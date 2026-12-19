@@ -1,9 +1,9 @@
-export const CONTENT_VERSION = '2026-12-16-onboarding-2';
+export const CONTENT_VERSION = '2026-12-19-provider-approval-30-day';
 export const LANGUAGES = [{code:'en',name:'English',ready:true},{code:'fr',name:'Français',ready:false},{code:'de',name:'Deutsch',ready:false},{code:'sr',name:'Srpski',ready:false}];
 
 export const SEPA_COUNTRIES = new Set('AD AL AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM VA AX BL GF GP MF MQ PM RE YT GG JE IM'.split(' '));
 export const MAX_FILES=10, MAX_FILE_BYTES=10*1024*1024;
-export const FILE_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',txt:'text/plain',csv:'text/csv'};
+export const FILE_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',heic:'image/heic',webp:'image/webp',txt:'text/plain',csv:'text/csv',pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
 export const CLIENT_FIELDS=[
  {id:'name',label:'Full Name',auto:'name',required:true,hint:'Use the name that should appear on your contract.'},
  {id:'birthDate',label:'Date of birth',type:'date',auto:'bday',required:true,hint:'Coaching is available from age 16. Clients under 18 need separate guardian approval.'},
@@ -24,65 +24,361 @@ export function birthDateBounds(now=Date.now()){
  return {min:date(100),max:date(16)};
 }
 export const CONSENTS=[
- {id:'accept',required:true,label:'I have read and accept the coaching contract and confidentiality terms. I understand the price is €200 per month and coaching continues until cancelled.'},
- {id:'privacy',required:true,label:'I have received the privacy notice and withdrawal information.'},
- {id:'earlyStart',label:'I expressly request that coaching services, including the initial assessment and plan, begin on the agreed start date before the 14-day withdrawal period has expired.'},
- {id:'whatsapp',label:'I request coaching messages at my supplied WhatsApp number. WhatsApp is the sole coaching channel; I may ask for contact to stop at any time.'},
- {id:'whatsappHealth',label:'I explicitly consent to relevant health information being processed through the WhatsApp recipients described in the privacy notice for my coaching.'},
- {id:'health',label:'I explicitly consent to Milan Grubor Coaching processing relevant health information and health-revealing coaching records for assessment, planning, adaptations and progress review as described in the privacy notice.'},
- {id:'media',label:'I explicitly consent to Milan Grubor Coaching processing and storing media I choose to provide for my coaching, including any health information revealed, to assess my needs and provide coaching and feedback. No advertising or publication is authorised.'}
+  {
+    "id": "accept",
+    "required": true,
+    "label": "I have read the proposed coaching contract and confidentiality terms and offer to enter into them. If Milan accepts by email, I agree to pay €180 every 30 days from the agreed coaching start date, with coaching continuing until cancelled."
+  },
+  {
+    "id": "privacy",
+    "required": true,
+    "label": "I have received the privacy notice and withdrawal information."
+  },
+  {
+    "id": "earlyStart",
+    "label": "If my offer is accepted, I expressly request that coaching services, including questionnaire review, the initial assessment and plan preparation, begin on the agreed start date before the 14-day withdrawal period has expired.",
+    "required": false
+  },
+  {
+    "id": "whatsapp",
+    "label": "I request coaching messages and coordination at my supplied WhatsApp number. Health information through WhatsApp requires my separate choice below. I may ask for messages to stop at any time.",
+    "required": true
+  },
+  {
+    "id": "whatsappHealth",
+    "label": "I explicitly consent to relevant health information being processed for my coaching through the WhatsApp recipients described in the privacy notice. I can withdraw this consent at any time. If I decline or withdraw it, we use the app for health information instead.",
+    "required": false
+  },
+  {
+    "id": "health",
+    "label": "I explicitly consent to Milan Grubor Coaching processing relevant health information and health-revealing coaching records for assessment, planning, adaptations and progress review as described in the privacy notice.",
+    "required": true
+  },
+  {
+    "id": "media",
+    "label": "I explicitly consent to Milan Grubor Coaching processing and storing media I choose to provide for my coaching, including any health information revealed, to assess my needs and provide coaching and feedback. No advertising or publication is authorised.",
+    "required": false
+  }
 ];
 export const CLAUSE_HINTS={
- '2.2':'The 72 hours start only when all three conditions are met: your agreed start date has arrived, your first payment has been received, and all necessary onboarding information is complete. For example, if the last item arrives on Tuesday at 12:00, the deadline is Friday at 12:00.',
- '4.1':'If coaching starts on 10 April, your paid month runs from 10 April to 9 May. It renews automatically until cancelled. For a start on the 31st, month-end is used in shorter months.',
- '4.2':'The €50 assessment and starting plan are included in your first €200 payment. They are not an additional onboarding charge.',
- '5.1':'Coaching is paid monthly and continues automatically until cancelled. There is no fixed annual commitment.',
- '5.2':'If coaching starts on 10 April and ordinary cancellation is received on 20 April, coaching ends on 9 May. This differs from the initial 14-day withdrawal right.',
- '6.1':'Calendar half-months mean the 1st–15th or the 16th–month-end. For example, an agreed pause from 1–15 June gives a €100 reduction at the current monthly price.',
- '6.6':'At €200 per month, one agreed calendar half-month pause reduces fees by €100; both halves reduce them by €200. Credits already applied are taken into account in any refund.',
- '6.7':'Your usual payment dates stay the same during a pause. For example, payments normally due on the 10th remain due on the 10th; the agreed pause credit is applied separately.',
- '6.8':'Suppose your paid month ends on 9 June and your agreed pause covers 1–15 June. If you cancel on 25 May and confirm you will not resume, the contract ends on 1 June. If that notice arrives on 5 June, it ends immediately on 5 June. The entire remaining period to the ordinary cancellation date must be paused.',
- 'Confidential communications':'You can leave a lawful review, seek confidential professional advice, and use communications where needed to exercise your rights. Publishing private chats or screenshots can require permission.',
- 'Effects of withdrawal':'Ordinary cancellation ends ongoing coaching under section 5. Withdrawal is your initial 14-day right. If you expressly request an early start, lawful compensation is based on services actually supplied and is capped at €50. It is not automatically a €50 charge. Starting services alone does not extinguish your withdrawal right.'
+  "2.2": "Reviewing your answers, assessing your needs and preparing the plan are already coaching work, so your paid cycle starts on the agreed date. The 72-hour delivery deadline runs from the last of these three events: that date arrives, your first payment is received, and the necessary onboarding information is complete. If the last item arrives on Tuesday at 12:00, the deadline is Friday at 12:00.",
+  "4.1": "Each paid cycle is 30 days long. For example, a cycle starting on 10 January ends on 8 February; the next starts on 9 February. Your payment date follows that cycle.",
+  "4.2": "Your first €180 payment is €50 onboarding plus €130 coaching. The €50 is already included. Every later 30-day cycle costs €180 for ongoing coaching.",
+  "5.1": "Your first paid period is 30 days. Coaching then continues until cancelled; you are not committing to a fixed annual term.",
+  "5.2": "If your paid cycle starts on 10 January and you cancel on 20 January, it normally ends on 8 February. The legal limit in this clause can provide an earlier end. Your initial 14-day withdrawal right is separate.",
+  "6.1": "Your annual allowance is 30 days, taken together or as two 15-day blocks. A 15-day block can start on any agreed date; it is not tied to calendar half-months.",
+  "6.6": "At your €180 cycle price, a 15-day pause reduces fees by €90, and a 30-day pause by €180. Credits already applied are included when settling a refund.",
+  "6.7": "An agreed pause does not restart the 30-day payment clock. If the next payment is due on 9 February, that date remains scheduled; the pause adjustment is applied separately.",
+  "6.8": "If your remaining time until the ordinary cancellation date is entirely covered by an agreed pause and you confirm that coaching will not resume, the earlier-ending rule applies. Your notice and the agreed pause dates determine the date.",
+  "Confidential communications": "You can leave a lawful review, seek confidential professional advice, and use communications where needed to exercise your rights. Publishing private chats or screenshots can require permission.",
+  "Effects of withdrawal": "Ordinary cancellation ends ongoing coaching under section 5. Withdrawal is your initial 14-day right. If you expressly request an early start, lawful compensation is based on services actually supplied and is capped at €50. It is not automatically a €50 charge. Starting services alone does not extinguish your withdrawal right.",
+  "2.1": "You place the order first; I then have up to seven calendar days to accept it by email. You can withdraw your offer free before that email reaches you. No acceptance within seven days means the offer expires without charge. The order receipt and your downloaded offer copy do not mean I have accepted. Coaching and billing start on the agreed date after acceptance; there is no backdating.",
+  "Professional liability insurance": "GVO is the insurer. EFM Ensure! is the insurance contact / intermediary. Worldwide cover remains subject to the policy’s insured activities, limits and exclusions; it does not guarantee that every activity or claim is covered. Your statutory rights and my legal liability are not reduced by the insurance terms.",
+  "Access and storage": "Your questionnaire is kept behind app authentication. The accepted contract is also emailed as a PDF attachment; invoices are emailed only if you choose. My local MacBook copies and older versions follow the same retention rules as the corresponding records.",
+  "WhatsApp Business": "General coaching messages can use WhatsApp. Sharing health information there is a separate, voluntary choice. If you leave that choice off, we use the app for health information. A consent does not waive your privacy rights or remove the provider’s security duties."
 };
 const field=(id,label,type='textarea',extra={})=>({id,label,type,...extra});
 export const QUESTIONNAIRE_SECTIONS=[
- {id:'training',title:'Training',hint:'Tell me what you want to achieve and what you currently do.',fields:[
- field('goals','What are your fitness goals? What has been a problem so far?'),
- field('experience','Training experience','radio',{options:['Under 1 year','1–2 years','3–4 years','5+ years']}),
- field('consistency','Training consistency','radio',{options:['1','2','3','4','5'],scale:{low:'Inconsistent',high:'Consistent'},hint:'5 means doing every planned workout, following your planned meals and completing activity as planned. Choose a lower number if you follow these less consistently.'}),
- field('routine','What is your current training routine and exercise selection?','textarea',{subtext:'You can alternatively upload your training plan at the end.'}),
- field('likesCurrentPlan','I like the exercises from my current plan','checkbox'),
- field('exercisePreferences','Any exercises you particularly like or dislike?')
- ]},
- {id:'availability',title:'Training availability',fields:[
- field('gym','Your gym','text',{hint:'Give the name and location of your gym, or its website. This helps me choose exercises using equipment available to you.'}),
- field('availableDays','Available days','checks',{options:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],weekdays:true,hint:'Select when you can train, not how many workouts you want to do.'}),
- field('unlimitedDays','No limitation','checkbox'),
- field('sessions','Preferred sessions per week','stepper',{min:1,max:6,step:1,options:[1,2,3,4,5,6],unlimited:'noSessionPreference',unlimitedLabel:'No preference'}),
- field('noSessionPreference','No preference for sessions per week','checkbox'),
- field('sessionMinutes','Time available per session','stepper',{min:15,max:999,step:15,options:[30,45,60,75,90,105,120],unit:'minutes',unlimited:'unlimitedTime',unlimitedLabel:'No time limitation'}),
- field('unlimitedTime','No time limitation','checkbox'),
- field('activity','What does a typical day look like activity-wise? Any extra exercise?')
- ]},
- {id:'nutrition',title:'Nutrition',fields:[
- field('diet','Dietary pattern','radio',{options:['Unrestricted','Vegetarian','Vegan','Other']}),field('otherDiet','Other dietary pattern','text',{showIf:'diet',showValue:'Other'}),
- field('mealPlan','Type of meal plan you’d like','checks',{options:['Macro and calorie targets','Defined meals','Meals with swappable ingredients','Meal prep','Not sure yet'],vertical:true,hint:'Select all meal-plan styles that appeal to you.'}),
- field('eating','What is your current diet like?','textarea',{hint:'Tell me what a usual day of eating looks like, including snacks, drinks, meals, etc.'}),
- field('includeFoods','Any foods you’d like included?'),field('avoidFoods','Any foods you’d rather avoid?'),
- field('foodBudget','Monthly food budget (amount and currency)','text'),
- field('equipment','Kitchen equipment available','checks',{options:['Blender','Air fryer','Oven','Stove']})
- ]},
- {id:'health',title:'Health information',fields:[
- field('heightCm','Height','measurement',{min:50,max:260,step:0.1,measurement:'height'}),field('weightKg','Current weight','measurement',{min:15,max:500,step:0.1,measurement:'weight'}),
- field('sex','Sex','radio',{options:['M','F']}),field('calories','Current calories (kcal/day, if known)','number',{min:0,max:20000}),
- field('weightTrend','Current weight trend','radio',{options:['Gaining weight','Losing weight','Stable']}),
- field('conditionsYes','Any medical conditions, current symptoms, injuries, pain or other limitations that could affect your training or nutrition?','radio',{options:['Yes','No']}),
- field('conditions','If yes, which, and what should I know?','textarea',{showIf:'conditionsYes'}),
- field('allergiesYes','Any food allergies or intolerances?','radio',{options:['Yes','No']}),field('allergies','If yes, please specify','textarea',{showIf:'allergiesYes'}),
- field('medicationsYes','Any medication relevant to training or nutrition?','radio',{options:['Yes','No']}),field('medications','If yes, please specify','textarea',{showIf:'medicationsYes'}),
- field('anythingElse','Anything else I should know?')
- ]}
+  {
+    "id": "starting",
+    "title": "Your starting point",
+    "fields": [
+      {
+        "id": "goals",
+        "label": "What are your goals, and what’s been getting in the way?",
+        "type": "textarea",
+        "required": true
+      },
+      {
+        "id": "experience",
+        "label": "How long have you been training?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "under1",
+          "1to2",
+          "3to4",
+          "5plus"
+        ]
+      },
+      {
+        "id": "age",
+        "label": "Age",
+        "type": "derived"
+      },
+      {
+        "id": "sex",
+        "label": "Sex",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "M",
+          "F"
+        ]
+      },
+      {
+        "id": "heightCm",
+        "label": "Height",
+        "type": "number",
+        "required": true,
+        "min": 120,
+        "max": 240,
+        "health": true
+      },
+      {
+        "id": "weightKg",
+        "label": "Current weight",
+        "type": "number",
+        "required": true,
+        "min": 30,
+        "max": 350,
+        "health": true
+      }
+    ]
+  },
+  {
+    "id": "health",
+    "title": "Health & restrictions",
+    "fields": [
+      {
+        "id": "discussHealth",
+        "label": "I’d rather discuss this with you.",
+        "type": "checkbox"
+      },
+      {
+        "id": "conditionsYes",
+        "label": "Any injury or condition that I should plan around?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "no",
+          "yes"
+        ]
+      },
+      {
+        "id": "conditions",
+        "label": "What should I know?",
+        "type": "textarea",
+        "showIf": "conditionsYes",
+        "showValue": "yes",
+        "required": true
+      },
+      {
+        "id": "allergiesYes",
+        "label": "Any food allergies or intolerances?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "no",
+          "yes"
+        ]
+      },
+      {
+        "id": "allergies",
+        "label": "Which ones?",
+        "type": "textarea",
+        "showIf": "allergiesYes",
+        "showValue": "yes",
+        "required": true
+      },
+      {
+        "id": "medicationsYes",
+        "label": "Any medication that might affect training or nutrition?",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "no",
+          "yes"
+        ]
+      },
+      {
+        "id": "medications",
+        "label": "What should I know?",
+        "type": "textarea",
+        "showIf": "medicationsYes",
+        "showValue": "yes",
+        "required": true
+      }
+    ]
+  },
+  {
+    "id": "training",
+    "title": "Training & your week",
+    "fields": [
+      {
+        "id": "trainingLocation",
+        "label": "Where will you train?",
+        "type": "checks",
+        "required": true,
+        "options": [
+          "gym",
+          "home",
+          "other"
+        ]
+      },
+      {
+        "id": "gym",
+        "label": "Gym name or website",
+        "type": "text"
+      },
+      {
+        "id": "elsewhere",
+        "label": "Where else?",
+        "type": "text"
+      },
+      {
+        "id": "trainingEquipment",
+        "label": "What equipment can you use?",
+        "type": "textarea"
+      },
+      {
+        "id": "sessions",
+        "label": "Sessions per week",
+        "type": "stepper",
+        "required": true,
+        "min": 1,
+        "max": 6,
+        "step": 1
+      },
+      {
+        "id": "noSessionPreference",
+        "label": "No preference",
+        "type": "checkbox"
+      },
+      {
+        "id": "sessionMinutes",
+        "label": "Time per session",
+        "type": "stepper",
+        "required": true,
+        "min": 15,
+        "max": 999,
+        "step": 1
+      },
+      {
+        "id": "unlimitedTime",
+        "label": "No time limit",
+        "type": "checkbox"
+      },
+      {
+        "id": "availabilityRestrictions",
+        "label": "Any availability restrictions?",
+        "type": "textarea"
+      },
+      {
+        "id": "routine",
+        "label": "What does your current training look like?",
+        "type": "textarea"
+      },
+      {
+        "id": "exercisePreferences",
+        "label": "Any exercises you particularly like or dislike?",
+        "type": "textarea"
+      },
+      {
+        "id": "activity",
+        "label": "What does a normal day look like for you? Any sport or cardio?",
+        "type": "textarea"
+      }
+    ]
+  },
+  {
+    "id": "nutrition",
+    "title": "Food & everyday life",
+    "fields": [
+      {
+        "id": "diet",
+        "label": "Do you follow a particular diet?",
+        "type": "radio",
+        "options": [
+          "none",
+          "vegetarian",
+          "vegan",
+          "other"
+        ]
+      },
+      {
+        "id": "otherDiet",
+        "label": "What should I plan around?",
+        "type": "text",
+        "showIf": "diet",
+        "showValue": "other"
+      },
+      {
+        "id": "mealPlan",
+        "label": "What kind of meal plan would you like?",
+        "type": "checks",
+        "options": [
+          "targets",
+          "meals",
+          "swaps",
+          "prep",
+          "unsure"
+        ]
+      },
+      {
+        "id": "includeFoods",
+        "label": "Any foods you’d like included?",
+        "type": "textarea"
+      },
+      {
+        "id": "avoidFoods",
+        "label": "Any foods you’d rather avoid?",
+        "type": "textarea"
+      },
+      {
+        "id": "eating",
+        "label": "What do you usually eat?",
+        "type": "textarea"
+      },
+      {
+        "id": "equipment",
+        "label": "What kitchen equipment can you use?",
+        "type": "checks",
+        "options": [
+          "stove",
+          "oven",
+          "microwave",
+          "airfryer",
+          "blender"
+        ]
+      },
+      {
+        "id": "calories",
+        "label": "Current calories, if you know them",
+        "type": "number",
+        "min": 500,
+        "max": 10000
+      },
+      {
+        "id": "foodBudget",
+        "label": "About how much do you spend on food each month?",
+        "type": "text"
+      },
+      {
+        "id": "weightTrend",
+        "label": "Has your weight changed over the last few weeks?",
+        "type": "radio",
+        "options": [
+          "up",
+          "down",
+          "stable",
+          "unsure"
+        ],
+        "health": true
+      }
+    ]
+  },
+  {
+    "id": "finish",
+    "title": "Anything else, then review.",
+    "fields": [
+      {
+        "id": "anythingElse",
+        "label": "Anything else you’d like me to know?",
+        "type": "textarea"
+      }
+    ]
+  }
 ];
 export const ageOn=(birthDate,date)=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(birthDate||'')) return NaN;
@@ -93,7 +389,8 @@ export const ageOn=(birthDate,date)=>{
  return age;
 };
 
-export function monthlyPeriod(start,offset=0){
+export function monthlyPeriod(start,offset=0,offer={}){
+ if(offer.billingCycleDays===30){const from=new Date(Date.parse(start)+offset*30*864e5).toISOString().slice(0,10),end=new Date(Date.parse(from)+29*864e5).toISOString().slice(0,10);return {start:from,end};}
  const [y,m,d]=start.split('-').map(Number);
  const at=n=>{const x=new Date(Date.UTC(y,m-1+n,1));x.setUTCDate(Math.min(d,new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()));return x;};
  return {start:at(offset).toISOString().slice(0,10),end:new Date(+at(offset+1)-864e5).toISOString().slice(0,10)};

@@ -1,0 +1,12 @@
+[
+  {
+    "path": "scripts/mac-sync-layout.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/coaching-retention.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  }
+]

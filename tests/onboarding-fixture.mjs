@@ -4,6 +4,8 @@ import {readdirSync,readFileSync} from 'node:fs';
 import {memoryD1} from './d1-helper.mjs';
 import {createOnboarding} from '../server/onboarding.js';
 import {random} from '../server/onboarding-core.js';
+// Existing regression cases exercise already-issued legacy invitations. New-flow cases opt in explicitly.
+const legacy=JSON.parse(readFileSync(new URL('./fixtures/legacy-onboarding.json',import.meta.url),'utf8'));
 export function intakeFixture(){
  let time=Date.parse('2026-12-05T12:00:00Z');const db=memoryD1();for(const file of readdirSync(new URL('../migrations/onboarding/',import.meta.url)).filter(file=>file.endsWith('.sql')).sort())db.sqlite.exec(readFileSync(new URL('../migrations/onboarding/'+file,import.meta.url),'utf8'));
  const checkinTokens=new Map(),objects=new Map(),emails=[],options={};
@@ -12,7 +14,21 @@ export function intakeFixture(){
  const fetch=async(url,input)=>{if(url==='https://gateway.seven.io/api/waba/messages'){options.code=JSON.parse(input.body).components.body[0].text;options.whatsapp=JSON.parse(input.body);return Response.json({success:'100',sms_type:'WA',messages:[{success:!options.failWhatsApp}]});}assert.equal(url,'https://next-api.useplunk.com/v1/send');emails.push(JSON.parse(input.body));return Response.json({success:!options.failMail},{status:options.failMail?503:200});};
  const service=createOnboarding({now:()=>time,fetch,pdf,turnstileVerify:async()=>true});
  const request=(action,body,admin=false,headers={})=>new Request('https://coaching.example/api/onboarding/'+action,{method:'POST',headers:{Origin:'https://coaching.example','Content-Type':'application/json',...(admin?{Authorization:'Bearer '+env.ONBOARDING_ADMIN_PASSWORD}:{}),...headers},body:JSON.stringify(body)});
- const api=async(action,body={},admin=false,headers={})=>{if(action==='submit'&&!body.proof){const verification=await service.route(request('begin-submission',{token:body.token,attempt:body.attempt,turnstileToken:'fixture-token'}),env);const data=await verification.json();if(!verification.ok)return {status:verification.status,body:data};body={...body,proof:data.proof};}const response=await service.route(request(action,body,admin,headers),env);return {status:response.status,body:await response.json()};};
+ async function prepareHistoricalInvitations(){
+  if(options.modernContracts)return;
+  for(const row of (await db.prepare("SELECT * FROM onboarding_invites WHERE status='active' AND kind IN ('contract','questionnaire')").all()).results||[]){
+   const snap=JSON.parse(row.snapshot);if(snap.version===legacy.version&&snap.questionnaireSections?.[0]?.id==='training')continue;
+   Object.assign(snap,structuredClone(legacy),{approvedBy:snap.preparedBy||snap.approvedBy,approvedAt:snap.preparedAt||snap.approvedAt});
+   if(snap.responseHours)snap.sections=JSON.parse(JSON.stringify(snap.sections).replaceAll('48-hour',snap.responseHours+'-hour').replaceAll('within 48 hours','within '+snap.responseHours+' hours'));
+   const o=snap.offer;if(o){delete o.billingCycleDays;const m=n=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n/100),price=o.promotionalMinor===null?m(o.monthlyMinor)+' per month':o.promotionalMonths===null?m(o.promotionalMinor)+' per month':m(o.promotionalMinor)+' per month for '+o.promotionalMonths+' paid month'+(o.promotionalMonths===1?'':'s')+', then '+m(o.monthlyMinor)+' per month';snap.consents=snap.consents.map(c=>c.id==='accept'?{...c,label:'I have read and accept the coaching contract and confidentiality terms. I understand the agreed price is '+price+' and coaching continues until cancelled.'}:c);}
+   for(const key of ['formation','offerValidityDays','preparedBy','preparedAt','hash'])delete snap[key];snap.hash=createHash('sha256').update(JSON.stringify(snap)).digest('hex');await db.prepare('UPDATE onboarding_invites SET snapshot=?1 WHERE id=?2').bind(JSON.stringify(snap),row.id).run();
+  }
+ }
+ const api=async(action,body={},admin=false,headers={})=>{
+  await prepareHistoricalInvitations();
+  if(action==='submit'&&!body.proof){const verification=await service.route(request('begin-submission',{token:body.token,attempt:body.attempt,turnstileToken:'fixture-token'}),env);const data=await verification.json();if(!verification.ok)return {status:verification.status,body:data};body={...body,proof:data.proof};}
+  const response=await service.route(request(action,body,admin,headers),env),result=await response.json();await prepareHistoricalInvitations();return {status:response.status,body:result};
+ };
  const newestToken=(address='client@example.com')=>{const current=db.sqlite.prepare('SELECT * FROM onboarding_invites WHERE lower(email)=?1 ORDER BY created_at DESC,rowid DESC LIMIT 1').get(address.toLowerCase());if(current?.kind==='checkin'){let token=checkinTokens.get(current.id);if(!token){token='c1e7c1e7c1e7c1e7'+randomBytes(24).toString('hex');checkinTokens.set(current.id,token);db.sqlite.prepare('INSERT INTO planner_checkin_access(token_hash,invite_id,client_id,expires_at) VALUES(?1,?2,?3,?4)').run(createHash('sha256').update(token).digest('hex'),current.id,current.client_id,time+86400000);}return token;}const email=emails.findLast(m=>m.to===address&&(m.body?.includes('#token=')||m.data?.actionUrl?.value?.includes('#token=')));return (email?.body||email?.data?.actionUrl?.value)?.match(/#token=([a-f0-9]{64})/)?.[1];};
  async function invite(email='client@example.com'){
   const result=await api('admin/invite',{email,name:'Client Example',startDate:'2026-12-25',approve:true},true);assert.equal(result.status,201,JSON.stringify(result));return {invite:result.body,token:newestToken(email)};

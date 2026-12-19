@@ -1,4 +1,5 @@
 import {normaliseOffer,offerText} from '../assets/coaching/billing-rules.js';
+import {BUSINESS} from '../assets/business-details.js';
 import {COUNTRY_CODES} from '../assets/onboarding/countries.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { CONTENT_VERSION, CLIENT_FIELDS, CONSENTS, QUESTIONNAIRE_SECTIONS, SEPA_COUNTRIES, ageOn, birthDateBounds } from '../assets/onboarding/schema.js';
@@ -59,7 +60,7 @@ export async function adminIdentity(request,env,{sync=false,login=false,now=Date
  if(await secretMatches(bearer,env.ONBOARDING_ADMIN_PASSWORD))return env.MAIL_TO||'Service provider';fail('unauthorised',401);
 }
 export function services(env){if(!env.ONBOARDING_DB?.prepare||!env.ONBOARDING_FILES?.put)fail('onboarding_setup_required',503);return env.ONBOARDING_DB;}
-export function provider(env){return {street:env.COACH_STREET||'',postcodeCity:env.COACH_POSTCODE_CITY||'',email:env.MAIL_FROM||'milan@milangrubor.com',phone:env.COACH_PHONE||'+49 1520 4380224',backups:env.COACH_BACKUP_POLICY||'',insurer:env.COACH_INSURER||'',insurerAddress:env.COACH_INSURER_ADDRESS||'',insuranceScope:env.COACH_INSURANCE_SCOPE||'',taxNumber:env.COACH_TAX_NUMBER||''};}
+export function provider(env){return {name:BUSINESS.displayName,street:env.COACH_STREET||BUSINESS.street,postcodeCity:env.COACH_POSTCODE_CITY||BUSINESS.postcodeCity,email:BUSINESS.coachingEmail,phone:env.COACH_PHONE||BUSINESS.phone,vatId:env.COACH_VAT_ID||BUSINESS.vatId,backups:env.COACH_BACKUP_POLICY||BUSINESS.backups,insurer:env.COACH_INSURER||BUSINESS.insurer,insurerAddress:env.COACH_INSURER_ADDRESS||BUSINESS.insurerAddress,insuranceScope:env.COACH_INSURANCE_SCOPE||BUSINESS.insuranceScope,taxNumber:env.COACH_TAX_NUMBER||''};}
 export function readiness(env){
  const p=provider(env),missing=[];
  for(const [key,value] of Object.entries(p))if(!value&&key!=='taxNumber')missing.push(key);
@@ -70,8 +71,8 @@ export function readiness(env){
 }
 export async function snapshot(env,startDate,approvedBy,now,offerInput={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate||'')||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate)fail('invalid_start_date');
- const offer=normaliseOffer({monthlyMinor:env.WORKSPACE_DEFAULTS?.monthlyMinor??20000,assessmentMinor:env.WORKSPACE_DEFAULTS?.assessmentMinor??5000,...(offerInput&&typeof offerInput==='object'?offerInput:{})});if(offer.monthlyMinor>25000&&!env.COACH_TAX_NUMBER)fail('business_tax_number_required',409);const consents=CONSENTS.map(consent=>consent.id==='accept'?{...consent,label:'I have read and accept the coaching contract and confidentiality terms. I understand the agreed price is '+offerText(offer)+' and coaching continues until cancelled.'}:consent);
- const result={version:CONTENT_VERSION,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe_only',responseHours:env.WORKSPACE_DEFAULTS?.responseHours||48,sections:env.WORKSPACE_DEFAULTS?.responseHours?JSON.parse(JSON.stringify(CONTRACT_SECTIONS).replaceAll('48-hour',env.WORKSPACE_DEFAULTS.responseHours+'-hour').replaceAll('within 48 hours','within '+env.WORKSPACE_DEFAULTS.responseHours+' hours')):CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,approvedBy,approvedAt:now};
+ const offer=normaliseOffer({monthlyMinor:env.WORKSPACE_DEFAULTS?.monthlyMinor??20000,assessmentMinor:env.WORKSPACE_DEFAULTS?.assessmentMinor??5000,...(offerInput&&typeof offerInput==='object'?offerInput:{}),billingCycleDays:30});if(offer.monthlyMinor>25000&&!provider(env).taxNumber&&!provider(env).vatId)fail('business_tax_number_required',409);const consents=CONSENTS.map(consent=>consent.id==='accept'?{...consent,label:'I have read the proposed coaching contract and confidentiality terms and offer to enter into them. If Milan accepts by email, I agree to pay '+offerText(offer)+' from the agreed coaching start date, with coaching continuing until cancelled.'}:consent);
+ const result={version:CONTENT_VERSION,formation:'provider_acceptance_v1',offerValidityDays:7,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe_only',responseHours:env.WORKSPACE_DEFAULTS?.responseHours||48,sections:env.WORKSPACE_DEFAULTS?.responseHours?JSON.parse(JSON.stringify(CONTRACT_SECTIONS).replaceAll('48-hour',env.WORKSPACE_DEFAULTS.responseHours+'-hour').replaceAll('within 48 hours','within '+env.WORKSPACE_DEFAULTS.responseHours+' hours')):CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,preparedBy:approvedBy,preparedAt:now};
  return {...result,hash:await hash(JSON.stringify(result))};
 }
 export function validateIdentity(input,email,now){
@@ -107,6 +108,29 @@ export function validIBAN(value){
 export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECTIONS){
  const result={};if(!input||typeof input!=='object')fail('invalid_answers');
  input={...input};
+ if(definitions.some(section=>section.id==='starting')){
+  const defer=input.discussHealth===true;
+  for(const section of definitions)for(const field of section.fields){
+   if(field.type==='derived')continue;
+   if(field.id==='discussHealth'){result.discussHealth=defer;continue;}
+   if(section.id==='health'&&defer){result[field.id]='';continue;}
+   if((section.id==='health'||field.health)&&!permissions.health){if(input[field.id]!==undefined&&input[field.id]!=='')fail('health_consent_required',403,field.id);continue;}
+   if(field.showIf&&input[field.showIf]!==field.showValue){result[field.id]='';continue;}
+   if(field.id==='sessions'&&input.noSessionPreference===true||field.id==='sessionMinutes'&&input.unlimitedTime===true){result[field.id]='';continue;}
+   let value=input[field.id];
+   if(value===undefined||value===null||typeof value==='string'&&!value.trim()||Array.isArray(value)&&value.length===0){if(field.required)fail('required_field',400,field.id);result[field.id]='';continue;}
+   if(field.type==='checkbox'){if(typeof value!=='boolean')fail('invalid_field',400,field.id);result[field.id]=value;}
+   else if(field.type==='checks'){if(!Array.isArray(value)||value.length>field.options.length||value.some(v=>!field.options.includes(v)))fail('invalid_field',400,field.id);result[field.id]=[...new Set(value)];}
+   else if(field.type==='radio'){if(!field.options.includes(value))fail('invalid_field',400,field.id);result[field.id]=value;}
+   else if(['number','stepper'].includes(field.type)){value=Number(value);if(!Number.isFinite(value)||value<field.min||value>field.max||field.type==='stepper'&&!Number.isInteger(value))fail('invalid_field',400,field.id);result[field.id]=value;}
+   else result[field.id]=clean(value,8000);
+  }
+  if(result.trainingLocation.includes('gym')&&!result.gym)fail('required_field',400,'gym');
+  if(result.trainingLocation.includes('other')&&!result.elsewhere)fail('required_field',400,'elsewhere');
+  if(result.trainingLocation.some(place=>['home','other'].includes(place))&&!result.trainingEquipment)fail('required_field',400,'trainingEquipment');
+  if(!result.trainingLocation.includes('gym'))result.gym='';if(!result.trainingLocation.includes('other'))result.elsewhere='';
+  result.heightUnit='cm';result.weightUnit='kg';return result;
+ }
  if(permissions.health){
   if(input.heightUnit!==undefined&&!['cm','ft-in'].includes(input.heightUnit))fail('invalid_field',400,'heightUnit');
   if(input.weightUnit!==undefined&&!['kg','lb'].includes(input.weightUnit))fail('invalid_field',400,'weightUnit');

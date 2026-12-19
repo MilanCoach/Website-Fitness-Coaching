@@ -1,3 +1,4 @@
+import legacySchema from './fixtures/legacy-onboarding.json' with {type:'json'};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ import {PDFDocument,PDFName,PDFString} from 'pdf-lib';
 const uploadPDF=await(async()=>{const pdf=await PDFDocument.create();pdf.addPage();return pdf.save();})();
 
 import {intakeFixture} from './onboarding-fixture.mjs';
+const validateLegacyAnswers=(input,permissions)=>validateAnswers(input,permissions,legacySchema.questionnaireSections);
 test('invitation opening never consumes the link or stores a client draft; completion consumes it atomically',async()=>{
  const f=intakeFixture(),inv=await f.invite();
  const first=await f.api('view',{token:inv.token}),again=await f.api('view',{token:inv.token});
@@ -51,7 +53,7 @@ test('the questionnaire waits for owner approval, prefills accepted identity, an
  const approved=await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);assert.equal(approved.status,201);
  const token=f.newestToken(),view=await f.api('view',{token});assert.equal(view.body.identity.city,'Paris');assert.equal(view.body.permissions.health,true);
  const submitted=await f.api('submit',{token,attempt:random(),identity:view.body.identity,answers:{goals:'Improve strength',heightCm:191},accurate:true,attachments:[]});assert.equal(submitted.status,201,JSON.stringify(submitted));
- const manifest=await f.api('receipt',{receipt:submitted.body.receipt});assert.equal(manifest.body.files.length,1);assert.equal((await f.api('view',{token})).status,410);
+ const manifest=await f.api('receipt',{receipt:submitted.body.receipt});assert.equal(manifest.body.files.length,0);assert.equal(manifest.body.portalOnly,true);assert.equal((await f.api('view',{token})).status,410);
 });
 test('file uploads validate size, extension and content, preserve filenames, and are inaccessible without authorization',async()=>{
  const f=intakeFixture(),a=await f.invite();await f.api('submit',f.contract(a.token));await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);
@@ -61,8 +63,8 @@ test('file uploads validate size, extension and content, preserve filenames, and
  assert.equal((await upload('MZ executable','bad.exe')).status,415);assert.equal((await upload(new Uint8Array([0,1,2]),'plan.txt')).status,415);assert.equal((await upload('Training log','plan.txt',10)).status,400);
  assert.equal((await upload('My current training plan','my plan.txt')).status,200);
  const submitted=await f.api('submit',{token,attempt,answers:{},attachments:[{slot:0,description:'My current training plan'}],accurate:true});assert.equal(submitted.status,201,JSON.stringify(submitted));
- const manifest=await f.api('receipt',{receipt:submitted.body.receipt});assert.equal(manifest.body.files[1].originalName,'my plan.txt');assert.ok(manifest.body.files[1].name.endsWith('.txt'));assert.equal(manifest.body.files[1].description,'My current training plan');
- const response=await f.service.route(f.request('file',{receipt:submitted.body.receipt,file:'attachment-0'}),f.env);assert.equal(await response.text(),'My current training plan');
+ const receipt=await f.api('receipt',{receipt:submitted.body.receipt});assert.equal(receipt.body.portalOnly,true);const manifest=await f.api('admin/manifest',{id:receipt.body.id},true);assert.equal(manifest.body.files[1].originalName,'my plan.txt');assert.ok(manifest.body.files[1].name.endsWith('.txt'));assert.equal(manifest.body.files[1].description,'My current training plan');
+ assert.equal((await f.api('file',{receipt:submitted.body.receipt,file:'attachment-0'})).status,403);const response=await f.service.route(f.request('admin/file',{id:receipt.body.id,file:'attachment-0'},true),f.env);assert.equal(await response.text(),'My current training plan');
  assert.equal((await f.api('file',{receipt:random(),file:'attachment-0'})).status,410);
 });
 test('joint guardians must approve separately and their approvals complete the pinned contract',async()=>{
@@ -135,17 +137,17 @@ test('telephone, separate WhatsApp and coaching language survive contract to que
  assert.throws(()=>validateIdentity({...legacy,coachingLanguage:'xx'},legacy.email,f.now),{code:'invalid_field'});
 });
 test('imperial inputs are retained and metric values are computed on the server',()=>{
- const result=validateAnswers({heightUnit:'ft-in',heightFeet:'6',heightInches:'3',heightCm:100,weightUnit:'lb',weightLb:'180',weightKg:1},{health:true});
+ const result=validateLegacyAnswers({heightUnit:'ft-in',heightFeet:'6',heightInches:'3',heightCm:100,weightUnit:'lb',weightLb:'180',weightKg:1},{health:true});
  assert.equal(result.heightCm,190.5);assert.equal(result.heightFeet,6);assert.equal(result.heightInches,3);assert.equal(result.weightKg,81.6);assert.equal(result.weightLb,180);
- const metric=validateAnswers({heightUnit:'cm',heightCm:'191',weightUnit:'kg',weightKg:'83'},{health:true});assert.equal(metric.heightCm,191);assert.equal(metric.heightFeet,undefined);assert.equal(metric.weightKg,83);assert.equal(metric.weightLb,undefined);
- for(const answers of [{heightUnit:'ft-in',heightFeet:6,heightInches:12},{weightUnit:'lb',weightLb:-20},{heightUnit:'invalid'},{weightUnit:'invalid'}])assert.throws(()=>validateAnswers(answers,{health:true}),{code:'invalid_field'});
- const noConsent=validateAnswers({heightUnit:'ft-in',heightFeet:6,heightInches:3,weightUnit:'lb',weightLb:180},{health:false});assert.equal(noConsent.heightCm,undefined);assert.equal(noConsent.weightLb,undefined);
+ const metric=validateLegacyAnswers({heightUnit:'cm',heightCm:'191',weightUnit:'kg',weightKg:'83'},{health:true});assert.equal(metric.heightCm,191);assert.equal(metric.heightFeet,undefined);assert.equal(metric.weightKg,83);assert.equal(metric.weightLb,undefined);
+ for(const answers of [{heightUnit:'ft-in',heightFeet:6,heightInches:12},{weightUnit:'lb',weightLb:-20},{heightUnit:'invalid'},{weightUnit:'invalid'}])assert.throws(()=>validateLegacyAnswers(answers,{health:true}),{code:'invalid_field'});
+ const noConsent=validateLegacyAnswers({heightUnit:'ft-in',heightFeet:6,heightInches:3,weightUnit:'lb',weightLb:180},{health:false});assert.equal(noConsent.heightCm,undefined);assert.equal(noConsent.weightLb,undefined);
 });
 test('weekday selections, preference switches and conditional answers are validated',()=>{
- const result=validateAnswers({availableDays:['Mon','Wed'],diet:'Other',otherDiet:'Pescatarian',sessions:3,sessionMinutes:75},{health:true});assert.deepEqual(result.availableDays,['Mon','Wed']);assert.equal(result.sessions,3);assert.equal(result.sessionMinutes,75);assert.equal(result.otherDiet,'Pescatarian');
- const unlimited=validateAnswers({unlimitedDays:true,availableDays:[],noSessionPreference:true,sessions:99,unlimitedTime:true,sessionMinutes:9999,diet:'Vegan',otherDiet:'Stale answer',conditionsYes:'No',conditions:'Stale health detail'},{health:true});
+ const result=validateLegacyAnswers({availableDays:['Mon','Wed'],diet:'Other',otherDiet:'Pescatarian',sessions:3,sessionMinutes:75},{health:true});assert.deepEqual(result.availableDays,['Mon','Wed']);assert.equal(result.sessions,3);assert.equal(result.sessionMinutes,75);assert.equal(result.otherDiet,'Pescatarian');
+ const unlimited=validateLegacyAnswers({unlimitedDays:true,availableDays:[],noSessionPreference:true,sessions:99,unlimitedTime:true,sessionMinutes:9999,diet:'Vegan',otherDiet:'Stale answer',conditionsYes:'No',conditions:'Stale health detail'},{health:true});
  assert.equal(unlimited.availableDays.length,7);assert.equal(unlimited.sessions,'');assert.equal(unlimited.sessionMinutes,'');assert.equal(unlimited.otherDiet,'');assert.equal(unlimited.conditions,'');
- for(const answers of [{availableDays:['Fake']},{sessions:7},{sessions:1.5},{sessionMinutes:1000}])assert.throws(()=>validateAnswers(answers,{health:true}),{code:'invalid_field'});
+ for(const answers of [{availableDays:['Fake']},{sessions:7},{sessions:1.5},{sessionMinutes:1000}])assert.throws(()=>validateLegacyAnswers(answers,{health:true}),{code:'invalid_field'});
 });
 test('admin sessions expire after ten inactive minutes and polling does not extend them',async()=>{
  const f=intakeFixture(),login=await f.service.route(f.request('admin/login',{password:f.env.ONBOARDING_ADMIN_PASSWORD}),f.env);assert.equal(login.status,200);

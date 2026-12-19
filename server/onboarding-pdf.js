@@ -12,6 +12,7 @@ const date=value=>value?new Date(value).toISOString().replace('T',' ').replace('
 const country=code=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code);}catch{return code;}};
 export async function makePDF(input){
  if(input.kind==='checkin')return makeCheckinPDF(input);
+ if(input.kind==='withdrawal'||input.snapshot?.formation==='provider_acceptance_v1'||input.snapshot?.questionnaireSections?.some(section=>section.id==='starting'))return makeFlowPDF(input);
  const {env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}=input;const offer=normaliseOffer(snapshot.offer||{monthlyMinor:snapshot.monthlyFee||20000}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);
  const asset=async file=>{const response=await env.ASSETS.fetch(new Request(new URL('/assets/onboarding/'+file,origin)));if(!response.ok)throw new Error('Document asset unavailable');return response;};
  const map=await(await asset('templates/'+(kind==='questionnaire'?'questionnaire':'contract')+'-map.json')).json();

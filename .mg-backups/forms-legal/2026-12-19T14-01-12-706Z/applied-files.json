@@ -1,0 +1,307 @@
+[
+  {
+    "path": "assets/admin/app.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/client.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/clients.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/contract-approval.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/admin/requests.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/workflow.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/workspace-data.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/business-details.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/coaching/billing-portal.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/coaching/billing-rules.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/app.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/contract-content.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/contract-design.css",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/contract-design.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/contract-layout.html",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/document-chrome.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/example-session.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/questionnaire-design.css",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/questionnaire-design.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/questionnaire-layout.html",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/schema.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/text.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/theme.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/reviewed/contractComplete.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/reviewed/contractInvitation.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "faq.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "index.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "legal-notice.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "migrations/onboarding/0029_contract_offers.sql",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "migrations/onboarding/0030_coaching_retention.sql",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "privacy-policy.html",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "scripts/mac-sync-engine.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "scripts/mac-sync-retention.mjs",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "scripts/setup-mac-sync.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/billing-management.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/billing-plan.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/billing-stripe.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/client-deletion.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/coaching-billing-requests.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/coaching-cancellations.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/coaching-retention.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/contract-approval.js",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/email-copy.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/email-policy.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-core.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-downloads.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-mail.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-payment.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-pdf-flow.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-pdf.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/workspace-defaults.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "site.config.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/billing-withdrawal.test.mjs",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "tests/coaching-retention.test.mjs",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "tests/contract-offers.test.mjs",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "tests/fixtures/legacy-onboarding.json",
+    "action": "add",
+    "previouslyExisted": false
+  },
+  {
+    "path": "tests/manual-workflows.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/onboarding-examples.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/onboarding-fixture.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/onboarding.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  }
+]

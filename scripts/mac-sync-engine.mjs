@@ -1,10 +1,11 @@
+import {syncRetention} from './mac-sync-retention.mjs';
 import {syncPlans} from './mac-sync-plans.mjs';
 import {syncList,cacheSignature,cachedArchive} from './mac-sync-cache.mjs';
 import {mkdir,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {syncEligible,localFile,writeDownload} from './mac-sync-files.mjs';
 import {openArchive} from './mac-sync-layout.mjs';
-export const MAC_SYNC_VERSION='2026-12-16-1';
+export const MAC_SYNC_VERSION='2026-12-19-retention';
 export function syncRequest({origin,credential,fetcher=globalThis.fetch}){
  const base=new URL(origin);if(base.protocol!=='https:'||base.pathname!=='/'||base.username||base.password||base.search||base.hash)throw new Error('The website address must be HTTPS, without a path or private link.');if(typeof credential!=='string'||credential.length<24)throw new Error('The sync credential is missing. Run the Mac installer again.');
  return async(endpoint,params={},body)=>{const url=new URL('/api/onboarding/sync/'+endpoint,base);for(const [key,value]of Object.entries(params))url.searchParams.set(key,value);const response=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+credential,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(90000)});if(!response.ok){let code,reference;try{const problem=await response.json();code=problem.code;reference=problem.requestId;}catch{}const error=new Error(code==='sync_migration_required'?'The website database needs updating. Rerun the updated Mac installer for this configuration.':code==='sync_confirmation_unavailable'?'The files were downloaded, but the website could not record confirmation. Retry later or check the Worker logs.':response.status===401?'The sync credential does not match this website. Run the Mac installer for this configuration again.':response.status===404&&endpoint==='status'?'Deploy the website update before installing Mac sync.':'Sync '+endpoint+' failed (HTTP '+response.status+(code?', '+code:'')+').');if(/^[a-f0-9-]{36}$/.test(reference||''))error.message+=' Reference: '+reference;error.status=response.status;error.code=code;throw error;}return response;};
@@ -21,6 +22,7 @@ export async function syncSubmissions(options){
 async function runSync({destination,request,archiveSources=[],quarantine=()=>{},report=()=>{},verifyAll=false,initialStatus}){
  let root=path.resolve(destination);if(root===path.parse(root).root)throw new Error('Choose a client folder, not the root of your disk.');await mkdir(root,{recursive:true,mode:0o700});root=await realpath(root);
  const status=initialStatus||await(await request('status')).json();if(status.protocol!==2)throw new Error('This website needs the latest Mac sync update.');const list={submissions:await syncList(request,'list','submissions')};
+ if(status.retentionJobs)await syncRetention({request,destination:root,archiveSources,report});
  const layout=await openArchive(root),migration=await layout.importPrevious(archiveSources,list.submissions,quarantine,report),result={version:MAC_SYNC_VERSION,submissions:0,copied:0,existing:0,blocked:0,failed:0,confirmationPending:0,acknowledged:0,imported:migration.imported,legacyPending:migration.pending,byKind:{},errors:[]};
  const confirmations=[];
  for(const submission of list.submissions){try{

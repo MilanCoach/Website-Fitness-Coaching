@@ -30,7 +30,7 @@ export function createClientDeletion({now=()=>Date.now()}={}){
   }
   return [...keys].filter(key=>typeof key==='string'&&key.length>0);
  }
- async function purgeStatements(env,clientId,requestId,stamp){
+ async function purgeStatements(env,clientId,requestId,stamp,retention=false){
   const db=env.ONBOARDING_DB,selected=new Map(),foreignKeys=new Map();
   const columns=await all(db,"SELECT m.name AS owner,p.name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'");
   const relations=await all(db,"SELECT m.name AS owner,f.\"table\" AS parent,f.\"from\" AS child_column,f.\"to\" AS parent_column FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'");
@@ -52,7 +52,7 @@ export function createClientDeletion({now=()=>Date.now()}={}){
   // Include dependent records (for example transcripts) before their parent.
   let added=true;while(added){added=false;for(const {name}of tables){if(selected.has(name)||name.startsWith('referral_')||name.startsWith('billing_'))continue;const fk=(foreignKeys.get(name)||[]).find(k=>selected.has(k.table));if(fk){selected.set(name,identifier(fk.from)+' IN (SELECT '+identifier(fk.to)+' FROM '+identifier(fk.table)+' WHERE '+selected.get(fk.table)+')');added=true;}}}
   const ordered=[],seen=new Set();function visit(name){if(seen.has(name))return;seen.add(name);for(const [child,keys]of foreignKeys)if(selected.has(child)&&keys.some(fk=>fk.table===name))visit(child);ordered.push(name);}for(const name of selected.keys())visit(name);
-  const gate='EXISTS(SELECT 1 FROM client_deletion_requests WHERE id=?2 AND completed_at=?3)';
+  const gate=retention?'EXISTS(SELECT 1 FROM coaching_retention WHERE client_id=?2 AND health_completed_at=?3)':'EXISTS(SELECT 1 FROM client_deletion_requests WHERE id=?2 AND completed_at=?3)';
   return ordered.map(name=>db.prepare('DELETE FROM '+identifier(name)+' WHERE ('+selected.get(name)+') AND '+gate).bind(clientId,requestId,stamp));
  }
  async function eraseFiles(env,request){
@@ -85,5 +85,5 @@ export function createClientDeletion({now=()=>Date.now()}={}){
   return json({ok:true,filesPending:pending});
  }
  async function cleanup(env){for(const request of await all(env.ONBOARDING_DB,'SELECT * FROM client_deletion_requests WHERE completed_at IS NOT NULL AND files_deleted_at IS NULL LIMIT 20'))try{await eraseFiles(env,request);}catch{}await env.ONBOARDING_DB.prepare('DELETE FROM client_deletion_requests WHERE completed_at IS NULL AND expires_at<=?1').bind(now()).run();}
- return {preview,confirm,cleanup};
+ return {preview,confirm,cleanup,retentionInventory:inspect,retentionKeys:fileKeys,retentionStatements:(env,id,job,stamp)=>purgeStatements(env,id,job,stamp,true)};
 }

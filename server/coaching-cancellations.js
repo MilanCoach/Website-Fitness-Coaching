@@ -28,7 +28,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
   let calculatedEnd=null;
   if(matched&&type==='ordinary')try{
    const object=await env.ONBOARDING_FILES.get(`submissions/${matched.id}/record.json`),record=object?await object.json():null;
-   if(record){const pauses=input.noResumption?(await env.ONBOARDING_DB.prepare("SELECT start_date,end_date,state FROM billing_pauses WHERE client_id=?1 AND mode=?2 AND contract_id=?3 AND state<>'cancelled'").bind(matched.client_id,stripeMode(env),matched.id).all()).results.map(item=>({start:item.start_date,end:item.end_date,state:item.state})):[];calculatedEnd=cancellationPlan({coachingStart:record.snapshot.startDate,receivedDate:today(),requestedDate:requestedDate||undefined,pauses}).endDate;}
+   if(record){const pauses=input.noResumption?(await env.ONBOARDING_DB.prepare("SELECT start_date,end_date,state FROM billing_pauses WHERE client_id=?1 AND mode=?2 AND contract_id=?3 AND state<>'cancelled'").bind(matched.client_id,stripeMode(env),matched.id).all()).results.map(item=>({start:item.start_date,end:item.end_date,state:item.state})):[];calculatedEnd=cancellationPlan({offer:record.snapshot.offer||{},coachingStart:record.snapshot.startDate,receivedDate:today(),requestedDate:requestedDate||undefined,pauses}).endDate;}
   }catch{}
   // Send an identified contract's end date only to its registered address.
   const emailStatement=statement+(calculatedEnd?'\nContractual end calculated from the original receipt time: '+calculatedEnd+'.':'');
@@ -67,7 +67,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
     }
    }else{
     const pauses=row.no_resumption?(await env.ONBOARDING_DB.prepare("SELECT start_date,end_date,state FROM billing_pauses WHERE client_id=?1 AND contract_id=?2 AND mode=?3 AND state<>'cancelled'").bind(row.client_id,contract.id,stripeMode(env)).all()).results.map(item=>({start:item.start_date,end:item.end_date,state:item.state})):[];
-    endDate=cancellationPlan({coachingStart:record.snapshot.startDate,receivedDate,requestedDate:row.requested_date||undefined,pauses}).endDate;
+    endDate=cancellationPlan({offer:record.snapshot.offer||{},coachingStart:record.snapshot.startDate,receivedDate,requestedDate:row.requested_date||undefined,pauses}).endDate;
    }
    await env.ONBOARDING_DB.batch([
     env.ONBOARDING_DB.prepare("UPDATE coaching_cancellations SET status='processed',calculated_end=?1,processed_at=?2,operation_id=?3 WHERE id=?4 AND status IN ('received','processed')").bind(endDate,now(),operationId||null,row.id),
@@ -92,7 +92,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
    const account=await env.ONBOARDING_DB.prepare('SELECT customer_id FROM billing_accounts WHERE client_id=?1 AND mode=?2').bind(row.client_id,stripeMode(env)).first();let result;
    if(account?.customer_id)result=await payments.management.preview(env,{clientId:row.client_id,kind:'cancel',input},owner);
    else{
-    const plan=cancellationPlan({coachingStart:record.snapshot.startDate,receivedDate,requestedDate:input.endDate,extraordinary:input.extraordinary});if(plan.requiresReview){if(!input.extraordinaryApproved||!input.endDate||!input.reason)fail('extraordinary_review_required');plan.endDate=input.endDate;}
+    const plan=cancellationPlan({offer:record.snapshot.offer||{},coachingStart:record.snapshot.startDate,receivedDate,requestedDate:input.endDate,extraordinary:input.extraordinary});if(plan.requiresReview){if(!input.extraordinaryApproved||!input.endDate||!input.reason)fail('extraordinary_review_required');plan.endDate=input.endDate;}
     result={token:random(),preview:{kind:'cancel',cancellation:plan,message:'No Stripe payment authorisation exists. This records the contract ending and blocks new authorisation for this contract.'}};
    }
    await env.ONBOARDING_DB.prepare('UPDATE coaching_cancellations SET client_id=?1,contract_id=?2,approval=?3,approval_hash=?4,approval_expires_at=?5,approval_owner=?6 WHERE id=?7 AND status=?8').bind(row.client_id,row.id,JSON.stringify({billing:!!account?.customer_id,preview:result.preview}),await hash(result.token),now()+600000,owner,request.id,'received').run();return json(result);

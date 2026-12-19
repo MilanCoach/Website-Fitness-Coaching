@@ -1,3 +1,4 @@
+import {finishProviderAcceptance} from './contract-approval.js';
 import {REVIEWED_EMAILS} from './email-copy.js';
 import {normaliseMailJob,buildIntakeReviewedPayload} from './email-policy.js';
 import {ensureCancellationFollowup} from './cancellation-followups.js';
@@ -60,12 +61,15 @@ export function createIntakeMail({now=()=>Date.now(),fetch:send=globalThis.fetch
      if(!invitation||invitation.status!=='active'||invitation.expires_at<=now()){await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET sent_at=?1,payload=NULL,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now(),job.id,lease).run();return;}
     }
 
+    if(variables.providerAcceptance===true){const row=await env.ONBOARDING_DB.prepare('SELECT contract_state,offer_expires_at FROM onboarding_submissions WHERE id=?1').bind(variables.submissionId).first();if(row?.contract_state!=='provider_acceptance_sending'||row.offer_expires_at<=now()){await finish();return;}}
+    if(variables.providerAcceptance===true){const object=await env.ONBOARDING_FILES.get('submissions/'+variables.submissionId+'/record.json'),record=object?await object.json():null,today=new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),minimum=new Date(now()+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});if(!record||record.snapshot.startDate<today||!record.data.consents.earlyStart&&record.snapshot.startDate<minimum){await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET contract_state='provider_pending' WHERE id=?1 AND contract_state='provider_acceptance_sending'").bind(variables.submissionId).run();await finish();return;}}
     const reviewed=await buildIntakeReviewedPayload(env,{id:job.id,kind,to,variables},{fetch:send});
     if(reviewed===null){await finish();return;}
     const payload=reviewed||{to,from:{email:env.MAIL_FROM,name:env.MAIL_FROM_NAME||'Milan Grubor'},reply:env.MAIL_FROM,subject:spec.subject,body:emailHTML(kind,variables)};
     const response=await send('https://next-api.useplunk.com/v1/send',{method:'POST',headers:{Authorization:'Bearer '+env.PLUNK_API_KEY,'Content-Type':'application/json','Idempotency-Key':'intake-'+job.id},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
     const result=await response.json();
     const prior=result?.error?.details?.originalStatusCode;const duplicate=response.status===409&&result?.error?.code==='IDEMPOTENCY_KEY_REUSED'&&Number.isInteger(prior)&&prior>=200&&prior<300;if(!duplicate&&(!response.ok||result.success!==true))throw new Error('Email deferred');
+    if(kind==='contractComplete'&&variables.providerAcceptance===true)await finishProviderAcceptance(env,variables.submissionId,now());
     if(kind==='cancellationProcessed'&&variables.followupId)await env.ONBOARDING_DB.prepare("UPDATE coaching_cancellation_followups SET state='sent',sent_at=?1 WHERE id=?2 AND state='queued'").bind(now(),variables.followupId).run();
     await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET sent_at=?1,payload=NULL,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now(),job.id,lease).run();
    }catch{await env.ONBOARDING_DB.prepare('UPDATE onboarding_mail SET next_attempt_at=?1,lease_until=0 WHERE id=?2 AND lease_id=?3').bind(now()+Math.min(3600000,60000*2**Math.min(job.attempts,6)),job.id,lease).run();}
