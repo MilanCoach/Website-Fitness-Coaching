@@ -1,0 +1,86 @@
+{
+  "name": "MG-Coaching-Remove-Transcription",
+  "version": 1,
+  "repository": "https://github.com/MilanCoach/Website-Fitness-Coaching",
+  "baseCommit": "0356f0f03340cba11e08915e0757f02ce35d2c04",
+  "files": [
+    {
+      "path": "assets/admin/checkins.js",
+      "action": "update",
+      "baseSha256": "007f8546c960301e55178479483fb8d3c7326280697a82eaa05466b6bf8aa5d2",
+      "resultSha256": "b4566327db02de24c7ba964d9d4dafd2be52041a11f69c740494db06b7832803"
+    },
+    {
+      "path": "assets/admin/design/workflows.css",
+      "action": "update",
+      "baseSha256": "d6099c2478a93c57ee3d1dc6bf1432ab6a7c7efacc010e38c83cdb6dad1c5735",
+      "resultSha256": "da7f83882ed25b9b217f46c8bbff7afb9417432d625043a45a58741816e4a0a7"
+    },
+    {
+      "path": "assets/admin/references.js",
+      "action": "update",
+      "baseSha256": "86676d6cea83ed9305f47249de3971edffe0aee53dad95944484014ca9311b5b",
+      "resultSha256": "61dbbf80d11776cd3b91fd4830dcc9aa9860299cdf48dbc3a01fefccf5ace7e7"
+    },
+    {
+      "path": "assets/admin/workspace-tools.js",
+      "action": "update",
+      "baseSha256": "726795db43812ae05cd5e0597949d980439561fcfbdd6d60819ca19383af9ad7",
+      "resultSha256": "6435b24b4e9d1a937342f6814873f7d52a6a70ea8fb43eb93137400df8ff0d06"
+    },
+    {
+      "path": "assets/admin/workspace.css",
+      "action": "update",
+      "baseSha256": "82dd9ccb604a3a79f6e2c79b2a88e5fe4d25a9f38d7ac81081a3b443953abc1c",
+      "resultSha256": "d1d03ae08e6a4065aa22d1039e11231de1f0510ed7b1b175a69bca4a0a9d191f"
+    },
+    {
+      "path": "assets/planner/errors.js",
+      "action": "update",
+      "baseSha256": "d2c6b5cb64ff9bd706192d241fbd6da74b072af4e2adc07e095ece3156e4dc9a",
+      "resultSha256": "62621bc4d3adfddfcbec6985c79de588bec379f85fed1e7ba9b245046f9b64f7"
+    },
+    {
+      "path": "migrations/onboarding/0031_remove_transcription.sql",
+      "action": "create",
+      "baseSha256": null,
+      "resultSha256": "863b2d3889834ab0a222667cb27f02ef2fee6a1e2d10020bc356d91526a05970"
+    },
+    {
+      "path": "server/admin-workspace.js",
+      "action": "update",
+      "baseSha256": "8c2979472ffc474b0d3e8e97b0551453333492b7ed584a3d45e73fb6a842d4c2",
+      "resultSha256": "f5bed384d193481e66ed534b6097f6305da310db0af5e90f54c492ff2278626b"
+    },
+    {
+      "path": "server/checkin-transcription.js",
+      "action": "delete",
+      "baseSha256": "f202de8395c53dd764f0397d003d26ad0479db5dbd7af8d856ca1c380f30d36f",
+      "resultSha256": null
+    },
+    {
+      "path": "server/client-deletion.js",
+      "action": "update",
+      "baseSha256": "40e03e50294b74cceb8a2a683609b130316730e921f93245779d64b6c9b2f236",
+      "resultSha256": "a80a6caa5091b7570f4dff54d75309b9ec82c684af6e299391eeef771f42b14e"
+    },
+    {
+      "path": "server/onboarding.js",
+      "action": "update",
+      "baseSha256": "bd75dd6c013faf1738dd8459052a81b6a244f5c45d4ace8447e8a6e98faca2d7",
+      "resultSha256": "6ea16b6620df8c0fabed4d554f7ee277450531d6132c47f542f8bf0b6b79d9d1"
+    },
+    {
+      "path": "tests/transcription-removal.test.mjs",
+      "action": "create",
+      "baseSha256": null,
+      "resultSha256": "bdd9c5a93d01b23fe034be4ed754d5a1c3d32d0a7d305faef5eefeabedebe12d"
+    },
+    {
+      "path": "tests/workspace-operations.test.mjs",
+      "action": "update",
+      "baseSha256": "78de2e98ee856cc6b4a5e763177adf85d221932e6eb77906564ee2e57e8d33ed",
+      "resultSha256": "e5805e6e0f33879617f0b909a0d539d4626d5b12a112fadfebfe0678eab105fe"
+    }
+  ]
+}

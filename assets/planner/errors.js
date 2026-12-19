@@ -24,12 +24,6 @@ const common = {
   schedule_workout_unavailable: 'This workout is no longer scheduled here or has already been completed. Refresh the schedule.',
   schedule_target_occupied: 'This workout is already scheduled or completed on the destination date. Choose another date.',
   schedule_override_exists: 'This workout already has a date override. Undo that override before moving it again.',
-  transcription_not_configured: 'Transcription needs an OpenAI API key configured on the server.',
-  transcription_in_progress: 'This recording is already being transcribed. Refresh its transcript shortly.',
-  transcription_service_unavailable: 'The transcription service could not complete this recording. Try again later.',
-  transcription_rate_limited: 'The transcription service is busy or its API allowance is exhausted. Check the service settings and retry later.',
-  transcription_empty: 'No speech could be transcribed from this recording.',
-  attachment_integrity_failed: 'The stored recording failed its integrity check. Transcription was stopped.',
   archive_lease_invalid: 'This verification request is no longer assigned to this Mac sync run. Refresh its status.',
 
   schedule_notice_unavailable: 'This schedule notification has changed. Return to Home to see the current schedule.',

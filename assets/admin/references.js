@@ -7,7 +7,6 @@ import {nutrientText,diaryTotals,nutrition} from '../planner/model.js';
 import {hasRecordedIntake} from '../planner/nutrition/core.js';
 import {planDay,templateForDate} from '../planner/nutrition/day-templates.js';
 import {recordChart} from '../planner/record-chart.js';
-import {transcripts} from './workspace-tools.js';
 
 const catalogue=[['questionnaire','Initial questionnaire'],['checkin','Submitted check-in'],['feedback','Previous feedback'],['workouts','Workout sets'],['diary','Food diary & targets'],['weight','Bodyweight'],['training','Training versions'],['nutrition','Nutrition versions'],['schedule','Effective schedule'],['agreement','Coaching agreement'],['payments','Payment history'],['activity','Activity & notes']];
 export function createReferences({workspace,getContext}){
@@ -44,7 +43,7 @@ export function createReferences({workspace,getContext}){
      if(state.record==='feedback')target.append(p(data.checkin.coach_feedback||'No feedback recorded.','planner-prose'));
      else if(data.data.checkin.configuration){const form=e('div',{class:'reference-checkin'});target.append(form);const report=await checkinForm({app:form,coach:true,submission:{id:selected.submission_id,period:data.data.checkin.week,checkin:data.data.checkin,submittedAt:selected.created_at,reviewedAt:selected.reviewed_at,feedback:data.checkin.coach_feedback},onBack:()=>{},getHistoricalBlob:async entry=>{const response=await fetch('/api/onboarding/admin/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:selected.submission_id,file:'attachment-'+entry.id}),cache:'no-store'});if(!response.ok)throw new Error('Attachment unavailable');return response.blob();}});if(!isCurrent()){report.dispose();return;}disposers[index]=()=>report.dispose();}
      else{const a=data.data.checkin;target.append(simpleTable(['Rating','Value'],Object.entries(a.scores||{}).map(([name,value])=>[({training:'Training enjoyment',cardio:'Daily activity',feel:'General feeling',nutrition:'Nutrition adherence',sleep:'Sleep quality',satisfaction:'Coaching satisfaction'})[name]||name.replaceAll('_',' '),value==='na'?'Not applicable':value===null?'Not provided':value+'/5'])),p(a.notes||'','planner-prose'));}
-     target.append(e('div',{class:'row wrap'},button('Adjust training',()=>adjust(ctx,id,'training',selected)),button('Adjust nutrition',()=>adjust(ctx,id,'nutrition',selected))),transcripts(ctx,selected.submission_id));
+     target.append(e('div',{class:'row wrap'},button('Adjust training',()=>adjust(ctx,id,'training',selected)),button('Adjust nutrition',()=>adjust(ctx,id,'nutrition',selected))));
     }
    }else if(state.record==='workouts'){
     const data=await api('training-state'),sessions=data.sessions.filter(row=>row.status==='complete'&&!row.deleted).sort((a,b)=>b.startedAt-a.startedAt),selected=sessions.find(row=>row.id===state.sessionId)||sessions[0];if(!selected)target.append(p('No completed workouts logged.','muted'));else{

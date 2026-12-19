@@ -11,7 +11,6 @@ import {activateReadyClients,notifyDepartures,changeClientStatus} from './client
 import {createCoachingPlanner} from './coaching-planner.js';
 import {syncStatus,confirmSync} from './coaching-sync.js';
 import {createArchiveJobs} from './archive-jobs.js';
-import {createCheckinTranscription} from './checkin-transcription.js';
 import {defaultsEnvironment} from './workspace-defaults.js';
 import {syncPage} from './sync-page.js';
 import {createBankPayments} from './coaching-bank-payments.js';
@@ -52,7 +51,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  const getJSON=async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();};
  const putJSON=async(env,key,value,{syncChanged=true}={})=>{await env.ONBOARDING_FILES.put(key,JSON.stringify(value),{httpMetadata:{contentType:'application/json'}});const match=/^submissions\/([^/]+)\/(?:record|manifest)\.json$/.exec(key);if(syncChanged&&match)await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET sync_revision=sync_revision+1 WHERE id=?1').bind(match[1]).run();};
  const contractApproval=createContractApproval({now,pdf,getJSON,putJSON,mail});
- const archiveJobs=createArchiveJobs({now}),transcription=createCheckinTranscription({now,fetch});
+ const archiveJobs=createArchiveJobs({now});
  const planner=createCoachingPlanner({now,mail,fetch}),applicants=createApplicants({now}),whatsapp=createWhatsAppVerification({now,fetch});
  const proofs=submissionProofs({now,fetch,verify:turnstileVerify}),uploader=createUploadPipeline({now,proofs,sanitize});
  const bankPayments=createBankPayments({now,mail,getJSON}),downloads=createDownloads({now,fetch,getJSON}),cancellations=createCancellations({now,mail,payments}),billingRequests=createBillingRequests({now,mail,payments});
@@ -357,7 +356,6 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/sync/plan-complete')return await planner.store.sync(env,'plan-complete',body);
    if(path.startsWith('/api/onboarding/admin/bank-payments/')){const response=await bankPayments.admin(env,path.split('/').at(-1),body,owner);if(response)return response;}
    if(path.startsWith('/api/onboarding/admin/billing/')){const response=await payments.admin(env,path.split('/').at(-1),body,owner,url.origin,context);if(response)return response;}
-   if(path.startsWith('/api/onboarding/admin/checkins/transcript-'))return await transcription(env,path.split('/').at(-1),body,owner);
    if(path.startsWith('/api/onboarding/admin/checkins/')){const response=await checkins.admin(env,path.split('/').at(-1),body,owner,url.origin);if(response)return response;}
    if(path==='/api/onboarding/pause-info')return json(await billingRequests.info(env,body.token));
    if(path==='/api/onboarding/pause-request')return json(await billingRequests.receive(env,body,url.origin),201);

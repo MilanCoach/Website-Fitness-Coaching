@@ -72,17 +72,6 @@ export function businessDefaults(ctx){
  ],'Save defaults',async values=>{await api(ctx,'defaults-save',{revision:data.revision,values:{...values,monthlyMinor:Math.round(Number(values.monthly)*100),assessmentMinor:Math.round(Number(values.assessment)*100),responseHours:Number(values.responseHours)}});await draw();});})));
  void guarded(ctx,draw)();return root;
 }
-export function transcripts(ctx,submissionId){
- const root=e('section',{class:'panel panelbody'},e('h3',{},'Voice transcripts'));
- void guarded(ctx,async()=>{const data=await ctx.api('admin/checkins/transcript-list',{submissionId});if(!data.voices.length){root.remove();return;}
-  if(!data.configured)root.append(p('Configure the server’s OpenAI API key to generate transcripts.','muted'));
-  for(const voice of data.voices){const box=e('details',{},e('summary',{},voice.name)),text=e('p',{class:'transcript-text'});const saved=data.transcripts.find(row=>row.attachment_id===voice.id);text.textContent=saved?.text||'';box.append(text);
-   if(!saved){const generate=button('Generate transcript',guarded(ctx,async()=>{generate.disabled=true;generate.textContent='Transcribing…';try{const result=await ctx.api('admin/checkins/transcript-generate',{submissionId,attachmentId:voice.id});text.textContent=result.text;generate.remove();box.open=true;}finally{generate.disabled=false;generate.textContent='Generate transcript';}}));generate.disabled=!data.configured;box.append(generate);}
-   root.append(box);
-  }
-  root.append(p('Generated text may contain errors. Refer to the original recording when reviewing. Audio is sent to OpenAI only when you request transcription.','muted'));
- })();return root;
-}
 export async function moveScheduledWorkout(ctx,client,calendar){
  const choices=calendar.days.filter(day=>day.date>=today()).flatMap(day=>day.workouts.map(workout=>({value:day.date+'|'+workout.id,label:day.date+' · '+workout.template.name})));
  if(!choices.length){ctx.flash('No future workouts are scheduled in this range.');return;}

@@ -49,7 +49,7 @@ export function createClientDeletion({now=()=>Date.now()}={}){
   selected.set('coaching_applicants','client_id=?1');
   selected.set('coaching_checkins','client_id=?1');
   selected.set('admin_notes','subject_id=?1');
-  // Include dependent records (for example transcripts) before their parent.
+  // Include dependent records before their parent.
   let added=true;while(added){added=false;for(const {name}of tables){if(selected.has(name)||name.startsWith('referral_')||name.startsWith('billing_'))continue;const fk=(foreignKeys.get(name)||[]).find(k=>selected.has(k.table));if(fk){selected.set(name,identifier(fk.from)+' IN (SELECT '+identifier(fk.to)+' FROM '+identifier(fk.table)+' WHERE '+selected.get(fk.table)+')');added=true;}}}
   const ordered=[],seen=new Set();function visit(name){if(seen.has(name))return;seen.add(name);for(const [child,keys]of foreignKeys)if(selected.has(child)&&keys.some(fk=>fk.table===name))visit(child);ordered.push(name);}for(const name of selected.keys())visit(name);
   const gate=retention?'EXISTS(SELECT 1 FROM coaching_retention WHERE client_id=?2 AND health_completed_at=?3)':'EXISTS(SELECT 1 FROM client_deletion_requests WHERE id=?2 AND completed_at=?3)';

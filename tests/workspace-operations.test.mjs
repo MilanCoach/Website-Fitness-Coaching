@@ -6,11 +6,9 @@ import os from 'node:os';
 import {intakeFixture} from './onboarding-fixture.mjs';
 import {createCoachingPlanner} from '../server/coaching-planner.js';
 import {createArchiveJobs} from '../server/archive-jobs.js';
-import {createCheckinTranscription} from '../server/checkin-transcription.js';
 import {emptyPlan,normalisePlan,uid} from '../assets/planner/model.js';
 import {templateForDate} from '../assets/planner/nutrition/day-templates.js';
 import {normaliseHomeEntry} from '../assets/planner/home-model.js';
-import {hashBytes} from '../server/onboarding-core.js';
 import {syncSubmissions,syncRequest} from '../scripts/mac-sync-engine.mjs';
 import {taskQueue} from '../assets/admin/workspace-data.js';
 import {createApplicants} from '../server/applicants.js';
@@ -161,16 +159,4 @@ test('a queued dashboard job runs real full verification through Mac sync',async
   const catalogue=JSON.parse(await readFile(path.join(destination,'.coaching-archive.json'),'utf8')),entry=Object.values(catalogue.submissions)[0],item=Object.values(entry.files)[0];f.env.ONBOARDING_DB.sqlite.prepare('UPDATE onboarding_submissions SET current=0 WHERE id=?').run(entry.manifest.id);await writeFile(path.join(destination,entry.directory,item.filename),'corrupt');
   ok(await api(f,'archive-request'));const broken=await syncSubmissions({destination,request});assert.ok(broken.failed>0);assert.equal(ok(await api(f,'archive-status')).job.state,'failed');
  }finally{await rm(destination,{recursive:true,force:true});}
-});
-
-test('transcription uses verified stored audio, caches results, and refuses unconfigured service',async()=>{
- const f=await fixture(),submissionId=uid(),bytes=new TextEncoder().encode('test audio'),digest=await hashBytes(bytes),file={id:'attachment-voice',key:'audio/voice.wav',name:'voice.wav',mime:'audio/wav',size:bytes.length,sha256:digest};
- // Use the same validation metadata as the sanitizer; an unvalidated attachment is rejected first.
- f.env.ONBOARDING_DB.sqlite.prepare('INSERT INTO onboarding_submissions(id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(submissionId,uid(),f.clientId,'checkin','Client','client@example.com',f.now,'test-manifest',uid(),f.now+1000,uid(),'test-result');
- await f.env.ONBOARDING_FILES.put('test-manifest',JSON.stringify({files:[file]}));await f.env.ONBOARDING_FILES.put(file.key,bytes);
- let calls=0;const transcribe=createCheckinTranscription({now:()=>f.now,fetch:async(url,input)=>{calls++;assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(input.body.get('model'),'gpt-transcribe');return Response.json({text:'My training went well.'});}});
- await assert.rejects(transcribe(f.env,'transcript-generate',{submissionId,attachmentId:file.id},'Coach'),error=>error.code==='attachment_not_available');assert.equal(calls,0);
- Object.assign(file,{sanitized:true,sanitizerVersion:'app-files-1',scanState:'validated'});await f.env.ONBOARDING_FILES.put('test-manifest',JSON.stringify({files:[file]}));
- await assert.rejects(transcribe(f.env,'transcript-generate',{submissionId,attachmentId:file.id},'Coach'),error=>error.code==='transcription_not_configured');f.env.OPENAI_API_KEY='fixture-only';
- const generated=await transcribe(f.env,'transcript-generate',{submissionId,attachmentId:file.id},'Coach');assert.equal((await generated.json()).text,'My training went well.');await transcribe(f.env,'transcript-generate',{submissionId,attachmentId:file.id},'Coach');assert.equal(calls,1);
 });
