@@ -1,3 +1,4 @@
+import {cancelApplicantCall} from './cancellation-emails.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {showManualMessage} from './manual-whatsapp.js';
 import {privateNote} from './workspace-tools.js';
@@ -32,6 +33,7 @@ export function renderApplicant(ctx,page) {
   const row=ctx.applicants.find(item=>item.id===page.id),root=ctx.content;
   if(!row){root.append(p('Applicant not found.'));return;}
   root.append(button('‹ Back to onboarding',()=>ctx.go({view:'onboarding'}),'back-link'),e('h1',{},row.name),p('Applicant','muted'));
+  if(row.managed_id&&row.booking_state==='confirmed')root.append(button('Cancel call',()=>cancelApplicantCall(ctx,row),'quiet'));
   const form=e('form',{class:'workspace-card applicant-review'}),inputs={};
   function field(name,label,value,type='text'){
     const id='applicant-'+name,input=e('input',{id,name,type,value:value||'',required:['name','email'].includes(name)});inputs[name]=input;

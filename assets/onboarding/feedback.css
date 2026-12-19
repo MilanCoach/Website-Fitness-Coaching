@@ -1,0 +1,4 @@
+.feedback-rating{display:flex;gap:.5rem;margin:1.2rem 0 .4rem}
+.feedback-rating .button{flex:1;min-width:0;padding:.6rem}
+.feedback-rating .button[aria-pressed=true]{background:var(--text);color:var(--paper);border-color:var(--text)}
+.feedback-rating-labels{display:flex;justify-content:space-between;margin-bottom:1.4rem}

@@ -1,12 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bookingFixture,tokenFrom } from "./booking-management-fixture.mjs";
+import { bookingFixture,tokenFrom,isBookingMail,mailLink } from "./booking-management-fixture.mjs";
 import { EMAIL_TEMPLATES } from "../server/email-templates.js";
-import { DEFAULT_CANCELLATION_REASON,DEFAULT_CLOSED_CANCELLATION_REASON } from "../server/booking-management.js";
 
 const guestPath="/api/booking/reschedule",ownerPath="/api/booking/cancel";
-const ownerBody=(fixture,token,extra={})=>({token,password:fixture.env.BOOKING_ADMIN_PASSWORD,inviteToReschedule:true,...extra});
+const ownerBody=(fixture,token,extra={})=>({token,password:fixture.env.BOOKING_ADMIN_PASSWORD,inviteToReschedule:true,reason:"I need to move the call, I’m sorry about that.",...extra});
 const count=f=>f.env.ANALYTICS_DB.sqlite.prepare("SELECT reschedules FROM booking_reschedule_counts").get().reschedules;
 const bookingsCreated=f=>f.calls.filter(c=>c.path==="/v3/scheduling/bookings" && c.method==="POST").length;
 
@@ -29,10 +28,10 @@ test("confirmed bookings receive distinct strong management links with only hash
   const row=f.env.ANALYTICS_DB.sqlite.prepare("SELECT * FROM managed_bookings").get();
   assert.notEqual(row.guest_token_hash,seed.guestToken);assert.notEqual(row.owner_token_hash,seed.ownerToken);
   assert.doesNotMatch(JSON.stringify(row),new RegExp(seed.guestToken));
-  const guest=f.emails.find(e=>e.template===EMAIL_TEMPLATES.bookingConfirmation);
-  assert.equal(guest.data.cancelUrl,undefined);assert.equal(guest.data.rescheduleUrl.persistent,false);
-  assert.equal(new URL(guest.data.rescheduleUrl.value).origin,"https://coaching.example");
-  assert.equal(new URL(guest.data.rescheduleUrl.value).search,"");
+  const guest=f.emails.find(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingConfirmation));
+  assert.ok(Object.values(guest.data).every(v=>v.persistent===false));assert.equal(guest.body.includes("call/cancel"),false);
+  assert.equal(new URL(mailLink(guest,"Change the time")).origin,"https://coaching.example");
+  assert.equal(new URL(mailLink(guest,"Change the time")).search,"");
 });
 
 test("tokens, owner password and same-origin checks prevent unauthorized changes",async()=>{
@@ -55,8 +54,8 @@ test("rescheduling secures a replacement then deletes and verifies the old Zoom 
   const zoomDelete=f.calls.findIndex(c=>c.method==="DELETE" && c.path==="/v2/meetings/90000000001");
   const calendarDelete=f.calls.findIndex(c=>c.method==="DELETE" && c.path==="/v3/scheduling/bookings/booking-1");
   assert.ok(creates[1][1]<zoomDelete && zoomDelete<calendarDelete);
-  const guest=f.emails.find(e=>e.template===EMAIL_TEMPLATES.bookingRescheduledGuest);
-  assert.equal(guest.to,"client@example.com");assert.equal(guest.data.cancelUrl.value,"");assert.equal(guest.data.hasCancelUrl.value,false);
+  const guest=f.emails.find(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingRescheduledGuest));
+  assert.equal(guest.to,"client@example.com");assert.equal(guest.body.includes("call/cancel"),false);
   assert.equal((await f.api("/api/booking/manage",{token:seed.guestToken})).status,404);
   assert.equal((await f.api("/api/booking/manage",{token:f.newestLinks().guestToken})).body.remaining,2);
   const replay=await f.api(guestPath,{token:seed.guestToken,...f.future(),email:"attacker@example.com"},{"Idempotency-Key":"reschedule-request-1"});
@@ -85,28 +84,28 @@ test("three successful changes exhaust the allowance and further requests cannot
 test("owner cancellation resets the allowance and offers the same calendar flow without taking another reschedule",async()=>{
   const f=bookingFixture(),seed=await f.book();await f.api(guestPath,{token:seed.guestToken,...f.future()});
   const latest=f.newestLinks();assert.equal(count(f),1);
-  const cancelled=await f.api(ownerPath,ownerBody(f,latest.ownerToken,{reason:""}));assert.equal(cancelled.status,200);assert.equal(f.events.size,0);assert.equal(f.rooms.size,0);assert.equal(count(f),0);
-  const email=f.emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingCancelledGuest);assert.equal(email.data.reason.value,DEFAULT_CANCELLATION_REASON);assert.equal(email.data.inviteToReschedule.value,true);
-  const invitedToken=tokenFrom(email.data.rescheduleUrl.value);assert.equal((await f.api("/api/booking/manage",{token:invitedToken})).body.state,"cancelled_invited");
+  const cancelled=await f.api(ownerPath,ownerBody(f,latest.ownerToken,{reason:"I need to move the call, I’m sorry about that."}));assert.equal(cancelled.status,200);assert.equal(f.events.size,0);assert.equal(f.rooms.size,0);assert.equal(count(f),0);
+  const email=f.emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingCancelledGuest));assert.match(email.body,/I need to move the call/);assert.ok(mailLink(email,"choose another time here"));
+  const invitedToken=tokenFrom(mailLink(email,"choose another time here"));assert.equal((await f.api("/api/booking/manage",{token:invitedToken})).body.state,"cancelled_invited");
   assert.equal((await f.api(guestPath,{token:invitedToken,...f.future(5)})).status,200);assert.equal(f.events.size,1);assert.equal(count(f),0);
 });
 
-test("cancellation without an invitation revokes the existing guest link and chooses a non-inviting default reason",async()=>{
+test("cancellation without an invitation revokes the existing guest link and retains the personal reason",async()=>{
   const f=bookingFixture(),seed=await f.book();
-  assert.equal((await f.api(ownerPath,ownerBody(f,seed.ownerToken,{inviteToReschedule:false,reason:" "}))).status,200);
-  const email=f.emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingCancelledGuest);
-  assert.equal(email.data.inviteToReschedule.value,false);assert.equal(email.data.rescheduleUrl.value,"");assert.equal(email.data.reason.value,DEFAULT_CLOSED_CANCELLATION_REASON);
+  assert.equal((await f.api(ownerPath,ownerBody(f,seed.ownerToken,{inviteToReschedule:false}))).status,200);
+  const email=f.emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingCancelledGuest));
+  assert.equal(mailLink(email,"choose another time here"),null);assert.match(email.body,/I need to move the call/);
   assert.equal((await f.api("/api/booking/manage",{token:seed.guestToken})).body.state,"closed");
   assert.equal((await f.api(guestPath,{token:seed.guestToken,...f.future()})).body.code,"booking_closed");assert.equal(bookingsCreated(f),1);
 });
 
 test("the server defaults an omitted invitation choice to yes",async()=>{
   const f=bookingFixture(),seed=await f.book();
-  const result=await f.api(ownerPath,{token:seed.ownerToken,password:f.env.BOOKING_ADMIN_PASSWORD});
+  const result=await f.api(ownerPath,{token:seed.ownerToken,password:f.env.BOOKING_ADMIN_PASSWORD,reason:"I need to move the call, I’m sorry about that."});
   assert.equal(result.status,200);
-  const email=f.emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingCancelledGuest);
-  assert.equal(email.data.inviteToReschedule.value,true);
-  assert.equal(email.data.reason.value,DEFAULT_CANCELLATION_REASON);
+  const email=f.emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingCancelledGuest));
+  assert.ok(mailLink(email,"choose another time here"));
+  assert.match(email.body,/I need to move the call/);
 });
 
 test("using a fresh booking and different email casing does not reset the three-change limit",async()=>{
@@ -127,15 +126,15 @@ test("custom cancellation text is escaped and only the owner password can author
   const f=bookingFixture(),seed=await f.book();
   const value='<b>Unavailable & sorry</b>\n{{cancelUrl}}';
   assert.equal((await f.api(ownerPath,ownerBody(f,seed.ownerToken,{reason:value}))).status,200);
-  const email=f.emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingCancelledGuest);
-  assert.equal(email.data.reason.value,'&lt;b&gt;Unavailable &amp; sorry&lt;/b&gt;<br>&#123;&#123;cancelUrl&#125;&#125;');assert.equal(email.data.reason.persistent,false);
+  const email=f.emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingCancelledGuest));
+  assert.ok(email.body.includes('&lt;b&gt;Unavailable &amp; sorry&lt;/b&gt;<br>&#123;&#123;cancelUrl&#125;&#125;'));assert.ok(Object.values(email.data).every(v=>v.persistent===false));
   assert.equal(JSON.stringify(email).includes(f.env.BOOKING_ADMIN_PASSWORD),false);
 });
 
 test("Zoom deletion failures keep progress durable and retry without creating or counting another meeting",async()=>{
   const f=bookingFixture(),seed=await f.book();f.options.failZoomDelete=true;
   const result=await f.api(guestPath,{token:seed.guestToken,...f.future()});assert.equal(result.status,202);assert.equal(result.body.pending,true);assert.equal(count(f),0);
-  assert.equal(f.events.size,2);assert.equal(f.rooms.size,2);assert.equal(f.emails.some(e=>e.template===EMAIL_TEMPLATES.bookingRescheduledGuest),false);
+  assert.equal(f.events.size,2);assert.equal(f.rooms.size,2);assert.equal(f.emails.some(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingRescheduledGuest)),false);
   f.options.failZoomDelete=false;f.fresh();await f.handle.retryBookingChanges(f.env);await f.handle.retryEmails(f.env);
   assert.equal(f.events.size,1);assert.equal(f.rooms.size,1);assert.equal(bookingsCreated(f),2);assert.equal(count(f),1);
   assert.equal((await f.api("/api/booking/change-status",{token:seed.guestToken,role:"guest",operationId:result.body.operationId})).body.pending,undefined);

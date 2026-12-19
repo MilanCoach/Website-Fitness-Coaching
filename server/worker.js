@@ -1,3 +1,6 @@
+import {EMAIL_TEMPLATES as LEGACY_TEMPLATE_IDS} from './email-templates.js';
+import {formatMeetingTime} from './email-copy-data.js';
+import {MAIL_COPY_VERSION} from './email-copy.js';
 import {runClientNotifications} from './notification-scheduler.js';
 import {verifyTurnstile,turnstileSettings} from './turnstile.js';
 import "../assets/vendor/libphonenumber-max.js";
@@ -125,19 +128,7 @@ async function digest(value) {
   return [ ...new Uint8Array(await crypto.subtle.digest("SHA-256", (new TextEncoder).encode(value))) ].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function appointmentTime(start, timeZone) {
-  const fields = {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: timeZone,
-    timeZoneName: "short"
-  };
-  return new Intl.DateTimeFormat("en-GB", fields).format(start);
-}
+function appointmentTime(start,timeZone){return formatMeetingTime(new Date(start).toISOString(),timeZone);}
 
 function enquiryVariables(body) {
   return {
@@ -151,7 +142,7 @@ function enquiryVariables(body) {
 }
 
 export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now(),turnstileVerify=verifyTurnstile,stripeFactory} = {}) {
-  const onboarding = createOnboarding({fetch: providerFetch, now,turnstileVerify,stripeFactory});
+  const onboarding = createOnboarding({fetch: providerFetch, now,turnstileVerify,stripeFactory,cancelCall:async(...args)=>{const result=await management.adminCancel(...args);await outbox.drain(args[0]).catch(()=>console.error("Call cancellation email deferred"));return result;}});
   const applicants = createApplicants({now});
   const privacy = createPublicPrivacy({now, fail});
   async function rate(env, binding, key) {
@@ -229,15 +220,24 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   }, fail);
   async function preparePlunk(_env, message, requestId, purpose) {
 
-    const body = JSON.stringify(message);
+    if(!message)return{suppressed:true,copyVersion:MAIL_COPY_VERSION};
+    const body = JSON.stringify({...message,from:{email:_env.MAIL_FROM||'milan@milangrubor.com',name:_env.MAIL_FROM_NAME||'Milan Grubor'}});
     const stableBookingKey = purpose === "booking-confirmation" || purpose === "booking-owner";
     const key = `${purpose}-${requestId}${stableBookingKey ? "" : "-" + await digest(body)}`;
     return {
       body: body,
+      copyVersion:MAIL_COPY_VERSION,
       key: key
     };
   }
-  async function sendPreparedPlunk(env, {body: body, key: key}, timeout, allowConfirmedDuplicate = false) {
+  async function sendPreparedPlunk(env, {body: body, key: key,suppressed,copyVersion}, timeout, allowConfirmedDuplicate = false) {
+    if(suppressed)return;
+    if(copyVersion!==MAIL_COPY_VERSION){
+      const legacy=JSON.parse(body),kind=Object.keys(LEGACY_TEMPLATE_IDS).find(k=>LEGACY_TEMPLATE_IDS[k]===legacy.template);
+      if(kind){const decode=value=>typeof value==='string'?value.replace(/<br\s*\/?>/g,'\n').replace(/&(amp|lt|gt|quot|#39|#123|#125);/g,(_,name)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'",'#123':'{','#125':'}'}[name])):value;
+       const data=Object.fromEntries(Object.entries(legacy.data||{}).map(([k,v])=>[k,decode(v&&typeof v==='object'&&'value'in v?v.value:v)])),reviewed=templateMessage(kind,{to:legacy.to,data},env);if(!reviewed)return;body=JSON.stringify({...reviewed,from:{email:env.MAIL_FROM||'milan@milangrubor.com',name:env.MAIL_FROM_NAME||'Milan Grubor'}});
+      }else if(legacy.to===env.MAIL_TO){if(key.includes('cancelled')||key.includes('Cancelled'))return;body=JSON.stringify({...templateMessage(key.includes('enquiry')?'enquiryOwner':'bookingRescheduledOwner',{to:env.MAIL_TO,data:{}},env),from:{email:env.MAIL_FROM||'milan@milangrubor.com',name:env.MAIL_FROM_NAME||'Milan Grubor'}});}
+    }
     const {response: response, data: data} = await provider(PLUNK_SEND_URL, {
       method: "POST",
       headers: {
@@ -275,22 +275,22 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         hasObstacles: !isContact && !!clean(body.obstacles),
         obstacles: isContact ? "" : clean(body.obstacles)
       }
-    }), requestId, `${kind}-enquiry`);
+    },env), requestId, `${kind}-enquiry`);
     try {
       await sendPlunk(env, templateMessage("enquiryReceipt", {
         to: email,
-        data: { recipientName: clean(body.name), isWhatsapp: !isContact }
-      }), requestId, `${kind}-receipt`);
+        data: { recipientName: clean(body.name),salutation:clean(body.salutation), isWhatsapp: !isContact }
+      },env), requestId, `${kind}-receipt`);
       return true;
     } catch {
       return false;
     }
   }
-  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl, rescheduleUrl = ""}, reminder = false) {
+  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl, salutation="",clientCancelUrl = "",rescheduleUrl = ""}, reminder = false) {
     return templateMessage(reminder ? "bookingReminder" : "bookingConfirmation", {
       to: email,
       data: {
-        recipientName: name,
+        recipientName: name,salutation,hasClientCancelUrl:!!clientCancelUrl,clientCancelUrl,hasDayBeforeReminder:!reminder,
         meetingTime: appointmentTime(start, timeZone),
         durationMinutes: BOOKING_MINUTES,
         hasZoomUrl: !!zoomUrl,
@@ -298,7 +298,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         hasRescheduleUrl: !!rescheduleUrl,
         rescheduleUrl
       }
-    });
+    },_env);
   }
   async function videoEmail(env, guest, bookingId, reminder = false) {
     const key = reminder ? `${bookingId}-${guest.start}` : bookingId;
@@ -317,7 +317,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         hasCancelUrl: !!cancelUrl,
         cancelUrl
       }
-    });
+    },env);
   }
   const outbox = createEmailOutbox({
     now: now,
@@ -352,7 +352,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
             definition.data.zoomUrl = url;
             definition.data.hasZoomUrl = !!url;
           }
-          const wire = await preparePlunk(env, templateMessage(definition.template, definition), payload.operationId, payload.purpose);
+          const wire = await preparePlunk(env, templateMessage(definition.template, definition,env), payload.operationId, payload.purpose);
           payload = { kind: payload.kind, wire, event: reference, managed: payload.managed };
           await save(payload);
         } else {
@@ -368,10 +368,11 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         if(zoomUrl&&env.ONBOARDING_DB)try{await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET meeting_url=?1 WHERE booking_reference=?2').bind(zoomUrl,booking.booking_id).run();}catch{}
         const message = kind === "confirmation" ? videoMessage(env, {
           email: details.email,
-          name: details.name,
+          name: details.name,salutation:details.salutation||"",
           start: start,
           timeZone: details.timeZone,
           zoomUrl: zoomUrl,
+          clientCancelUrl: payload.managementLinks?.clientCancelUrl || "",
           rescheduleUrl: payload.managementLinks?.rescheduleUrl || ""
         }) : ownerMessage(env, details, start, booking, zoomUrl, payload.managementLinks?.cancelUrl || "");
         const wire = await preparePlunk(env, message, booking.booking_id, kind === "confirmation" ? "booking-confirmation" : "booking-owner");

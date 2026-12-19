@@ -17,7 +17,7 @@ export const BOOKING_FLOW_SCHEMA=[
 const tokenOK=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function serviceMessage(env,message) {
-  const templated=bookingTemplateMessage(env,message);if(templated)return templated;
+  const templated=bookingTemplateMessage(env,message);if(templated||message.templateKey==='audioCancelledOwner')return templated;
   const {to,subject,text,url,action='Continue',secondaryUrl,secondaryAction='Choose another time'}=message;
   return {to,from:env.MAIL_FROM,fromName:env.MAIL_FROM_NAME||'Milan Grubor Coaching',reply:env.MAIL_FROM,
     subject,body:'<!doctype html><html lang="en"><body style="font:19px/1.6 Garamond,Georgia,serif;max-width:560px;margin:32px auto;padding:24px"><p>Milan Grubor Coaching</p><h1 style="font-size:30px">'+escape(subject)+'</h1><p>'+escape(text).replace(/\n/g,'<br>')+'</p>'+(url?'<p><a href="'+escape(url)+'">'+escape(action)+'</a></p>':'')+(secondaryUrl?'<p style="margin-top:28px;padding-top:20px;border-top:1px solid #ccc"><a href="'+escape(secondaryUrl)+'">'+escape(secondaryAction)+'</a></p>':'')+'</body></html>'};

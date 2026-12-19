@@ -4,8 +4,6 @@ import { zoomMeetingId } from "./zoom-cleanup.js";
 import {keyedPublicHash} from './public-privacy.js';
 
 export const MAX_RESCHEDULES = 3;
-export const DEFAULT_CANCELLATION_REASON = "I apologize, but I must cancel due to availability. Can you please reschedule?";
-export const DEFAULT_CLOSED_CANCELLATION_REASON = "I apologize, but I must cancel our call. Thank you for your understanding.";
 const DAY = 86400000;
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS booking_reschedule_counts (email_hash TEXT PRIMARY KEY, reschedules INTEGER NOT NULL DEFAULT 0)",
@@ -66,8 +64,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     return { ok: true, state: row.operation_id ? "processing" : row.status === "cancelled_closed" ? "closed" : role === "guest" && remaining === 0 ? "limited" : row.status, remaining,
       booking: { name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone, contactMethod:row.channel },
       contactEmail: env.MAIL_TO,
-      ...(role === 'owner' && operation?.status === 'uncertain' ? {recovery:{operationId:operation.id,requestedStart:operation.desired_start ? new Date(operation.desired_start*1000).toISOString() : null}} : {}),
-      ...(role === "owner" ? { defaultReason: DEFAULT_CANCELLATION_REASON, defaultClosedReason: DEFAULT_CLOSED_CANCELLATION_REASON, inviteToReschedule: true } : {}) };
+      ...(role === 'owner' && operation?.status === 'uncertain' ? {recovery:{operationId:operation.id,requestedStart:operation.desired_start ? new Date(operation.desired_start*1000).toISOString() : null}} : {}),    };
   }
   async function current(env, reference) {
     if (!reference?.id) return true;
@@ -239,10 +236,10 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       await db.prepare("UPDATE booking_change_operations SET lease_id=NULL,lease_until=0,updated_at=?1 WHERE id=?2 AND lease_id=?3").bind(now(),id,lease).run();
     }
   }
-  async function change(env, token, role, body, requestId) {
-    if (!tokenValid(token)) fail("invalid_booking_link",404);
+  async function change(env, token, role, body, requestId,adminRow=null) {
+    if (!adminRow&&!tokenValid(token)) fail("invalid_booking_link",404);
     const db = await database(env);
-    const tokenHash = await digest(token);
+    const tokenHash = adminRow?await digest("admin:"+adminRow.id):await digest(token);
     const requestKey = await digest(`${role}\n${tokenHash}\n${requestId}`);
     const inputHash = await digest(JSON.stringify({kind:role === "owner" ? "cancel" : "reschedule",start:body.start || "",timeZone:body.timeZone || "",reason:body.reason || "",invite:body.inviteToReschedule}));
     const previous = await db.prepare("SELECT * FROM booking_change_operations WHERE request_key=?1").bind(requestKey).first();
@@ -250,7 +247,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       if (previous.input_hash !== inputHash) fail("request_conflict",409);
       return previous.status === "pending" ? process(env,previous.id) : result(env,previous);
     }
-    const row = await authenticate(env,token,role);
+    const row = adminRow||await authenticate(env,token,role);
     if(role==='guest'&&body.availabilityRange)row.availabilityRange=body.availabilityRange;
     if (row.operation_id) fail("booking_in_progress",409);
     if (row.status === "cancelled_closed" || role === "owner" && row.status !== "active") fail("booking_closed",409);
@@ -259,7 +256,8 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const invite = role === "owner" && typeof body.inviteToReschedule !== "undefined" ? body.inviteToReschedule : true;
     if (typeof invite !== "boolean") fail("invalid_request",400);
     if (role === "owner" && (typeof body.reason !== "undefined" && typeof body.reason !== "string" || (body.reason?.length || 0) > 2000)) fail("invalid_request",400);
-    const reason = role === "owner" ? body.reason?.trim() || (invite ? DEFAULT_CANCELLATION_REASON : DEFAULT_CLOSED_CANCELLATION_REASON) : "The guest selected a new time.";
+    const reason = role === "owner" ? body.reason?.trim() : "The guest selected a new time.";
+    if(role==='owner'&&!reason)fail("personal_cancellation_reason_required",400);
     const desired = role === "guest" ? Date.parse(body.start) / 1000 : null;
     if (role === "guest" && (desired === row.start_seconds && row.status === "active")) fail("same_booking_time",409);
     const id = crypto.randomUUID();
@@ -291,5 +289,10 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     ]);
     await db.prepare('DELETE FROM managed_booking_contacts WHERE managed_id NOT IN (SELECT id FROM managed_bookings)').run();
   }
-  return {register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain,hasChange};
+  async function adminCancel(env,body,owner){
+   if(!owner)fail('unauthorised',401);if(typeof body.attempt!=='string'||!/^[a-f0-9-]{32,64}$/i.test(body.attempt))fail('invalid_request',400);
+   const db=await database(env),row=await db.prepare('SELECT b.*,c.channel,c.phone FROM managed_bookings b LEFT JOIN managed_booking_contacts c ON c.managed_id=b.id WHERE b.id=?1').bind(body.managedId).first();
+   if(!row)fail('booking_closed',404);return change(env,'','owner',body,body.attempt,row);
+  }
+  return {adminCancel,register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain,hasChange};
 }

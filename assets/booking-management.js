@@ -11,8 +11,9 @@
   const submit = element("booking-change-submit");
   const reason = element("cancellation-reason"), invite = element("invite-reschedule");
   let password = "", booking = null, slot = null, busy = false, calendar = null, requestId = null, operationId = null;
-  let defaultReason = "", defaultClosedReason = "", contactEmail = "milan@milangrubor.com";
+  let contactEmail = "milan@milangrubor.com";
   const messages = {
+    personal_cancellation_reason_required:"Write the personal reason to include in the cancellation email.",
     incorrect_password:"That password is incorrect. Please try again.",
     invalid_booking_link:"This booking link is invalid or has expired. Please use the link in your latest email.",
     booking_closed:"This call has been cancelled. Please email me if you need help.",
@@ -81,8 +82,7 @@
     element("booking-person").textContent=`${booking.name} · ${booking.email}`;
     element("booking-current").textContent=result.state === "cancelled_invited" ? 'Choose a new time for your 25-minute '+(booking.contactMethod==='whatsapp_audio'?'WhatsApp audio':'video')+' call.' : `Current call: ${dateText(booking.start,booking.timeZone)}`;
     if (owner) {
-      defaultReason=result.defaultReason; defaultClosedReason=result.defaultClosedReason;
-      invite.checked=true; reason.value=defaultReason;
+      invite.checked=true; reason.value="";
     } else {
       calendar = new window.CoachCalendar(element("reschedule-calendar"),selected=>{slot=selected;submit.disabled=!slot || busy;});
       await calendar.load();
@@ -90,8 +90,6 @@
     card.removeAttribute("aria-busy");
   }
   invite.addEventListener("change",()=>{
-    const previousDefault=invite.checked ? defaultClosedReason : defaultReason;
-    if (reason.value === previousDefault) reason.value=invite.checked ? defaultReason : defaultClosedReason;
     element("invite-value").textContent=invite.checked ? "Yes" : "No";
   });
   unlock.addEventListener("submit",async event=>{

@@ -39,6 +39,7 @@ export function createClientDeletion({now=()=>Date.now()}={}){
    foreignKeys.set(name,relations.filter(row=>row.owner===name).map(row=>({table:row.parent,from:row.child_column,to:row.parent_column})));
    if(/^(planner_|training_|nutrition_|pwa_|admin_)/.test(name)&&columns.some(c=>c.owner===name&&c.name==='client_id'))selected.set(name,'client_id=?1');
   }
+  selected.set('coaching_cancellation_followups','client_id=?1');
   selected.set('onboarding_submissions',"client_id=?1 AND kind NOT IN ('contract','guardian')");
   selected.set('onboarding_uploads','invite_id IN (SELECT id FROM onboarding_invites WHERE client_id=?1)');
   selected.set('onboarding_downloads','submission_id IN (SELECT id FROM onboarding_submissions WHERE client_id=?1)');

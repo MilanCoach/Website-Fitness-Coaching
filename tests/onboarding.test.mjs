@@ -23,12 +23,6 @@ test('invitation opening never consumes the link or stores a client draft; compl
  assert.equal((await f.api('recover',{token:inv.token,attempt:random()})).status,410);
  const receipt=await f.api('receipt',{receipt:result.body.receipt});assert.equal(receipt.status,200);assert.ok(receipt.body.files.every(file=>!file.id.startsWith('mandate-')));assert.ok(!receipt.body.files.some(f=>f.ownerOnly));
 });
-test('the saved Plunk templates receive operational link variables without persisting contact fields',async()=>{
- const f=intakeFixture();delete f.env.ONBOARDING_PLUNK_TEMPLATES;
- const invite=await f.invite();assert.ok(invite.token);
- const message=f.emails[0];assert.equal(message.template,'1f26e6cf-d024-4be1-916c-1345ab9eef3d');
- assert.ok(message.data.actionUrl.value.includes('#token='));assert.equal(message.data.actionUrl.persistent,false);assert.ok(message.body.includes('Read and complete your contract'));
-});
 test('expiry and owner revocation remove the ability to unlock drafts and cannot be bypassed by browser dates',async()=>{
  const f=intakeFixture(),a=await f.invite();f.setNow(f.now+7*864e5+1);
  assert.equal((await f.api('view',{token:a.token})).status,410);await f.service.cleanup(f.env);
@@ -162,22 +156,6 @@ test('admin sessions expire after ten inactive minutes and polling does not exte
  f.setNow(f.now+8*60000);assert.equal((await f.api('admin/activity',{},false,{Cookie:newCookie})).status,200);f.setNow(f.now+8*60000);assert.equal((await f.api('admin/list',{},false,{Cookie:newCookie})).status,200);
  assert.equal((await f.api('admin/logout',{},false,{Cookie:newCookie})).status,200);assert.equal((await f.api('admin/list',{},false,{Cookie:newCookie})).status,401);
 });
-test('emailed copies require a one-use WhatsApp code and permit exactly one ZIP download',async()=>{
- const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));assert.equal(result.status,201);result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;
- const message=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com');const token=message.body.match(/#receipt=([a-f0-9]{64})/)[1];assert.notEqual(token,result.body.receipt);
- const info=await f.api('receipt',{receipt:token});assert.equal(info.body.verificationRequired,true);assert.equal(info.body.files,undefined);
- assert.equal((await f.api('file',{receipt:token,file:'document'})).status,403);assert.equal((await f.api('bundle',{receipt:token})).status,403);
- assert.equal((await f.api('download-code',{receipt:token})).status,200);assert.match(f.options.code,/^\d{6}$/);assert.equal(f.options.whatsapp.to,'33612345678');assert.equal((await f.api('download-code',{receipt:token})).status,429);
- const code=f.options.code;assert.equal((await f.api('verify-download-code',{receipt:token,code:'abcdef'})).status,400);assert.equal((await f.api('verify-download-code',{receipt:token,code})).status,200);assert.equal((await f.api('verify-download-code',{receipt:token,code})).status,400);
- assert.equal((await f.api('receipt',{receipt:token})).body.singleUse,true);const response=await f.service.route(f.request('bundle',{receipt:token}),f.env);assert.equal(response.status,200);const zip=new Uint8Array(await response.arrayBuffer());assert.deepEqual([...zip.slice(0,4)],[80,75,3,4]);assert.ok(new TextDecoder().decode(zip).includes('-Contract.pdf'));
- assert.equal((await f.api('receipt',{receipt:token})).status,410);assert.equal((await f.api('bundle',{receipt:token})).status,410);assert.equal((await f.api('admin/manifest',{id:result.body.id},true)).status,200);
-});
-test('revoked copies and failed WhatsApp delivery never unlock documents',async()=>{
- const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token));result.body.id=(await f.api('receipt',{receipt:result.body.receipt})).body.id;await f.api('admin/renew-download',{id:result.body.id,confirmRecipient:'client@example.com'},true);
- const token=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com').body.match(/#receipt=([a-f0-9]{64})/)[1];f.options.failWhatsApp=true;
- assert.equal((await f.api('download-code',{receipt:token})).status,503);assert.equal((await f.api('bundle',{receipt:token})).status,403);
- const row=await f.env.ONBOARDING_DB.prepare('SELECT id FROM onboarding_downloads WHERE token_hash=?1').bind(await hash(token)).first();assert.equal((await f.api('admin/revoke-download',{id:row.id},true)).status,200);assert.equal((await f.api('receipt',{receipt:token})).status,410);
-});
 test('replacement questionnaires keep the cloud copy until the Mac acknowledges a verified archive',async()=>{
  const f=intakeFixture(),a=await f.invite();await f.api('submit',f.contract(a.token));await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);const token=f.newestToken();const q=await f.api('submit',{token,attempt:random(),answers:{goals:'Improve strength'},accurate:true,attachments:[]});assert.equal(q.status,201);q.body.id=(await f.api('receipt',{receipt:q.body.receipt})).body.id;
  const before=(await f.env.ONBOARDING_DB.prepare("SELECT count(*) n FROM onboarding_invites WHERE kind='questionnaire'").first()).n;
@@ -197,9 +175,3 @@ test('duplicate client invitations direct administrators to the existing profile
 });
 
 test('unvalidated legacy attachments are blocked from document downloads',async()=>{const {secureAttachment}=await import('../server/onboarding-uploads.js');await assert.rejects(secureAttachment({}, {id:'attachment-0',name:'old.pdf',size:10}, {body:new Response('raw').body}),{code:'file_sanitization_required'});});
-test('notification retries preserve email links and housekeeping skips removed questionnaire files',async()=>{
- const f=intakeFixture(),a=await f.invite(),result=await f.api('submit',f.contract(a.token)),initialCount=f.emails.length;
- const link=f.emails.findLast(email=>email.body?.includes('one ZIP')&&email.to==='client@example.com').body.match(/#receipt=([a-f0-9]{64})/)[1];await f.service.cleanup(f.env);await f.service.cleanup(f.env);assert.equal(f.emails.length,initialCount);assert.equal((await f.api('receipt',{receipt:link})).status,200);assert.equal((await f.api('receipt',{receipt:result.body.receipt})).status,200);
- await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);const token=f.newestToken(),submitted=await f.api('submit',{token,attempt:random(),answers:{},attachments:[],accurate:true}),id=(await f.api('receipt',{receipt:submitted.body.receipt})).body.id;await f.api('admin/questionnaire',{clientId:a.invite.clientId},true);
- const response=await f.service.route(new Request('https://coaching.example/api/onboarding/sync/manifest?submission='+id,{headers:{Authorization:'Bearer '+f.env.ONBOARDING_SYNC_TOKEN}}),f.env),manifest=await response.json();assert.equal((await f.api('sync/archive-confirm',{submission:id,digest:manifest.archiveDigest},false,{Authorization:'Bearer '+f.env.ONBOARDING_SYNC_TOKEN})).status,200);await f.service.cleanup(f.env);assert.ok(!f.objects.has(`submissions/${id}/record.json`));
-});

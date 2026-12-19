@@ -44,7 +44,7 @@ function fixture() {
     async signup() {
       const response = await handle(post("/api/newsletter", { email }), env);
       assert.equal(response.status, 202);
-      const link = new URL(sends.at(-1).data.confirmationUrl.value);
+      const link = new URL(sends.at(-1).body.match(/href="([^"]+)"[^>]*>this link/)[1].replace(/&amp;/g,'&'));
       return { link, token: new URLSearchParams(link.hash.slice(1)).get("token") };
     },
     confirm(token, extra = {}) { return handle(post("/api/newsletter/confirm", { token, ...extra }), env); }

@@ -1,3 +1,4 @@
+import {followupStatement} from './cancellation-followups.js';
 import {createReferrals} from './referrals.js';
 import {cancellationPlan,isoDate} from '../assets/coaching/billing-rules.js';
 import {stripeMode} from './billing-stripe.js';
@@ -31,11 +32,12 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
   }catch{}
   // Send an identified contract's end date only to its registered address.
   const emailStatement=statement+(calculatedEnd?'\nContractual end calculated from the original receipt time: '+calculatedEnd+'.':'');
-  const verification=matched?random():null,jobs=[{id:'cancel-receipt-'+id,kind:withdrawal?'withdrawalReceived':'cancellationReceived',to:email,variables:{statement:emailStatement}},{id:'cancel-owner-'+id,kind:'cancellationOwner',to:env.MAIL_TO,variables:{actionUrl:origin+'/admin'}}];
+  const verification=matched?random():null,jobs=[{id:'cancel-receipt-'+id,kind:withdrawal?'withdrawalReceived':'cancellationReceived',to:email,variables:{statement:emailStatement,recipientName:name}},{id:'cancel-owner-'+id,kind:'cancellationOwner',to:env.MAIL_TO,variables:{actionUrl:origin+'/admin'}}];
   if(verification)jobs.push({id:'cancel-identity-'+id,kind:'cancellationIdentity',to:matched.email,variables:{actionUrl:origin+'/cancel#verify='+verification}});
   await env.ONBOARDING_DB.batch([
    env.ONBOARDING_DB.prepare('INSERT INTO coaching_cancellations (id,request_hash,client_id,name,email,contract_reference,type,reason,requested_date,received_at,calculated_end,statement,authenticated,no_resumption,contract_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?14,?11,0,?12,?13)').bind(id,requestHash,matched?.client_id||null,name,email,reference,type,reason,requestedDate,receivedAt,statement,input.noResumption===true?1:0,matched?.id||null,calculatedEnd),
    ...(verification?[env.ONBOARDING_DB.prepare('INSERT INTO coaching_cancellation_verifications(request_id,token_hash,expires_at) VALUES (?1,?2,?3)').bind(id,await hash(verification),now()+86400000)]:[]),
+   followupStatement(env,{id,requestId:id,clientId:matched?.client_id||null,email,name,reasonKnown:!!reason},now()),
    ...mail.statements(env,jobs)
   ]);
   if(matched)await recordEvent(env,{clientId:matched.client_id,subjectId:id,kind:withdrawal?'withdrawal_received':'cancellation_received',at:receivedAt,actor:name,detail:type,key:'cancellation-received:'+id});
@@ -70,7 +72,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
    await env.ONBOARDING_DB.batch([
     env.ONBOARDING_DB.prepare("UPDATE coaching_cancellations SET status='processed',calculated_end=?1,processed_at=?2,operation_id=?3 WHERE id=?4 AND status IN ('received','processed')").bind(endDate,now(),operationId||null,row.id),
     ...(endDate<today()?[env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status='left',updated_at=?1 WHERE id=?2").bind(now(),row.client_id)]:[]),
-    ...mail.statements(env,[{id:'cancel-verified-'+row.id,kind:'cancellationProcessed',to:contract.email,variables:{endDate}}])
+    followupStatement(env,{id:row.id,requestId:row.id,clientId:row.client_id,email:contract.email,name:row.name,endDate},now())
    ]);
    return {ok:true,processed:true,endDate,statement:row.statement};
   }catch{
@@ -83,7 +85,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
   if(!row)fail('contract_not_found',404);const object=await env.ONBOARDING_FILES.get(`submissions/${row.id}/record.json`);if(!object)fail('contract_not_found',404);return {row,record:await object.json()};
  }
  async function admin(env,action,body,owner){
-  if(action==='list')return json({requests:(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellations ORDER BY received_at DESC LIMIT 200').all()).results||[]});
+  if(action==='list')return json({requests:(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellations ORDER BY received_at DESC LIMIT 200').all()).results||[],followups:(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellation_followups ORDER BY created_at DESC LIMIT 200').all()).results||[]});
   const request=await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellations WHERE id=?1').bind(body.id||'').first();if(!request)fail('not_found',404);if(request.status==='reversed')fail('request_not_available',410);
   if(action==='preview'){
    if(request.status==='processed')fail('request_not_available',410);const {row,record}=await contractFor(env,request,body.clientId),receivedDate=new Date(request.received_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),input={receivedDate,endDate:body.endDate||request.requested_date||undefined,noResumption:request.no_resumption===1,extraordinary:request.type==='extraordinary'||request.type==='withdrawal',extraordinaryApproved:body.extraordinaryApproved===true||body.withdrawalApproved===true,assessmentSupplied:body.assessmentSupplied===true,...(request.type==='withdrawal'?{withdrawal:true,assessmentRetentionMinor:Math.round(Number(body.retentionAmount)*100),retentionReason:clean(body.retentionReason||'',2000)}:{}),reason:clean(body.note||request.reason||(request.type==='withdrawal'?'Client withdrawal':''),1000),cancellationRequestId:request.id};
@@ -99,7 +101,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
    if(!tokenOK(body.token)||request.approval_hash!==await hash(body.token)||request.approval_owner!==owner)fail('billing_preview_expired',410);if(request.status==='processed')return json({ok:true,endDate:request.calculated_end});if(request.approval_expires_at<=now())fail('billing_preview_expired',410);
    const approval=JSON.parse(request.approval);let operationId=null;
    if(approval.billing){const operation=await env.ONBOARDING_DB.prepare('SELECT id,input FROM billing_operations WHERE token_hash=?1 AND client_id=?2 AND mode=?3').bind(await hash(body.token),request.client_id,stripeMode(env)).first();if(!operation||JSON.parse(operation.input).cancellationRequestId!==request.id)fail('request_not_available',410);await payments.management.confirm(env,{token:body.token},owner);operationId=operation.id;}
-   const endDate=approval.preview.cancellation.endDate;await env.ONBOARDING_DB.batch([env.ONBOARDING_DB.prepare("UPDATE coaching_cancellations SET status='processed',calculated_end=?1,processed_at=?2,operation_id=?3 WHERE id=?4 AND approval_hash=?5 AND status IN ('received','processed')").bind(endDate,now(),operationId,request.id,request.approval_hash),...(!approval.billing?[env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status=CASE WHEN ?3<?4 THEN 'left' ELSE status END,updated_at=?1 WHERE id=?2").bind(now(),request.client_id,endDate,today())]:[]),...mail.statements(env,[{id:'cancel-reviewed-'+request.id,kind:'cancellationProcessed',to:request.email,variables:{endDate}}])]);await recordEvent(env,{clientId:request.client_id,subjectId:request.id,kind:'cancellation_reviewed',at:now(),actor:owner,detail:approval.preview.message,key:'cancellation-reviewed:'+request.id});if(request.type==='withdrawal'){const referrals=createReferrals({now,mail}),person=await referrals.person(env,request.client_id);await referrals.invalidate(env,person.id,'Reviewed withdrawal',owner);}return json({ok:true,endDate});
+   const endDate=approval.preview.cancellation.endDate;await env.ONBOARDING_DB.batch([env.ONBOARDING_DB.prepare("UPDATE coaching_cancellations SET status='processed',calculated_end=?1,processed_at=?2,operation_id=?3 WHERE id=?4 AND approval_hash=?5 AND status IN ('received','processed')").bind(endDate,now(),operationId,request.id,request.approval_hash),...(!approval.billing?[env.ONBOARDING_DB.prepare("UPDATE coaching_clients SET status=CASE WHEN ?3<?4 THEN 'left' ELSE status END,updated_at=?1 WHERE id=?2").bind(now(),request.client_id,endDate,today())]:[]),followupStatement(env,{id:request.id,requestId:request.id,clientId:request.client_id,email:request.email,name:request.name,endDate},now())]);await recordEvent(env,{clientId:request.client_id,subjectId:request.id,kind:'cancellation_reviewed',at:now(),actor:owner,detail:approval.preview.message,key:'cancellation-reviewed:'+request.id});if(request.type==='withdrawal'){const referrals=createReferrals({now,mail}),person=await referrals.person(env,request.client_id);await referrals.invalidate(env,person.id,'Reviewed withdrawal',owner);}return json({ok:true,endDate});
   }
   return null;
  }

@@ -108,7 +108,7 @@ test('WhatsApp audio creates a calendar event without Zoom and reschedules throu
   assert.equal(f.events.size,1);assert.equal(f.rooms.size,0);
   const created=f.calls.find(call=>call.path==='/v3/grants/calendar-grant/events'&&call.method==='POST');assert.ok(created);assert.equal(created.payload.conferencing,undefined);assert.equal(created.payload.location,'WhatsApp');
   assert.equal(f.calls.filter(call=>call.path==='/v3/scheduling/bookings').length,0);
-  const receipt=f.emails.find(mail=>mail.subject==='Your WhatsApp audio call is booked');assert.ok(receipt);assert.match(receipt.body,/Milan will call you on WhatsApp/);
+  const receipt=f.emails.find(mail=>mail.subject==='Your call with Milan is booked');assert.ok(receipt);assert.match(receipt.body,/I'll call you on WhatsApp/);
   const guest=receipt.body.match(/#token=([a-f0-9]{64})/)[1],next=f.future(2).start,nextHold=await f.hold(random(),next);
   const moved=await f.api('/api/booking/reschedule',{token:guest,start:next,timeZone:'Pacific/Auckland',holdToken:nextHold.body.holdToken});assert.equal(moved.status,200,JSON.stringify(moved));
   assert.equal(f.events.size,1);assert.equal(f.rooms.size,0);assert.ok(!f.calls.some(call=>new URL(call.url).hostname==='api.zoom.us'));

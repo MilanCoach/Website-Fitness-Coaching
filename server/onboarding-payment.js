@@ -58,7 +58,7 @@ export function createIntakePayments({now=()=>Date.now(),fetch=globalThis.fetch,
    await db.prepare('UPDATE billing_webhooks SET processed_at=?1,lease_until=0,error=NULL WHERE id=?2 AND mode=?3').bind(now(),event.id,mode).run();return json({ok:true});
   }catch(error){await db.prepare('UPDATE billing_webhooks SET lease_until=0,error=?1 WHERE id=?2 AND mode=?3').bind(error.code||'processing_failed',event.id,mode).run();throw error;}
  }
- async function admin(env,action,body,owner,origin,context){if(['preview','confirm','portal-link','portal-revoke','invoice','retry-operation'].includes(action))return management.admin(env,action,body,owner,origin);return reports.admin(env,action,body,owner,origin,context);}
+ async function admin(env,action,body,owner,origin,context){if(['preview','confirm','invoice','retry-operation'].includes(action))return management.admin(env,action,body,owner,origin);return reports.admin(env,action,body,owner,origin,context);}
  async function cleanup(env){if(!env.ONBOARDING_DB||!env.STRIPE_SECRET_KEY)return;await management.periodic(env);await sync.periodic(env);}
  return {checkout,updatePayment,webhook,admin,cleanup,sync,management,reports};
 }

@@ -90,7 +90,7 @@ export async function startAdmin({app,api,downloadFile}){
    if(fresh||!refreshPromise)refreshPromise={id:++refreshVersion,promise:Promise.all([api('admin/list'),api('admin/checkins/list'),api('admin/billing/dashboard'),api('admin/requests/list'),api('admin/cancellations/list'),api('admin/plans/review-queue'),api('admin/plans/workspace-state'),api('admin/referrals/dashboard')])};
    const pending=refreshPromise,results=await pending.promise;if(refreshPromise===pending)refreshPromise=null;if(!signedIn||pending.id<appliedRefreshVersion)return;appliedRefreshVersion=pending.id;
    lastRefreshAt=Date.now();const snapshot=JSON.stringify(results),changed=snapshot!==lastSnapshot;lastSnapshot=snapshot;
-   clients=results[0].clients;applicants=results[0].applicants||[];checkinData=results[1];billing=results[2];requests={pauses:results[3].requests,cancellations:results[4].requests};planReviews=results[5].reviews;workspaceRecords=results[6];referralData=results[7];
+   clients=results[0].clients;applicants=results[0].applicants||[];checkinData=results[1];billing=results[2];requests={pauses:results[3].requests,cancellations:results[4].requests,followups:results[4].followups||[]};planReviews=results[5].reviews;workspaceRecords=results[6];referralData=results[7];
    if(renderView&&(fresh||changed||!content.childElementCount))await render();else redrawNav();
   }catch(value){refreshPromise=null;showError(value);}
  }

@@ -49,8 +49,8 @@ export function bookingManagementPage(role = "guest", method = "GET") {
       <form id="cancel-editor" ${owner ? "" : "hidden"}>
         <div class="contact-field">
           <label for="cancellation-reason">Message to the guest</label>
-          <textarea id="cancellation-reason" name="reason" maxlength="2000" rows="5" aria-describedby="cancellation-default-note"></textarea>
-          <p id="cancellation-default-note" class="booking-hint">Leave this empty to use the default message.</p>
+          <textarea id="cancellation-reason" name="reason" required maxlength="2000" rows="5" aria-describedby="cancellation-default-note"></textarea>
+          <p id="cancellation-default-note" class="booking-hint">Write the personal reason you want included in the cancellation email.</p>
         </div>
         <label class="booking-switch-row" for="invite-reschedule">
           <span><strong>Invite them to reschedule</strong><small>Include a link to choose another time.</small></span>

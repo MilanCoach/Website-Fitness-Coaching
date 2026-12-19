@@ -1,0 +1,467 @@
+[
+  {
+    "path": "onboarding-plunk-templates.json",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "package.json",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/booking-management.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/newsletter-confirmation.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/code-audit-billing.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/application-workflow.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/server.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/checkin-scheduling.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/onboarding-fixture.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/workspace-operations.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/manual-workflows.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/booking-management-fixture.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/onboarding.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/booking-management.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "tests/billing-lifecycle.test.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/booking-management.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/email.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/booking-flow.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/coaching-cancellations.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/client-deletion.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/booking-emails.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/booking-page.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-downloads.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-mail.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/billing-sync.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/billing-management.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-payment.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/onboarding-template-ids.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/worker.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "server/coaching-billing-requests.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "scripts/setup-onboarding-emails.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "scripts/setup-booking-emails.mjs",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/cancellationOwner.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/manualMessageReady.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/questionnaireInvitation.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/pauseResponse.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/billingPortal.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/mandateSigned.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/invoiceIssued.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/deliveryProblem.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/paymentProblemOwner.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/submissionOwner.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/cancellationReceived.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/cancellationProcessed.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/checkinInvitation.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/mandateReady.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/billingRequestOwner.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/contractComplete.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/paymentOwner.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/guardianInvitation.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/pauseConfirmed.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/paymentAction.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/contractInvitation.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/invitationRevoked.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "emails/onboarding/submissionClient.html",
+    "action": "delete",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/payments.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/requests.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/applicants.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/workspace.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/workspace-data.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/client.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/admin/app.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "assets/onboarding/app.js",
+    "action": "update",
+    "previouslyExisted": true
+  },
+  {
+    "path": "coaching-feedback.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "tests/reviewed-emails.test.mjs",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/email-copy-data.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/cancellation-followups.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/email-policy.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "server/email-copy.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "scripts/setup-reviewed-emails.mjs",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/manualMessageReady.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/questionnaireComplete.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/booking-confirmation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/questionnaireInvitation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/invoiceIssued.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/booking-reminder.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/cancellationReceived.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/cancellationProcessed.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/booking-rescheduled-confirmation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/contractComplete.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/guardianInvitation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/pauseConfirmed.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/paymentAction.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/website-request-received.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/booking-cancellation-confirmation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/contractInvitation.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "emails/reviewed/newsletter-confirm-subscription.html",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "migrations/onboarding/0028_reviewed_emails.sql",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/admin/cancellation-emails.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/feedback.css",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/onboarding/feedback.js",
+    "action": "create",
+    "previouslyExisted": false
+  },
+  {
+    "path": "assets/email/mg-monogram.png",
+    "action": "create",
+    "previouslyExisted": false
+  }
+]

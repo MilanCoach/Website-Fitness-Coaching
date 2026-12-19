@@ -1,3 +1,4 @@
+import {renderCancellationFollowups} from './cancellation-emails.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {icon} from './icons.js';
 import {destinations,quickFind,taskQueue} from './workspace-data.js';
@@ -93,6 +94,7 @@ export function renderRequestsPage(ctx) {
  const root=ctx.content;root.append(e('div',{class:'heading'},e('div',{},e('h1',{},'Requests'),p('Review the request, adjust the draft, then publish.','muted'))));
  const rows=taskQueue(ctx).filter(row=>row.kind==='Plan requests');for(const task of rows)root.append(e('section',{class:'panel request-row'},e('div',{},e('span',{class:'eyebrow'},task.name),e('h2',{},task.title),p(task.summary,'muted')),button('Review in editor',()=>ctx.go(task.route),'primary')));if(!rows.length)root.append(p('No plan changes are waiting for review.','empty-state'));
  root.append(e('section',{class:'panel panelbody'},e('h2',{},'Billing requests'),p('Review pauses, cancellations and recorded withdrawals.','muted'),button('Review billing requests',()=>ctx.go({view:'payments',tab:'requests'}))));
+ renderCancellationFollowups(ctx,root);
 }
 
 export function renderProgrammes(ctx) {

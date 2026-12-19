@@ -42,12 +42,12 @@ test('a distant cancellation sends Stripe exactly the confirmed final timestamp'
 
 test('invoice delivery remains deduplicated after sent mail bodies and outbox rows expire',async()=>{
  const f=await billingFixture();await f.authorise();f.activate();const deliveries=[];
- const mail=createIntakeMail({now:()=>f.now,fetch:async(url,input)=>{deliveries.push(JSON.parse(input.body));return Response.json({success:true});}}),sync=createBillingSync({now:()=>f.now,client:()=>f.stripe,mail});
+ const mail=createIntakeMail({now:()=>f.now,fetch:async(url,input)=>{if(String(url).includes('/invoice/')&&String(url).endsWith('/pdf'))return new Response('%PDF-1.7\nPaid invoice fixture');deliveries.push(JSON.parse(input.body));return Response.json({success:true});}}),sync=createBillingSync({now:()=>f.now,client:()=>f.stripe,mail});
  await sync.reconcile(f.env,f.row.client_id);await mail.drain(f.env);
  f.setNow(f.now+8*86400000);await mail.drain(f.env);
  assert.equal((await f.env.ONBOARDING_DB.prepare("SELECT COUNT(*) n FROM onboarding_mail WHERE id LIKE 'invoice-issued-%'").first()).n,0);
  await sync.reconcile(f.env,f.row.client_id);await mail.drain(f.env);
- assert.equal(deliveries.filter(item=>item.subject==='Your coaching invoice').length,1);
+ assert.equal(deliveries.filter(item=>item.subject?.startsWith('Your coaching invoice')).length,1);
  assert.equal((await f.env.ONBOARDING_DB.prepare("SELECT COUNT(*) n FROM onboarding_mail_deliveries WHERE id LIKE 'invoice-issued-%'").first()).n,1);
 });
 

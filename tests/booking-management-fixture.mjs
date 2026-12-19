@@ -1,3 +1,6 @@
+import {createHash,randomBytes} from 'node:crypto';
+import {REVIEWED_EMAILS} from '../server/email-copy.js';
+import {PUBLIC_MAIL_ALIASES} from '../server/email-policy.js';
 import {onboardingDatabase} from './identity-fixture.mjs';
 import {verifiedBookingHandler} from './verified-booking-fixture.mjs';
 import { createHandler } from "../server/worker.js";
@@ -5,6 +8,8 @@ import { EMAIL_TEMPLATES } from "../server/email-templates.js";
 import { memoryD1 } from "./d1-helper.mjs";
 
 const json = (body,status=200) => new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+export const isBookingMail=(email,id)=>{const key=Object.keys(EMAIL_TEMPLATES).find(k=>EMAIL_TEMPLATES[k]===id),canonical=PUBLIC_MAIL_ALIASES[key];return canonical&&canonical!=='manualMessageReady'&&email.subject===REVIEWED_EMAILS[canonical]?.subject;};
+export const mailLink=(email,label)=>{const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),match=new RegExp('<a[^>]*href="([^"]+)"[^>]*>'+escaped+'</a>').exec(email?.body||'');return match?.[1].replace(/&amp;/g,'&')||null;};
 export const tokenFrom = value => new URLSearchParams(new URL(value).hash.slice(1)).get("token");
 export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),origin="https://coaching.example") {
   let time=initialNow, sequence=0, requestSequence=0;
@@ -101,14 +106,12 @@ export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),ori
     const start=new Date(time+days*86400000).toISOString();
     const result=await api("/api/book",{name:"Test Guest",email,message:"Test booking",website:"",start,timeZone:"Europe/Berlin"});
     if(result.status!==201) throw new Error(`Mock booking failed: ${JSON.stringify(result)}`);
-    const guest=emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingConfirmation);
-    const owner=emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingOwner);
-    return {guestToken:tokenFrom(guest.data.rescheduleUrl.value),ownerToken:tokenFrom(owner.data.cancelUrl.value),start,result};
+    const guest=emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingConfirmation));
+    return {guestToken:tokenFrom(mailLink(guest,'Change the time')),ownerToken:ownerCapability(),start,result};
   }
-  function newestLinks() {
-    const guest=emails.findLast(e=>[EMAIL_TEMPLATES.bookingRescheduledGuest,EMAIL_TEMPLATES.bookingCancelledGuest].includes(e.template));
-    const owner=emails.findLast(e=>e.template===EMAIL_TEMPLATES.bookingRescheduledOwner);
-    return {guestToken:guest?.data.rescheduleUrl.value ? tokenFrom(guest.data.rescheduleUrl.value) : null,ownerToken:owner?.data.cancelUrl.value ? tokenFrom(owner.data.cancelUrl.value) : null};
-  }
+  // Test-only owner capability provisioning. Production dashboard cancellation uses its authenticated admin session.
+  function ownerCapability(){const row=env.ANALYTICS_DB.sqlite.prepare('SELECT id FROM managed_bookings ORDER BY rowid DESC LIMIT 1').get();if(!row)return null;const token=randomBytes(32).toString('hex');env.ANALYTICS_DB.sqlite.prepare('UPDATE managed_bookings SET owner_token_hash=?1 WHERE id=?2').run(createHash('sha256').update(token).digest('hex'),row.id);return token;}
+  function newestLinks(){const guest=emails.findLast(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingRescheduledGuest)||isBookingMail(e,EMAIL_TEMPLATES.bookingCancelledGuest)),url=mailLink(guest,'Change the time')||mailLink(guest,'choose another time here');return{guestToken:url?tokenFrom(url):null,ownerToken:ownerCapability()};}
+
   return {env,fetch,options,events,bookings,rooms,calls,emails,request,api,book,newestLinks,get handle(){return handle;},get now(){return time;},setNow(value){time=value;},fresh(){handle=verifiedBookingHandler(createHandler({turnstileVerify:async()=>true,fetch,now:()=>time}),()=>time);},future(days=2){return {start:new Date(time+days*86400000).toISOString(),timeZone:"Europe/Berlin"};}};
 }

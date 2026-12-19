@@ -366,20 +366,9 @@ test("contact sends separate Plunk messages with distinct keys and escaped conte
   assert.equal(sends.length, 2);
   const [notice, receipt] = sends;
   assert.equal(notice.body.to, "owner@example.com");
-  assert.equal(notice.body.reply, details.email);
-  assert.equal(notice.body.template, EMAIL_TEMPLATES.enquiryOwner);
-  assert.match(notice.body.data.message.value, /&lt;b&gt;/);
-  assert.equal(notice.body.data.salutation.value, "Ms.");
-  assert.equal(notice.body.data.applicantEmail.value, details.email);
-  assert.equal(notice.body.data.message.value.includes("{{subscribeUrl}}"), false);
-  assert.equal(notice.body.data.isWhatsapp.value, false);
-  for (const { body } of sends) {
-    assert.equal("subject" in body, false);
-    assert.equal("body" in body, false);
-    assert.equal("from" in body, false);
-    assert.equal("email" in body.data, false);
-    for (const field of Object.values(body.data)) assert.equal(field.persistent, false);
-  }
+  assert.equal(notice.body.reply, 'milan@milangrubor.com');
+  assert.equal(notice.body.data,undefined);assert.equal(JSON.stringify(notice.body).includes(details.email),false);assert.equal(JSON.stringify(notice.body).includes('<b>no'),false);
+  for(const {body} of sends){assert.equal(typeof body.subject,'string');assert.equal(typeof body.body,'string');for(const field of Object.values(body.data||{}))assert.equal(field.persistent,false);}
   assert.equal(receipt.body.to, details.email);
   assert.equal(receipt.body.template, EMAIL_TEMPLATES.enquiryReceipt);
   assert.equal("subscribed" in receipt.body, false);
@@ -431,8 +420,8 @@ test("newsletter uses the saved confirmation template without changing subscript
   }), env())).status, 202);
   assert.equal(payload.to, details.email);
   assert.equal(payload.template, EMAIL_TEMPLATES.newsletterConfirmation);
-  assert.equal("body" in payload, false);
-  assert.equal("subject" in payload, false);
+  assert.equal(typeof payload.body,"string");
+  assert.equal(typeof payload.subject,"string");
   assert.equal("subscribed" in payload, false);
 });
 
@@ -626,9 +615,7 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   assert.equal(confirmation.data.durationMinutes.value, 25);
   assert.equal(confirmation.data.hasZoomUrl.value, true);
   const owner = sends.find(({to: to}) => to === "owner@example.com");
-  assert.equal(owner.template, EMAIL_TEMPLATES.bookingOwner);
-  assert.equal(owner.data.message.value, details.message);
-  assert.equal(owner.data.bookingReference.value, "booking-123");
+  assert.equal(owner.data,undefined);assert.equal(owner.subject,"A new call needs attention");assert.equal(JSON.stringify(owner).includes("booking-123"),false);assert.equal(JSON.stringify(owner).includes(details.email),false);
   assert.deepEqual(analytics.writes, [ [ "2026-11-02", "bookings_confirmed" ] ]);
 });
 

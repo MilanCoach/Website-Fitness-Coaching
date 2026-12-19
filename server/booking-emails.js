@@ -1,12 +1,7 @@
+import {publicReviewedMessage} from './email-policy.js';
 export const BOOKING_EMAILS=Object.freeze({
   bookingVerification:{subject:'Confirm your booking',body:'<p>Hello {{guestName}},</p><p>Your selected time is held for one hour. Confirm your email to complete your booking.</p><p>{{bookingTime}}<br>{{contactLabel}}</p><p>If you did not request this booking, you can ignore this email.</p>',action:'Confirm my booking',secondaryAction:'Choose another time'},
   bookingExpired:{subject:'Your booking was not completed',body:'<p>Your booking was not completed. The selected time is no longer reserved.</p><p>You can choose another time with your details already filled in using the private link below. This retry link expires after 48 hours.</p>',action:'Choose another time'},
-  whatsappAudioGuest:{subject:'Your WhatsApp audio call is booked',body:'<p>Hello {{guestName}},</p><p>Your 25-minute call is confirmed for {{bookingTime}}.</p><p>Milan will call you on WhatsApp at {{phone}}.</p>',action:'Reschedule my call'},
-  whatsappAudioOwner:{subject:'WhatsApp audio call booked',body:'<p>{{guestName}} ({{applicantEmail}})</p><p>{{bookingTime}}</p><p>Call them on WhatsApp: {{phone}}</p>{% if hasMessage %}<p>{{message}}</p>{% endif %}',action:'Manage this call'},
-  audioRescheduledGuest:{subject:'WhatsApp audio call rescheduled',body:'<p>Hello {{guestName}},</p><p>Your new time is {{bookingTime}}.</p><p>Milan will call you on WhatsApp at {{phone}}.</p>',action:'Choose another time'},
-  audioRescheduledOwner:{subject:'WhatsApp audio call rescheduled',body:'<p>{{guestName}} ({{applicantEmail}})</p><p>Your new time is {{bookingTime}}.</p><p>Call them on WhatsApp: {{phone}}</p>',action:'Manage this call'},
-  audioCancelledGuest:{subject:'WhatsApp audio call cancelled',body:'<p>Hello {{guestName}},</p><p>Your WhatsApp audio call for {{bookingTime}} has been cancelled.</p>{% if hasReason %}<p>{{reason}}</p>{% endif %}',action:'Choose another time'},
-  audioCancelledOwner:{subject:'WhatsApp audio call cancelled',body:'<p>The WhatsApp audio call with {{guestName}} ({{applicantEmail}}) for {{bookingTime}} has been cancelled.</p>{% if hasReason %}<p>{{reason}}</p>{% endif %}',action:'Manage this call'}
 });
 
 export function bookingEmailHTML(kind){
@@ -17,6 +12,8 @@ export function bookingEmailHTML(kind){
 const entities={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','{':'&#123;','}':'&#125;'};
 const escape=value=>String(value??'').replace(/[&<>"'{}]/g,c=>entities[c]).replace(/\r?\n/g,'<br>');
 export function bookingTemplateMessage(env,message){
+  const audio={whatsappAudioGuest:'bookingConfirmation',whatsappAudioOwner:'bookingOwner',audioRescheduledGuest:'bookingRescheduledGuest',audioRescheduledOwner:'bookingRescheduledOwner',audioCancelledGuest:'bookingCancelledGuest',audioCancelledOwner:'bookingCancelledOwner'}[message.templateKey];
+  if(audio){const values=message.data||{},cancelled=message.templateKey.startsWith('audioCancelled'),data={recipientName:values.guestName,meetingTime:values.bookingTime,previousMeetingTime:values.bookingTime,durationMinutes:25,hasZoomUrl:false,hasDayBeforeReminder:false,hasRescheduleUrl:!!message.url,rescheduleUrl:message.url||'',hasClientCancelUrl:false,clientCancelUrl:'',reason:values.reason||'',inviteToReschedule:!!message.url};const result=publicReviewedMessage(audio,{to:message.to,data},env);if(result?.body&&!cancelled)result.body=result.body.replace('minutes · Zoom','minutes · WhatsApp audio').replace("I'll send the Zoom link to this e-mail address before the call.","I'll call you on WhatsApp.").replace("I'll send the new Zoom link to this e-mail address before the call.","I'll call you on WhatsApp.").replace('The old appointment and Zoom room have been cancelled, so please use the new link.','The old time is no longer scheduled.');return result;}
   if(!BOOKING_EMAILS[message.templateKey])return null;
   let templates;try{templates=JSON.parse(env.BOOKING_PLUNK_TEMPLATES||'{}');}catch{return null;}
   const template=templates[message.templateKey];if(!template)return null;
