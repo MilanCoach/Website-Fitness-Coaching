@@ -1,0 +1,102 @@
+[
+  {
+    "path": "application.html",
+    "existed": true
+  },
+  {
+    "path": "assets/public/FONT-LICENSES.txt",
+    "existed": false
+  },
+  {
+    "path": "assets/public/app-example.html",
+    "existed": false
+  },
+  {
+    "path": "assets/public/appearance.js",
+    "existed": false
+  },
+  {
+    "path": "assets/public/calendar-strip.js",
+    "existed": false
+  },
+  {
+    "path": "assets/public/design.css",
+    "existed": false
+  },
+  {
+    "path": "assets/public/homepage.css",
+    "existed": false
+  },
+  {
+    "path": "assets/public/homepage.js",
+    "existed": false
+  },
+  {
+    "path": "assets/public/implementation.css",
+    "existed": false
+  },
+  {
+    "path": "assets/public/introduction.js",
+    "existed": false
+  },
+  {
+    "path": "assets/public/management.css",
+    "existed": false
+  },
+  {
+    "path": "assets/public/management.js",
+    "existed": false
+  },
+  {
+    "path": "assets/public/media/004a1c3651d559.webp",
+    "existed": false
+  },
+  {
+    "path": "assets/public/media/79650a1b6e1ba6.woff",
+    "existed": false
+  },
+  {
+    "path": "assets/public/media/83035381d7ea43.svg",
+    "existed": false
+  },
+  {
+    "path": "assets/public/media/b36df4b0154abf.woff",
+    "existed": false
+  },
+  {
+    "path": "assets/public/media/cd1025827d099d.woff",
+    "existed": false
+  },
+  {
+    "path": "assets/public/shell.js",
+    "existed": false
+  },
+  {
+    "path": "faq.html",
+    "existed": true
+  },
+  {
+    "path": "index.html",
+    "existed": true
+  },
+  {
+    "path": "legal-notice.html",
+    "existed": true
+  },
+  {
+    "path": "privacy-policy.html",
+    "existed": true
+  },
+  {
+    "path": "server/booking-page.js",
+    "existed": true
+  },
+  {
+    "path": "server/booking-verification-page.js",
+    "existed": true
+  },
+  {
+    "path": "tests/public-design-browser.mjs",
+    "existed": false
+  }
+]

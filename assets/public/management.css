@@ -1,0 +1,24 @@
+.booking-management-page.mg-public-page { display:block;background:var(--bg);color:var(--ink);font-family:StudySans,Arial,sans-serif; }
+.mg-public-page .booking-management-card { --text:var(--ink);--border:var(--line);--blue:var(--ink);--field:var(--soft);--supporting:var(--muted);width:min(660px,calc(100% - 48px));max-width:none;min-height:calc(100svh - 170px);margin:65px auto;padding:40px 38px;background:none;border:0;border-radius:0;box-shadow:none; }
+.mg-public-page .booking-management-card h1 { font-family:StudySerif,Georgia,serif;font-size:clamp(42px,5vw,67px);font-weight:400;line-height:1.04;letter-spacing:-.03em; }
+.mg-public-page .booking-management-card p { color:var(--muted);line-height:1.75; }
+.mg-public-page .booking-management-card .button { display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 22px;border-radius:4px;text-decoration:none;font:14px/1.5 StudySans,Arial,sans-serif; }
+.mg-public-page .booking-management-card .button-primary { background:var(--ink);border:1px solid var(--ink);color:var(--bg); }
+.mg-public-page .booking-management-card .button-secondary { background:none;border:1px solid var(--line);color:var(--ink); }
+.mg-public-page .booking-current { padding:24px 0;margin-top:27px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--ink)!important; }
+.public-manage-actions { display:grid;gap:15px;margin-top:25px; }
+.public-manage-actions a { text-align:center;font-size:14px; }
+.public-manage-back { margin:20px 0;background:none;color:var(--muted);border:0;text-decoration:underline;text-underline-offset:4px; }
+.mg-public-page #booking-editor[data-managing=false] #reschedule-editor,.mg-public-page #booking-editor[data-managing=false] .booking-management-actions { display:none; }
+.mg-public-page #booking-editor[data-managing=true] .public-manage-actions { display:none; }
+.mg-public-page .booking-summary { margin:30px 0;padding-top:22px;border-top:1px solid var(--line); }
+.mg-public-page .booking-summary>div { padding-block:8px; }
+.mg-public-page .management-brand { display:none; }
+.mg-public-page .booking-verification-page .booking-summary { max-width:540px; }
+.mg-public-page #reschedule-calendar { margin-top:26px; }
+.mg-public-page .calendar-day.is-selected,.mg-public-page .calendar-time-button.is-selected { background:var(--ink);color:var(--bg);border-color:var(--ink); }
+.mg-public-page #verify-note { margin:22px 0; }
+.mg-public-page .booking-complete { padding:0; }
+.mg-public-page .booking-complete .confirmation-icon { width:80px;margin-bottom:25px; }
+.mg-public-page #booking-unlock input,.mg-public-page #cancellation-reason { background:var(--soft);color:var(--ink);border:1px solid var(--line); }
+@media(max-width:600px) { .mg-public-page .booking-management-card { width:calc(100% - 40px);margin:30px auto;padding:24px 0; } }

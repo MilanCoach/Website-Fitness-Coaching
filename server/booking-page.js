@@ -22,12 +22,12 @@ export function bookingManagementPage(role = "guest", method = "GET") {
   <script src="/assets/calendar.js" defer></script>
   <script src="/assets/calendar-export.js" defer></script>
   <script src="/assets/booking-summary.js" defer></script><script src="/assets/booking-management.js" defer></script>
-  <script src="/assets/theme.js"></script>
-  <link rel="stylesheet" href="/assets/theme.css">
+
+
   <script src="/assets/turnstile.js" defer></script>
-  <link rel="stylesheet" href="/assets/brand.css">
-</head>
-<body class="booking-management-page" data-booking-role="${role}">
+
+<link rel="stylesheet" href="/assets/public/design.css"><link rel="stylesheet" href="/assets/public/implementation.css"><link rel="stylesheet" href="/assets/public/management.css"><script src="/assets/public/appearance.js"></script><script src="/assets/public/shell.js" defer></script><script src="/assets/public/management.js" defer></script></head>
+<body class="mg-public-page mg-flow booking-management-page" data-booking-role="${role}">
   <main class="booking-management-card" id="booking-management-card" aria-busy="true">
     <section id="booking-status" class="booking-status" role="status" aria-live="polite">
       <h1 id="booking-status-heading">${owner ? "Cancel a call" : "Opening your booking…"}</h1>
@@ -73,6 +73,6 @@ export function bookingManagementPage(role = "guest", method = "GET") {
 </html>`;
   return new Response(method === "HEAD" ? null : document, {headers:{
     "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "Referrer-Policy":"no-referrer", "X-Content-Type-Options":"nosniff", "X-Robots-Tag":"noindex, nofollow",
-    "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com; img-src 'self';"
+    "Content-Security-Policy":"default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com; img-src 'self';"
   }});
 }
