@@ -1,5 +1,6 @@
+import {invoicePDF,invoiceFilename} from './invoice-documents.js';
 import {REVIEWED_EMAILS,reviewedEmail} from './email-copy.js';
-import {clientGreeting,formatDate,formatDateRange,paymentActionData,paidInvoiceAttachment,ownerTemplateData} from './email-copy-data.js';
+import {clientGreeting,formatDate,formatDateRange,paymentActionData,paidInvoiceAttachment,invoiceAttachment,ownerTemplateData} from './email-copy-data.js';
 export const RETIRED_MAIL_KINDS=new Set(['checkinInvitation','billingPortal','invitationRevoked','mandateReady','mandateSigned','paymentOwner']);
 export const OWNER_MAIL_KINDS=Object.freeze({manualMessageReady:'whatsapp_code',deliveryProblem:'delivery_problem',paymentProblemOwner:'billing_problem',cancellationOwner:'cancellation_review',billingRequestOwner:'pause_review',submissionOwner:'document_review'});
 export const PUBLIC_MAIL_ALIASES=Object.freeze({enquiryOwner:'manualMessageReady',enquiryReceipt:'website-request received',bookingOwner:'manualMessageReady',bookingConfirmation:'booking-confirmation',bookingReminder:'booking-reminder',bookingRescheduledGuest:'booking-rescheduled confirmation',bookingRescheduledOwner:'manualMessageReady',bookingCancelledGuest:'booking-cancellation confirmation',bookingCancelledOwner:null,newsletterConfirmation:'newsletter-confirm subscription'});
@@ -79,10 +80,12 @@ export async function buildIntakeReviewedPayload(env,job,{fetch=globalThis.fetch
  }
  if(kind==='questionnaireComplete'){data={firstName:data.firstName};}
  if(kind==='invoiceIssued'){
-  if(data.invoiceStatus===undefined)throw new Error('Legacy invoice is awaiting reconciliation');
-  if(data.invoiceStatus!=='paid')return null;
-  const url=new URL(data.invoicePdfUrl);if(url.protocol!=='https:'||url.username||url.password||!(url.hostname==='stripe.com'||url.hostname.endsWith('.stripe.com')))throw new Error('Invoice PDF is unavailable');
-  attachments=[paidInvoiceAttachment({invoiceStatus:'paid',pdfBytes:await boundedEmailBytes(await fetch(url.href,{signal:AbortSignal.timeout(12000)})),filename:data.invoiceFilename||'Invoice-'+String(data.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf'})];
+  if(!data.clientId||!data.invoiceId)return null;
+  const preference=await env.ONBOARDING_DB.prepare('SELECT settings FROM client_notification_preferences WHERE client_id=?1').bind(data.clientId).first();
+  if(!preference||JSON.parse(preference.settings).invoiceEmail!==true)return null;
+  const {invoice,bytes}=await invoicePDF(env,data.clientId,data.invoiceId,{fetch});
+  data.invoiceNumber=invoice.number;data.invoicePaymentText=({paid:'Payment was successful.',open:'Payment is pending.',void:'This invoice was voided.',uncollectible:'Payment remains outstanding.'})[invoice.status]||'';
+  attachments=[invoiceAttachment({pdfBytes:bytes,filename:invoiceFilename(invoice)})];
  }
  if(kind==='paymentAction'){
   if(!data.paymentState)return null;

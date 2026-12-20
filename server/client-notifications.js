@@ -1,3 +1,5 @@
+import {stripeMode} from './billing-stripe.js';
+import {invoiceDocument} from './invoice-documents.js';
 import {clean,fail,json} from './onboarding-core.js';
 import {notificationDefaults,notificationPreferences,notificationText,notificationLabel} from '../assets/coaching/notification-model.js';
 import {validateSubscription,sendWebPush} from './web-push.js';
@@ -16,10 +18,10 @@ export async function notificationSettings(env,clientId){const row=await env.ONB
 const parseNotice=row=>row?{...row,data:JSON.parse(row.data||'{}')}:null;
 export async function clientNotifications(env,clientId,action,input={},at=Date.now(),context={}){
  const db=env.ONBOARDING_DB;
- if(action==='notification-preferences')return json({...await notificationSettings(env,clientId),pushConfigured:pushConfigured(env),publicKey:pushConfigured(env)?env.PUSH_VAPID_PUBLIC_KEY:null,syncedAt:at});
+ if(action==='notification-preferences'){const device=input.endpoint?await db.prepare('SELECT disabled_at FROM client_push_subscriptions WHERE id=?1 AND client_id=?2').bind(await hash(String(input.endpoint)),clientId).first():null;return json({...await notificationSettings(env,clientId),subscribed:!!device&&device.disabled_at===null,pushConfigured:pushConfigured(env),publicKey:pushConfigured(env)?env.PUSH_VAPID_PUBLIC_KEY:null,syncedAt:at});}
  if(action==='notification-preferences-save'){
   const previous=await notificationSettings(env,clientId);if(input.revision!==previous.revision)fail('planner_conflict',409);let preferences;try{preferences=notificationPreferences(input.preferences,previous.preferences);}catch(error){fail('invalid_notification_preferences',400,error.message);}
-  const row=await db.prepare('INSERT INTO client_notification_preferences(client_id,settings,revision,updated_at) VALUES(?1,?2,1,?3) ON CONFLICT(client_id) DO UPDATE SET settings=excluded.settings,revision=client_notification_preferences.revision+1,updated_at=excluded.updated_at WHERE client_notification_preferences.revision=?4 RETURNING revision').bind(clientId,JSON.stringify(preferences),at,input.revision).first();if(!row)fail('planner_conflict',409);return json({preferences,revision:row.revision,updatedAt:at});
+  const row=await db.prepare(`INSERT INTO client_notification_preferences(client_id,settings,revision,updated_at,invoice_email_enabled_at) VALUES(?1,?2,1,?3,CASE WHEN json_extract(?2,'$.invoiceEmail')=1 THEN ?3 ELSE NULL END) ON CONFLICT(client_id) DO UPDATE SET settings=excluded.settings,revision=client_notification_preferences.revision+1,updated_at=excluded.updated_at,invoice_email_enabled_at=CASE WHEN json_extract(excluded.settings,'$.invoiceEmail')=1 THEN COALESCE(client_notification_preferences.invoice_email_enabled_at,excluded.updated_at) ELSE NULL END WHERE client_notification_preferences.revision=?4 RETURNING revision`).bind(clientId,JSON.stringify(preferences),at,input.revision).first();if(!row)fail('planner_conflict',409);return json({preferences,revision:row.revision,updatedAt:at});
  }
  if(action==='push-subscribe'){
   if(context.client?.status==='left')fail('client_downloads_only',403);if(!pushConfigured(env))fail('push_setup_required',503);let subscription;try{subscription=await validateSubscription(input.subscription);}catch{fail('invalid_push_subscription');}
@@ -37,7 +39,7 @@ export async function clientNotifications(env,clientId,action,input={},at=Date.n
  }
  if(action==='notification-read-all'){await db.prepare('UPDATE client_notifications SET read_at=COALESCE(read_at,?1) WHERE client_id=?2').bind(at,clientId).run();return json({ok:true});}
  if(action==='notification-target'){
-  const item=parseNotice(await db.prepare('SELECT * FROM client_notifications WHERE id=?1 AND client_id=?2').bind(clean(input.id||'',200),clientId).first());if(!item)fail('not_found',404);let target=null;
+  const item=parseNotice(await db.prepare('SELECT * FROM client_notifications WHERE id=?1 AND client_id=?2').bind(clean(input.id||'',200),clientId).first());if(!item)fail('not_found',404);let target=null;if(item.type==='invoice'){if(item.data.mode!==stripeMode(env))fail('not_found',404);target=await invoiceDocument(env,clientId,item.entity_id);}
   if(item.type==='plan'){const version=await db.prepare('SELECT id,kind,title,sequence,plan,publication_note,published_at FROM planner_versions WHERE id=?1 AND client_id=?2').bind(item.entity_id,clientId).first();if(version)target={...version,plan:JSON.parse(version.plan)};}
   if(item.type==='schedule'){const row=await db.prepare('SELECT snapshot FROM planner_schedule_state WHERE client_id=?1').bind(clientId).first(),state=row?JSON.parse(row.snapshot):{};target=(state.overrides||[]).find(entry=>entry.id===item.data.operationId||entry.undoneAt===item.created_at)||{schedule:true};}
   if(item.type==='request'&&item.data.kind==='nutrition'){const row=await db.prepare('SELECT id,status,note,coach_reply,resolved_at,issued_version_id,snapshot FROM planner_reviews WHERE id=?1 AND client_id=?2').bind(item.entity_id,clientId).first();if(row)target={...row,plan:JSON.parse(row.snapshot)};}
@@ -46,13 +48,13 @@ export async function clientNotifications(env,clientId,action,input={},at=Date.n
  }
  if(action==='notifications'){
   const {refreshClientNotifications}=await import('./notification-scheduler.js');await refreshClientNotifications(env,clientId,at);
-  const items=(await env.ONBOARDING_DB.prepare('SELECT * FROM client_notifications WHERE client_id=?1 ORDER BY created_at DESC,id DESC LIMIT 200').bind(clientId).all()).results||[];
+  const items=(await env.ONBOARDING_DB.prepare('SELECT * FROM client_notifications WHERE client_id=?1 AND (type<>\'invoice\' OR json_extract(data,\'$.mode\')=?2) ORDER BY created_at DESC,id DESC LIMIT 200').bind(clientId,stripeMode(env)).all()).results||[];
   return json({items:items.map(parseNotice),syncedAt:at});
  }
  if(action==='notification-state'){
-  const id=clean(input.id||'',200);if(!['read','dismiss'].includes(input.state))fail('invalid_notification_state');
+  const id=clean(input.id||'',200);if(!['read','dismiss','restore'].includes(input.state))fail('invalid_notification_state');
   const row=await env.ONBOARDING_DB.prepare('SELECT * FROM client_notifications WHERE id=?1 AND client_id=?2').bind(id,clientId).first();if(!row)fail('not_found',404);
-  if(input.state==='dismiss'&&row.requires_action&&!row.resolved_at)fail('notification_task_unresolved',409);
+  if(input.state==='restore'){if(input.dismissedAt!==row.dismissed_at||!row.dismissed_at||at-row.dismissed_at>30000)fail('notification_restore_expired',409);await db.prepare('UPDATE client_notifications SET read_at=?1,dismissed_at=NULL WHERE id=?2 AND client_id=?3 AND dismissed_at=?4').bind(input.wasUnread?null:row.read_at,id,clientId,input.dismissedAt).run();return json({ok:true,syncedAt:at});}
   await env.ONBOARDING_DB.prepare('UPDATE client_notifications SET read_at=COALESCE(read_at,?1),dismissed_at=CASE WHEN ?2=1 THEN COALESCE(dismissed_at,?1) ELSE dismissed_at END WHERE id=?3 AND client_id=?4').bind(at,input.state==='dismiss'?1:0,id,clientId).run();
   return json({ok:true,syncedAt:at});
  }

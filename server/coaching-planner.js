@@ -23,7 +23,7 @@ import {createPlannerAuth} from './planner-auth.js';
 import {normaliseIngredient,normaliseMeal,normalisePlan,normaliseNewPlan,validFood,emptyPlan,uid,dateRange} from '../assets/planner/model.js';
 import {whatsappMessage} from './whatsapp-mode.js';
 export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetch=globalThis.fetch}={}){
- const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments(),db=env=>env.ONBOARDING_DB;
+ const store=createPlannerStore({now,pdf}),diary=createPlannerDiary({now,store}),workouts=createPlannerWorkouts({now}),auth=createPlannerAuth({now,webauthn,mail,fetch}),documents=createPortalDocuments({fetch,now}),db=env=>env.ONBOARDING_DB;
  const training=createTraining({now,store}),installations=createInstallations({now,mail,store,diary,training});
  const nutritionService=createNutritionService({now,store,diary});
  const scheduleChanges=createScheduleChanges({now,store,diary});

@@ -35,11 +35,17 @@ test('shared owner notices contain no client data in body, subject, reply-to or 
  await mail.drain(f.env);assert.equal(messages.length,6);for(const m of messages){assert.equal(/PRIVATE|private@example|123456|\?client=/.test(JSON.stringify(m)),false);assert.equal(m.data,undefined);assert.equal(m.reply,f.env.MAIL_FROM);assert.ok(m.body.includes('/admin'));}
  const publicMail=publicReviewedMessage('enquiryOwner',{to:f.env.MAIL_TO,reply:'private@example.net',data:{name:'PRIVATE CLIENT',message:'PRIVATE MESSAGE'}},f.env);assert.equal(/PRIVATE|private@example/.test(JSON.stringify(publicMail)),false);
 });
-test('invoice receipts wait for a paid invoice and attach its real PDF',async()=>{
- const {f,client}=await signed(),messages=[],pdf=new TextEncoder().encode('%PDF-1.7\nReal paid invoice bytes');
- const mail=createIntakeMail({now:()=>f.now,fetch:async(url,input)=>{if(String(url).startsWith('https://pay.stripe.com/'))return new Response(pdf);messages.push(JSON.parse(input.body));return Response.json({success:true});}});
- await mail.enqueue(f.env,'invoice-open','invoiceIssued',client.email,{clientId:client.id,invoiceStatus:'open',invoiceNumber:'TEST'});await mail.drain(f.env);assert.equal(messages.length,0);
- await mail.enqueue(f.env,'invoice-paid','invoiceIssued',client.email,{clientId:client.id,invoiceStatus:'paid',invoiceNumber:'TEST',invoicePdfUrl:'https://pay.stripe.com/invoice/test/pdf'});await mail.drain(f.env);assert.equal(messages.length,1);assert.deepEqual(Buffer.from(messages[0].attachments[0].content,'base64'),Buffer.from(pdf));assert.match(messages[0].body,/payment was successful/);assert.equal(messages[0].body.includes('€'),false);
+test('invoice copies are opt-in and attach the same issued PDF while payment is pending',async()=>{
+ const {f,client}=await signed(),messages=[],pdf=new TextEncoder().encode('%PDF-1.7\nReal issued invoice bytes');let downloads=0;
+ const mail=createIntakeMail({now:()=>f.now,fetch:async(url,input)=>{if(String(url).startsWith('https://pay.stripe.com/')){downloads++;return new Response(pdf);}messages.push(JSON.parse(input.body));return Response.json({success:true});}});
+ const {storeSnapshot}=await import('../server/billing-store.js'),{clientNotifications}=await import('../server/client-notifications.js'),{createPortalDocuments}=await import('../server/portal-documents.js');
+ await storeSnapshot(f.env,'invoice',{id:'in_issued',number:'TEST',status:'open',created:f.now/1000,total:18000,currency:'eur',invoice_pdf:'https://pay.stripe.com/invoice/test/pdf'},client.id,f.now);
+ await mail.enqueue(f.env,'invoice-default','invoiceIssued',client.email,{clientId:client.id,invoiceId:'in_issued'});await mail.drain(f.env);assert.equal(messages.length,0);
+ await clientNotifications(f.env,client.id,'notification-preferences-save',{revision:0,preferences:{invoiceEmail:true}},f.now);
+ const docs=createPortalDocuments({fetch:async()=>{downloads++;return new Response(pdf);}});const opened=await docs.file(f.env,client.id,{id:'in_issued',kind:'invoice'});assert.deepEqual(new Uint8Array(await opened.arrayBuffer()),pdf);
+ await mail.enqueue(f.env,'invoice-opted-in','invoiceIssued',client.email,{clientId:client.id,invoiceId:'in_issued'});await mail.drain(f.env);assert.equal(messages.length,1);assert.deepEqual(Buffer.from(messages[0].attachments[0].content,'base64'),Buffer.from(pdf));assert.match(messages[0].body,/Payment is pending/);assert.doesNotMatch(messages[0].body,/payment was successful/i);assert.equal(downloads,1);
+ await clientNotifications(f.env,client.id,'notification-preferences-save',{revision:1,preferences:{invoiceEmail:false}},f.now);
+ await mail.enqueue(f.env,'invoice-opted-out','invoiceIssued',client.email,{clientId:client.id,invoiceId:'in_issued'});await mail.drain(f.env);assert.equal(messages.length,1);
 });
 test('personal confirmation requires the coach draft, supports an escaped personal paragraph, and sends once',async()=>{
  const {f,client}=await signed();await ensureCancellationFollowup(f.env,{id:'notice-test',clientId:client.id,email:client.email,name:client.name,endDate:'2027-01-31'},f.now);

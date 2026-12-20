@@ -41,7 +41,7 @@ test('a distant cancellation sends Stripe exactly the confirmed final timestamp'
 });
 
 test('invoice delivery remains deduplicated after sent mail bodies and outbox rows expire',async()=>{
- const f=await billingFixture();await f.authorise();f.activate();const deliveries=[];
+ const f=await billingFixture();await f.authorise();await (await import('../server/client-notifications.js')).clientNotifications(f.env,f.row.client_id,'notification-preferences-save',{revision:0,preferences:{invoiceEmail:true}},f.now);f.activate();const deliveries=[];
  const mail=createIntakeMail({now:()=>f.now,fetch:async(url,input)=>{if(String(url).includes('/invoice/')&&String(url).endsWith('/pdf'))return new Response('%PDF-1.7\nPaid invoice fixture');deliveries.push(JSON.parse(input.body));return Response.json({success:true});}}),sync=createBillingSync({now:()=>f.now,client:()=>f.stripe,mail});
  await sync.reconcile(f.env,f.row.client_id);await mail.drain(f.env);
  f.setNow(f.now+8*86400000);await mail.drain(f.env);

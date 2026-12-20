@@ -96,6 +96,9 @@ export function personalConfirmationData({endDateConfirmed,personalNote,reasonKn
 }
 export function paidInvoiceAttachment({invoiceStatus,pdfBytes,filename}={}){
  if(invoiceStatus!=='paid')throw new TypeError('Only a paid invoice gets this receipt');
+ return invoiceAttachment({pdfBytes,filename});
+}
+export function invoiceAttachment({pdfBytes,filename}={}){
  if(!(pdfBytes instanceof Uint8Array)||pdfBytes.length<8||String.fromCharCode(...pdfBytes.slice(0,5))!=='%PDF-')throw new TypeError('Wait for the actual invoice PDF');
  if(pdfBytes.length>10*1024*1024)throw new RangeError('PDF exceeds the default attachment limit');
  if(typeof filename!=='string'||!filename.toLowerCase().endsWith('.pdf')||filename.length>255||/[\r\n"']/.test(filename))throw new TypeError('Use a valid PDF attachment filename');

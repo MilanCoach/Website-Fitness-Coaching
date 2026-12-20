@@ -29,7 +29,12 @@ export function menu(anchor,items,{label='Actions',width=224}={}){
  (anchor.closest('dialog[open]')||document.body).append(box);const rect=anchor.getBoundingClientRect();box.style.width=Math.min(width,window.innerWidth-32)+'px';const actual=box.getBoundingClientRect();box.style.left=Math.max(16,Math.min(rect.right-actual.width,window.innerWidth-actual.width-16))+'px';box.style.top=Math.max(8,Math.min(rect.bottom+4,window.innerHeight-actual.height-12))+'px';
  document.addEventListener('pointerdown',event=>{if(!box.contains(event.target)&&event.target!==anchor)close();},{signal:control.signal});document.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();anchor.focus();}},{signal:control.signal});box.querySelector('button')?.focus();return close;
 }
-export function toast(message,undo){document.querySelector('.nut-toast')?.remove();const box=e('div',{class:'nut-toast',role:'status'},e('span',{},message));let timer;const clear=()=>{clearTimeout(timer);box.remove();};if(undo)box.append(action('Undo',run(async()=>{clear();await undo();})));document.body.append(box);timer=setTimeout(clear,8000);return clear;}
+export function toast(message,undo,undoLabel='Undo'){
+ document.querySelector('.nut-toast')?.remove();const box=e('div',{class:'nut-toast',role:'status'},e('span',{},message));let timer,closing=false;
+ const motion=()=>box.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const clear=async()=>{if(closing)return;closing=true;clearTimeout(timer);if(motion())try{await box.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(8px)'}],{duration:140,easing:'ease-in'}).finished;}catch{}box.remove();};
+ if(undo)box.append(action(undoLabel,run(async()=>{await clear();await undo();})));document.body.append(box);if(motion())box.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});timer=setTimeout(clear,8000);return clear;
+}
 export function quantityControl(item,changed,{label='Quantity',disabled=false}={}){
  const root=e('div',{class:'nut-quantity','data-no-tab-swipe':true,'data-guide-quantity':item.id||''}),input=e('input',{type:'text',inputmode:'decimal',value:number(item.quantity,6),'aria-label':label,disabled}),unit=action(item.unit||'g',null,'nut-unit',{'aria-label':label+' unit',disabled}),error=e('span',{class:'nut-input-error',role:'status',hidden:true});
  const resize=()=>{input.style.width='calc('+Math.max(1.5,Math.min(11,input.value.length+.4))+'ch + 14px)';};

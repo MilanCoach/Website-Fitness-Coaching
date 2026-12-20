@@ -26,7 +26,7 @@ test('preferences have quiet optional defaults, reject invalid values, and detec
 test('reading an alert never resolves its task; other accounts cannot read it or its target',async()=>{
  const f=await fixture();await notifyClient(f.env,{id:'task',clientId:f.id,type:'payment',action:'billing',requiresAction:true},f.now);
  await clientNotifications(f.env,f.id,'notification-state',{id:'task',state:'read'},f.now);let row=await f.db.prepare('SELECT * FROM client_notifications WHERE id=\'task\'').first();assert.ok(row.read_at);assert.equal(row.resolved_at,null);
- await assert.rejects(clientNotifications(f.env,f.id,'notification-state',{id:'task',state:'dismiss'},f.now),{code:'notification_task_unresolved'});
+ await clientNotifications(f.env,f.id,'notification-state',{id:'task',state:'dismiss'},f.now);assert.equal((await f.db.prepare("SELECT resolved_at FROM client_notifications WHERE id='task'").first()).resolved_at,null);await clientNotifications(f.env,f.id,'notification-state',{id:'task',state:'restore',dismissedAt:f.now,wasUnread:false},f.now+1000);
  await assert.rejects(clientNotifications(f.env,'another-client','notification-target',{id:'task'},f.now),{code:'not_found'});
  await clientNotifications(f.env,f.id,'notification-read-all',{},f.now);row=await f.db.prepare('SELECT * FROM client_notifications WHERE id=\'task\'').first();assert.equal(row.resolved_at,null);
 });

@@ -9,6 +9,7 @@ import {createCheckinsClient} from '../check-in/client.js';
 import {homeHeading,homePage} from './home.js';
 import {createSettings} from './settings.js';
 import {documentsPage} from './documents.js';
+import {openClientDocument} from './document-viewer.js';
 import {loginScreen,unlockMenu,contractActions,contactSelector,unlockLanguage,rememberLanguage,installKeyboardLayout} from './app-controls.js';
 import {appText} from './app-locale.js';
 import {createTrainingClient} from '../training/client.js';
@@ -94,6 +95,7 @@ const navigation=tabNavigation({cover:transitionCover,current:()=>view,onError:s
 }});
 tabSwipes({tabs:appTabs,current:navigation.destination,navigate:setView,enabled:()=>!!data&&!guides.active});
 const guideStyle=e('link',{rel:'stylesheet',href:'/assets/planner/guides.css'});document.head.append(guideStyle);
+const documentStyle=e('link',{rel:'stylesheet',href:'/assets/planner/documents.css'});document.head.append(documentStyle);
 const notificationStyle=e('link',{rel:'stylesheet',href:'/assets/planner/notifications.css'});document.head.append(notificationStyle);
 const referralStyle=e('link',{rel:'stylesheet',href:'/assets/coaching/referrals.css'});document.head.append(referralStyle);
 const settingsController=createSettings({getData:()=>data,api,navigate:setView,renderApp:render,setProfile:profile=>{if(data)data.profile=profile;},signOut:()=>signOut(false),webauthn,getPWA:()=>pwa,renderNotifications:content=>notificationController.preferences(content),onPreferencesChanged:async patch=>{if(!data)return;document.documentElement.lang=lang();if(patch.nutritionDefault){nutritionChoice=patch.nutritionDefault==='auto'?(data.current.nutrition?.plan.mode==='targets'?'diary':'coach'):patch.nutritionDefault;nutritionDefaultSet=true;}if(patch.language||view==='settings'||patch.exerciseLanguage&&view==='training'){await flush();await render({preserveTraining:view==='training'});}}});
@@ -102,13 +104,14 @@ export {guides as appGuides};
 function openGuide(area=null){return guides.open(area);}
 installKeyboardLayout();
 async function open(){try{const direct=!!requestedNotification||!!requestedStartView||!!requestedSettings;await loadData({initial:true});lastActivity=Date.now();lastHeartbeat=0;view=['referrals','updates','settings','guides'].includes(requestedStartView)?requestedStartView:'home';requestedStartView=null;nutritionTab='plan';await render();if(requestedSettings==='notifications'){requestedSettings=null;await showNotificationSettings();}if(requestedNotification){const id=requestedNotification;await notificationController.open(id);if(requestedNotification===id)requestedNotification=null;}if(!direct)guides.showWelcome();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
-async function setView(next){if(!data)return;if(next==='settings'&&view!=='settings')settingsController.reset();await navigation.go(next);void refreshOnReturn({force:true});}
+async function setView(next,{documentGroup=null}={}){if(!data)return;if(next==='documents'&&view!=='documents')documentCategory=documentGroup;if(next==='settings'&&view!=='settings')settingsController.reset();await navigation.go(next);void refreshOnReturn({force:true});}
 function hasUpdate(key){const state=data.portalState||{};if(key==='checkins')return data.checkins.some(row=>(row.created_at||0)>(state.seen_checkin_at||0))||(data.checkinSummary?.last?.reviewedAt||0)>(state.seen_checkin_at||0);return ['nutrition','training'].includes(key)&&data.current[key]&&data.current[key].id!==state['seen_'+key];}
 function navLabel(key){return e('span',{},t(key),hasUpdate(key)?e('span',{class:'portal-ping','aria-label':'New update'}):null);}
-let manualSchedule=false,homeRenderedDay='',homeRecordOpener=null;
+let manualSchedule=false,homeRenderedDay='',homeRecordOpener=null,documentCategory=null;
 async function showNotificationSettings(){await setView('settings');await settingsController.show('notifications');}
-const notificationController=createClientNotifications({api,getData:()=>data,navigate:setView,openSettings:showNotificationSettings,openTarget:async item=>{
+const notificationController=createClientNotifications({api,getData:()=>data,navigate:setView,openSettings:showNotificationSettings,backSettings:()=>settingsController.show('root'),openInvoices:async()=>{documentCategory='invoices';if(view==='documents')await render();else await setView('documents',{documentGroup:'invoices'});},openTarget:async item=>{
  await flush();const value=item.data||{};
+ if(item.type==='invoice'){const result=await api('notification-target',{id:item.id}),invoice=result.target;await openDocument({action:'document-file',id:invoice.id,kind:'invoice',name:'Invoice-'+(invoice.number||invoice.id)+'.pdf',mime:'application/pdf'});return;}
  if(item.type==='plan'||item.type==='request'||item.type==='schedule'){notificationDetail=item;if(view==='notification-detail')await render();else await setView('notification-detail');return;}
  if(item.type==='feedback'){await setView('checkins');if(data.checkinSummary?.previous?.some(entry=>entry.id===item.entity_id))await checkinsController.openSubmission(item.entity_id);return;}
  if(item.type==='checkin'||item.type==='checkinFollowup'){await setView('checkins');const invitation=data.checkinSummary?.active?.find(row=>row.id===(value.inviteId||item.entity_id));if(invitation)await checkinsController.open(invitation.id);return;}
@@ -128,6 +131,7 @@ function homeMenu(){return openHomeMenu({anchor:root.querySelector('[data-guide=
  {id:'referrals',icon:'gift',label:referralCopy(lang()).title,onSelect:()=>setView('referrals')},
  {id:'updates',icon:'bell',label:notificationLabel(lang(),'updates'),onSelect:()=>setView('updates')},{separator:true},
  {id:'settings',icon:'settings',label:appText(lang(),'settings'),onSelect:()=>setView('settings')},
+ {id:'documents',icon:'document',label:appText(lang(),'documents'),onSelect:()=>{documentCategory=null;return setView('documents');}},
  {id:'guide',icon:'guide',label:guideText(lang(),'guide'),onSelect:()=>openGuide()}
 ]});}
 async function render({preserveTraining=false}={}){
@@ -138,7 +142,7 @@ async function render({preserveTraining=false}={}){
  for(const key of appTabs)nav.append(e('button',{type:'button','aria-current':view===key?'page':null,'aria-label':t(key),'aria-description':hasUpdate(key)?'New update available':null,onclick:safe(()=>setView(key))},icon(key),navLabel(key)));
  nav.append(e('a',{href:'https://wa.me/4915204380224',class:'portal-whatsapp-tab','aria-label':'WhatsApp',target:'_blank',rel:'noopener noreferrer'},icon('whatsapp')));root.append(shell,nav);
  if(data.departure)content.append(e('div',{class:'notice portal-departure'},p('Your portal access ends on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.departure.accessUntil))+' (Europe/Berlin).'),p('You have seven days after departure to download your plans and submitted documents.'),button('Download your documents',()=>setView('documents'),'quiet')));
- if(view==='home'){await notificationController.home(content);await home(content);}else if(view==='updates')await notificationController.updates(content);else if(view==='notification-detail')await notificationController.details(content,notificationDetail);else if(view==='referrals')await referralsPage(content,{api,language:lang(),back:()=>setView('home'),refresh:()=>loadData()});else if(view==='nutrition')await nutritionPage(content);else if(view==='training')await training(content,{preserve:preserveTraining});else if(view==='checkins')await checkins(content);else if(view==='guides')guides.directory(content);else if(view==='documents')await documentsPage(content,{language:lang(),api,download:downloadDocument,back:()=>setView('settings')});else await settingsController.render(content);
+ if(view==='home'){await notificationController.home(content);await home(content);}else if(view==='updates')await notificationController.updates(content);else if(view==='notification-detail')await notificationController.details(content,notificationDetail);else if(view==='referrals')await referralsPage(content,{api,language:lang(),back:()=>setView('home'),refresh:()=>loadData()});else if(view==='nutrition')await nutritionPage(content);else if(view==='training')await training(content,{preserve:preserveTraining});else if(view==='checkins')await checkins(content);else if(view==='guides')guides.directory(content);else if(view==='documents')await documentsPage(content,{language:lang(),api,open:openDocument,download:downloadDocument,initialGroup:documentCategory,onGroupChange:key=>{documentCategory=key;},back:()=>{documentCategory=null;return setView('home');}});else await settingsController.render(content);
  trainingController??=createTrainingClient({api,getPWA:()=>pwa,onGuide:openGuide,onChanged:async()=>{if(view==='home')await render();}});await trainingController.attach(root,data);
 }
 function checkinState(content){
@@ -157,7 +161,15 @@ async function nutritionPage(content){
 async function flush(){await checkinsController?.flush();await nutritionController?.flush();await trainingController?.flush();}
 async function training(content,options){trainingController??=createTrainingClient({api,getPWA:()=>pwa,onGuide:openGuide,onChanged:async()=>{if(view==='home')await render();}});await trainingController.mount(content,data,options);}
 async function checkins(content){checkinsController??=createCheckinsClient({api,getPWA:()=>pwa,getData:()=>data,onGuide:openGuide,navigate:setView,openNutrition:async date=>{await setView('nutrition');await nutritionController.openDay(date,{root:true});},onSubmitted:async()=>{await loadData();}});await checkinsController.mount(content);}
-async function downloadDocument(id,file){if(pwa){const saved=await pwa.file('document-file',{id,file:file.id});downloadBlob(saved.blob,file.name);return;}const response=await fetch('/api/onboarding/client/document-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,file:file.id}),cache:'no-store'});if(!response.ok)throw new Error('This document could not be downloaded. Try again or contact Milan.');downloadBlob(await response.blob(),file.name);}
+async function documentBlob(file){
+ const action=file.action||'document-file',body={id:file.id,...(file.file?{file:file.file}:{}),...(file.kind?{kind:file.kind}:{})};
+ if(pwa)return (await pwa.file(action,body)).blob;
+ const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(!response.ok)throw new Error('This document could not be opened. Try again or contact Milan.');return response.blob();
+}
+async function openDocument(file){await openClientDocument(file,{load:documentBlob,language:lang()});if(file.planKind)await api('seen',{kind:file.planKind,id:file.id});}
+async function downloadDocument(file){downloadBlob(await documentBlob(file),file.name);}
+
 async function downloadPlan(version,file){if(pwa){try{const saved=await pwa.file('file',{id:version.id,file});downloadBlob(saved.blob,saved.name);}catch(error){showError(error);}return;}const response=await fetch('/api/onboarding/client/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:version.id,file})});if(!response.ok){showError(new Error('The plan download is unavailable.'));return;}downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'plan');}
 async function refreshOnReturn({force=false}={}){
  if(data&&Date.now()-lastActivity>=3600000){await signOut(true);return;}

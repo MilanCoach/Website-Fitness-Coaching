@@ -1,3 +1,4 @@
+import {stripeMode} from './billing-stripe.js';
 import {notificationSettings,notifyClient,pushConfigured} from './client-notifications.js';
 import {notificationCategory,notificationText,notificationLabel,clockAt,inQuietHours,reminderTypes} from '../assets/coaching/notification-model.js';
 import {createPlannerStore} from './planner-store.js';
@@ -43,7 +44,7 @@ export async function drainClientPush(env,{at=Date.now(),fetch=globalThis.fetch,
  for(const job of jobs){
   if(!refreshed.has(job.client_id)){await refreshClientNotifications(env,job.client_id,at);refreshed.add(job.client_id);}
   const live=await db.prepare('SELECT read_at,resolved_at,dismissed_at FROM client_notifications WHERE id=?1').bind(job.notification_id).first(),{preferences:p}=await notificationSettings(env,job.client_id),category=notificationCategory(job.type),cancel=()=>db.prepare('UPDATE client_push_deliveries SET cancelled_at=?1 WHERE notification_id=?2 AND subscription_id=?3 AND sent_at IS NULL').bind(at,job.notification_id,job.subscription_id).run();
-  if(!live||live.resolved_at||live.read_at||live.dismissed_at||job.disabled_at||job.deleted_at||job.status==='left'||!job.enabled||job.expires_at<=at||!category||!p[category]||job.type==='checkinFollowup'&&!p.followup){await cancel();continue;}
+  if(job.type==='invoice'&&JSON.parse(job.data).mode!==stripeMode(env)||!live||live.resolved_at||live.read_at||live.dismissed_at||job.disabled_at||job.deleted_at||job.status==='left'||!job.enabled||job.expires_at<=at||!category||!p[category]||job.type==='checkinFollowup'&&!p.followup){await cancel();continue;}
   if((job.type==='checkin'||job.type==='checkinFollowup')&&clockAt(at,p.timeZone).time<p.checkinTime||inQuietHours(p,at)){await db.prepare('UPDATE client_push_deliveries SET available_at=?1 WHERE notification_id=?2 AND subscription_id=?3').bind(at+300000,job.notification_id,job.subscription_id).run();continue;}
   // Prefer one reviewed-week alert over simultaneous plan/request publications.
   if(['plan','request','feedback'].includes(job.type)){const current=new Set((await rows(db,'SELECT id FROM client_notifications WHERE client_id=?1 AND created_at BETWEEN ?2 AND ?3 AND read_at IS NULL AND resolved_at IS NULL AND dismissed_at IS NULL',job.client_id,job.created_at-120000,job.created_at+120000)).map(row=>row.id)),siblings=jobs.filter(other=>other.subscription_id===job.subscription_id&&current.has(other.notification_id)&&['plan','request','feedback'].includes(other.type)&&p[notificationCategory(other.type)]&&Math.abs(other.created_at-job.created_at)<120000),leader=siblings.find(other=>other.type==='feedback')||siblings[0];if(leader&&leader.notification_id!==job.notification_id){await cancel();continue;}}
