@@ -48,7 +48,8 @@
     "test:notifications": "node --test tests/client-notifications*.test.mjs",
     "test:reminders": "node --test tests/admin-reminders.test.mjs",
     "test:reminders-browser": "npm run build && node tests/admin-reminders-browser.mjs",
-    "setup:reviewed-emails": "node scripts/setup-reviewed-emails.mjs"
+    "setup:reviewed-emails": "node scripts/setup-reviewed-emails.mjs",
+    "qa:supervised": "node scripts/qa/supervised.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

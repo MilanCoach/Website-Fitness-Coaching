@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env
+.DS_Store
+.env.*
+!.env.example
+.openai/
+qa-responsive.html
+*.log
+*.md
+*.MD
+wrangler.test.jsonc
+onboarding-stripe-settings.json
+.domain-migration/
+wrangler.domains.*.jsonc
+domain-setup-review.json
+DOMAIN-SETUP.txt
+PWA-DOMAIN-HANDOFF.txt
+
+# Private environment setup checkpoints
+.pwa-checkpoints/
+
+.pwa-installer-backups/
+
+!PWA-SETUP.md

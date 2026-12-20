@@ -25,3 +25,6 @@ PWA-DOMAIN-HANDOFF.txt
 .pwa-installer-backups/
 
 !PWA-SETUP.md
+
+# Private supervised QA evidence
+qa-artifacts/
