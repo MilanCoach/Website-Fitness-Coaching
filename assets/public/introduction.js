@@ -30,6 +30,7 @@
     if (!['details','method','booking','messaging','complete'].includes(next)) next = 'details';
     if (next !== 'details' && next !== 'complete' && V.validateDetails(details())) next = 'details';
     step = next;
+    if (step === 'messaging') messageForm.elements.goals.value = detailsForm.elements.message.value;
     $$('.introduction-stage').forEach(el => el.hidden = el.dataset.introductionStage !== step);
     feedback.hidden = true;
     if (push) history.pushState({introduction:step,format},'',location.pathname + '#' + step);
@@ -38,7 +39,7 @@
     if (step === 'booking') {
       $('.public-audio-phone').hidden = format !== 'audio';
       $('[data-introduction-stage=booking] .eyebrow').textContent = '25-minute introduction · ' + (format === 'audio' ? 'WhatsApp audio' : 'Video call');
-      calendar.load(); updateBooking();
+      calendar.load().then(() => calendar.revealSelectedDay()); updateBooking();
     }
     if (step === 'messaging') calendar.releaseSelection();
   }
@@ -46,7 +47,12 @@
     const issue = V.validateDetails(data,kind); if (!issue) return true;
     let field = detailsForm.elements[issue.field] || messageForm.elements[issue.field];
     if (detailsForm.contains(field) && step !== 'details') show('details');
-    V.setFieldError(field,issue.code); field?.focus(); return false;
+    V.setFieldError(field,issue.code);
+    if (field && !field.value.trim() && ['name','email'].includes(issue.field)) {
+      const message = issue.field === 'name' ? 'Please enter your name.' : 'Please enter your email address.';
+      field.setCustomValidity(message); document.getElementById(field.id + '-error').textContent = message;
+    }
+    field?.focus(); return false;
   }
   function updateBooking() {
     book.disabled = busy || !selected || calendar.holding || !calendar.holdToken;
@@ -62,7 +68,7 @@
   }
   async function submit(isBooking) {
     if (busy) return;
-    const data = {...details(),...(isBooking ? {...selected,contactMethod:format === 'audio' ? 'whatsapp_audio' : 'video',retryToken,...(format === 'audio' ? {phone:V.phone(audioPhone.value)} : {})} : {phone:V.phone(messageForm.elements.phone.value),goals:messageForm.elements.goals.value.trim(),obstacles:''})};
+    const data = {...details(),...(isBooking ? {...selected,contactMethod:format === 'audio' ? 'whatsapp_audio' : 'video',retryToken,...(format === 'audio' ? {phone:V.phone(audioPhone.value)} : {})} : {phone:V.phone(messageForm.elements.phone.value),message:messageForm.elements.goals.value.trim(),goals:'',obstacles:''})};
     if (!validate(data,isBooking ? 'application' : 'whatsapp')) return;
     if (isBooking && (!selected || calendar.holding || !calendar.holdToken)) return;
     if (isBooking && format === 'audio' && !data.phone) { V.setFieldError(audioPhone,'invalid_phone'); audioPhone.focus(); return; }
@@ -103,7 +109,11 @@
     const detailsBack = e.target.closest('a[href="/application.html"]');
     if (detailsBack && step !== 'details') { e.preventDefault(); show('details'); }
   });
-  $$('#main-content input,#main-content textarea').forEach(f => f.addEventListener('input', () => { V.clearFieldError(f); requestId = null; feedback.hidden = true; expiresAt = Date.now()+age; save(); }));
+  $$('#main-content input,#main-content textarea').forEach(f => f.addEventListener('input', () => { V.clearFieldError(f);
+    // The editable introduction uses the existing 450-character API message field.
+    if (f === messageForm.elements.goals) detailsForm.elements.message.value = f.value;
+    if (f === detailsForm.elements.message) messageForm.elements.goals.value = f.value;
+    requestId = null; feedback.hidden = true; expiresAt = Date.now()+age; save(); }));
   let securityPrepared = false;
   $('#main-content').addEventListener('focusin', () => { if (!securityPrepared) { securityPrepared = true; window.CoachingTurnstile.prepare().catch(() => { securityPrepared = false; }); } });
   window.addEventListener('popstate',e => { if (!busy) { format = e.state?.format || format; show(e.state?.introduction || 'details',false); } });

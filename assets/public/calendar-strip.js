@@ -16,7 +16,7 @@
       for (let day = 1; day <= last; day++) {
         const date = new Date(this.month.getFullYear(),this.month.getMonth(),day,12), key = this.dayKey(date), b = make('button','calendar-day'); b.type = 'button'; b.disabled = !!message || !this.slots.some(s => this.dayKey(s) === key); b.setAttribute('aria-pressed',String(key === this.selectedDay)); b.setAttribute('aria-label',date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
         b.append(make('small','',date.toLocaleDateString('en-GB',{weekday:'short'})),make('strong','',String(day)));
-        b.onclick = () => { this.selectedDay = key; this.render(); this.host.querySelector('.calendar-day[aria-pressed=true]')?.focus({preventScroll:true}); }; days.append(b);
+        b.onclick = () => { if (key !== this.selectedDay) this.releaseSelection(); this.selectedDay = key; this.render(); this.host.querySelector('.calendar-day[aria-pressed=true]')?.focus({preventScroll:true}); }; days.append(b);
       }
       const times = make('div','calendar-times'); times.style.cssText = 'border-top:1px solid var(--line);padding-top:25px';
       const dateLabel = this.selectedDay ? new Date(this.selectedDay + 'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}) : 'Choose a day'; times.append(make('h2','calendar-times-title',dateLabel));
@@ -31,7 +31,25 @@
         times.append(grid);
       }
       this.host.append(head,days,times,make('p','calendar-timezone','Times in ' + this.timeZone.replaceAll('_',' ') + '.')); days.scrollLeft = scroll;
-      if (!scroll) { const active = days.querySelector('[aria-pressed=true]'); if (active) days.scrollLeft = Math.max(0,active.offsetLeft-days.offsetLeft-30); }
+      days.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+        const available = [...days.querySelectorAll('button:not(:disabled)')];
+        const index = available.indexOf(document.activeElement); if (index < 0) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? available.length - 1 : Math.max(0,Math.min(available.length - 1,index + (event.key === 'ArrowRight' ? 1 : -1)));
+        available[next]?.focus();
+      });
+      this.revealSelectedDay();
+    }
+    revealSelectedDay() {
+      const reveal = () => {
+        const days = this.host.querySelector('.date-strip'), active = days?.querySelector('[aria-pressed=true]');
+        if (!days?.isConnected || !active || !days.clientWidth) return;
+        const strip = days.getBoundingClientRect(), selected = active.getBoundingClientRect();
+        if (selected.left < strip.left || selected.right > strip.right) days.scrollLeft += selected.left - strip.left;
+      };
+      requestAnimationFrame(reveal);
+      document.fonts?.ready.then(reveal);
     }
   }
   window.PublicStripCalendar = PublicStripCalendar;
