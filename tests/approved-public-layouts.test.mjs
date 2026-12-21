@@ -112,7 +112,7 @@ test('newsletter description precedes the original accessible email input and le
       const doc = dom.window.document, form = doc.getElementById('newsletter-form');
       assert.equal(form.firstElementChild.id,'newsletter-description');
       assert.ok(doc.querySelector('label[for=newsletter-email]'));
-      assert.equal(doc.querySelector('.mg-footer-bottom p').textContent,'© 2026 Milan Grubor');
+      assert.equal(doc.querySelector('.mg-footer-bottom p').textContent,'© 2026 Milan Grubor Coaching. All rights reserved.');
       assert.equal(doc.querySelectorAll('.offer-service-details details[open]').length,0);
     } finally {dom.window.close();}
   }

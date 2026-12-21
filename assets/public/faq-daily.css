@@ -1,0 +1,5 @@
+/* Allow the approved, longer answers to fit within the existing FAQ layout. */
+@media (min-width:761px) {
+  .mg-home .snippet-window { height:auto; overflow:visible; }
+  .faq-navigator .faq-categories button { white-space:normal; max-width:100%; text-align:left; }
+}
