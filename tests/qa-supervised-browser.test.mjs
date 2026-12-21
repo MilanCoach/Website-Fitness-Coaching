@@ -36,7 +36,7 @@ browserTest('real runner reuses an active session and the report tab',async t=>{
  const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
  const script=path.join(root,'scripts/qa/supervised.mjs');const firstOut=path.join(folder,'first'),secondOut=path.join(folder,'second');
  const env={...process.env,QA_CONTROL_PORT:String(port)};let logs='';
- const first=spawn(process.execPath,[script,'--headless','--no-open-sites','--out='+firstOut],{cwd:root,env,stdio:['ignore','pipe','pipe']});
+ const first=spawn(process.execPath,[script,'--fresh-profile','--headless','--no-open-sites','--out='+firstOut],{cwd:root,env,stdio:['ignore','pipe','pipe']});
  first.stdout.on('data',data=>logs+=data);first.stderr.on('data',data=>logs+=data);
  const finished=new Promise(resolve=>first.on('close',code=>resolve(code)));
  t.after(async()=>{if(first.exitCode===null){first.kill('SIGINT');await finished;}});
@@ -51,7 +51,7 @@ browserTest('real runner reuses an active session and the report tab',async t=>{
  await action({action:'report'});await action({action:'report'});
  state=await(await fetch(base+'/api/session')).json();assert.equal(state.tabCount,5,'Repeated report opens reuse its tab');
  await action({action:'offline'});assert.equal((await fetch(base+'/')).status,200,'Control page stays online');await action({action:'online'});
- const second=spawn(process.execPath,[script,'--headless','--no-open-sites','--out='+secondOut],{cwd:root,env,stdio:['ignore','pipe','pipe']});let secondLogs='';second.stdout.on('data',data=>secondLogs+=data);second.stderr.on('data',data=>secondLogs+=data);
+ const second=spawn(process.execPath,[script,'--fresh-profile','--headless','--no-open-sites','--out='+secondOut],{cwd:root,env,stdio:['ignore','pipe','pipe']});let secondLogs='';second.stdout.on('data',data=>secondLogs+=data);second.stderr.on('data',data=>secondLogs+=data);
  assert.equal(await new Promise(resolve=>second.on('close',resolve)),0,secondLogs);assert.match(secondLogs,/Reusing the existing QA window/);
  await assert.rejects(access(secondOut),'A repeat launch must not create another run directory');
  first.kill('SIGINT');assert.equal(await finished,0,logs);
