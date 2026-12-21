@@ -1,0 +1,92 @@
+MG COACHING — TRANSLATION WORKFLOW
+
+Languages
+English (en), German (de), French (fr), Serbian in Latin script (sr).
+Use sr in saved preferences and URLs, sr-Latn on the HTML element, and
+sr-Latn-RS for date/number formatting.
+
+Interface language
+assets/i18n/core.js owns the shared language codes, persistence, browser events
+and first-party language links. An explicit ?lang= URL initializes the page;
+selectors update that query when present. Language choices remain available in
+memory if browser storage is blocked or full. Storage is local to each origin:
+first-party links carry ?lang= so navigation can cross subdomains consistently.
+The signed-in client profile remains the authoritative saved app preference.
+No cross-origin storage or third-party tracking is introduced.
+
+The food database follows interface language. There is no separate food-language
+setting. Exercise-database language remains a separate preference.
+A food without a requested translation falls back to its saved English name;
+this is not counted as a translated German, French or Serbian catalogue entry.
+
+Where authored translations live
+- Public website: assets/public/copy.js, flow-copy.js, faq-copy.js, legal-copy.js
+- Public translation wiring: assets/public/i18n.js
+- Forms, receipts and verification: assets/onboarding/questionnaire-copy.js,
+  flow-copy.js, i18n.js
+- Client app settings: assets/planner/app-locale.js
+- Core planner labels: assets/planner/locale.js
+- Nutrition: assets/planner/nutrition/locale.js
+- Training: assets/training/locale.js
+- Check-ins: assets/check-in/locale.js
+- Installation and offline app: assets/pwa/install-locale.js, locale.js
+- Coach workspace labels: assets/admin/text.js
+- Emails: server/email-locale.js
+- Interactive guide: assets/planner/guide-locale.js
+
+Editing copy while the site is still being built
+1. Update the authored English source.
+2. Update the matching dictionary row in all four languages. Where the source is
+   the dictionary key, change that key too. Keep grammar around dynamic values
+   inside the translated phrase rather than translating loose fragments.
+3. Keep client names, answers, notes, plan titles and other personal content out
+   of automatic translation. Preserve existing contractual snapshots and signed
+   documents. Translate new interface chrome without rewriting accepted records.
+4. Check every affected selector and dynamic state, including validation, empty
+   lists, dialogs and confirmation screens. Check longer German/French strings
+   at phone widths.
+5. Run the audit and relevant tests before publishing.
+
+Audit commands (after npm ci)
+npm run audit:translations
+node scripts/audit-translations.mjs
+node scripts/audit-translations.mjs --limit=100
+node scripts/audit-translations.mjs --json
+node scripts/audit-translations.mjs --all
+node scripts/audit-translations.mjs --output=translation-audit.json
+node scripts/audit-translations.mjs --check
+
+The audit reports dictionary rows and explicit catalogue-language coverage.
+It checks literal translation keys through registered imports and simple aliases.
+It lists raw UI text for human review, including some legacy root copies.
+A matching dictionary entry does not prove that the correct translator is wired
+at a particular call. A candidate may already be handled by the relevant DOM
+translation layer. Dynamic keys and generated prose still need manual review.
+Do not treat candidate totals as a translation completion percentage.
+
+--check fails for incomplete registered dictionary rows, missing static keys or
+an unreadable registered source. It does not fail for heuristic UI candidates.
+Some dictionary tables overlap, so their row totals must not be added as a
+count of unique repository strings. Text identical to English (such as Cardio
+or a brand name) is counted as present, not automatically marked untranslated.
+
+Focused verification
+node --test tests/i18n-selectors.test.mjs tests/i18n-app.test.mjs
+npm test
+npm run build
+
+Remaining work after this initial pass
+- Use the audit review queue to finish deeper coach-workspace task descriptions,
+  billing diagnostics, dialogs, legacy pages and additional generated messages.
+- Complete the food catalogue's missing names. Interface and search already use
+  the chosen language; English fallbacks must not be presented as complete
+  German/Serbian catalogue translation.
+- New or revised English text requires a matching translation update.
+- Perform a final visual and end-to-end pass once the English content stabilizes.
+
+Initial catalogue baseline (21 December 2026)
+The two active food sources contain 11,277 foods in total: 3,484 Ciqual foods
+and 7,793 USDA foods. Explicit saved names cover 11,277 foods in English,
+3,484 in French, and 176 each in German and Serbian. The 70 built-in exercises
+have explicit names in all four languages. These are source-name counts, not
+percentages of translated interface text. Rerun the audit after catalogue edits.

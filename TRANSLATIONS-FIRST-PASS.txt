@@ -1,0 +1,109 @@
+MG COACHING — TRANSLATION FIRST PASS
+21 December 2026
+Source snapshot: ac587ec0475a0226630df9d3c70ab37bb838d8ca (main, QA1)
+
+STATUS
+This starts repository-wide localization. It does not claim that every string,
+food name, document or legacy screen is fully translated. The changes are local
+and packaged for application; nothing has been pushed or deployed.
+
+LANGUAGES AND SELECTORS
+English, German, French, Serbian (Latin script). Shared selection, persistence,
+regional locale normalization, first-party language URLs and browser-storage
+fallback. Login, public pages, onboarding, app settings and coach settings use
+the shared language state. Pending app language choices are saved before
+navigation/sign-out. Interface language and coaching-conversation language are
+independent. Exercise-name language remains a separate preference.
+
+The separate food-database language selector and its old storage reads are
+removed. Legacy foodLanguage preferences are ignored on profile reads/saves.
+Food display/search/editors/shopping use interface language. Missing catalogue
+names use English fallback; fallback does not count as a translated food.
+
+IMPLEMENTED SCOPE
+- Public homepage, current FAQ questions/answers, application/contact/newsletter
+  flows, privacy notice and imprint. Dates, form feedback and accessibility copy
+  included. Entered details and private summary values are preserved.
+- Questionnaire, contract interface/forms/declarations, feedback, billing and
+  cancellation interfaces, payment/receipts, WhatsApp verification, countries,
+  calendars and common validation messages. Signed/source clauses are preserved.
+- Active nutrition diary, food search, copy/replacement, custom foods, shopping,
+  supplements, nutrient views, plan editing/dialogs and audio controls.
+- Check-in form, scores, progress, save/conflict messages and chart empty states.
+  Saved answers, notes and custom questions are not automatically translated.
+- Training/exercise, guide and document locale normalization, including sr-Latn.
+- Installation page, interactive installation guide, installed-app offline setup,
+  sync and device controls, plus the legacy check-in form.
+- Coach navigation, general settings, plan controls and a language selector;
+  German/Serbian name fields for custom foods.
+- Static text of the 17 approved email templates and new-device notification.
+  Current client interface preference is resolved without changing message
+  recipients or translating personal notes/reasons. New bookings retain their
+  locale through confirmations, reminders, rescheduling and cancellation.
+- Onboarding saves interface language independently from coaching language;
+  Stripe Checkout uses its supported interface locale and preserves the selected
+  app language on return. Serbian uses Stripe's English fallback.
+- Shared language files are included in the offline app precache.
+- A reusable translation audit and focused regression tests.
+
+FOOD CATALOGUE
+Both sources are active in search. Total: 11,277 foods.
+                         English    French    German    Serbian
+Ciqual (3,484 foods)        3,484     3,484        176        176
+USDA (7,793 foods)          7,793         0          0          0
+Total                     11,277     3,484        176        176
+
+Added German and Serbian names for 176 common Ciqual foods. Original identities,
+nutrients, quantities, units, conversions, provenance and source qualifiers were
+checked unchanged. Remaining explicit names: 11,101 for each of German/Serbian,
+and 7,793 for French. All 70 built-in exercise names already cover four languages.
+
+REMAINING TRANSLATION WORK
+- Numbered coaching contract/privacy/withdrawal clauses, clause explanations,
+  model withdrawal form, full referral terms and source/generated PDFs (including
+  invoices and plan exports). Current contract interface discloses English terms.
+- Canonical cancellation/withdrawal statements retained as original records.
+- Deeper coach work-desk tasks, billing diagnostics, dialogs, technical Zoom or
+  recovery messages, legacy guardian wording and less common validation/detail
+  text, including some EFSA footnotes.
+- Remaining catalogue names listed above.
+- The public embedded app is an older self-contained bundle. Its language bridge
+  works and preserves its demo state; it needs a reproducible rebuild to include
+  all new source-level nutrition/check-in translations.
+- Final visual/end-to-end checks at desktop and phone sizes, including long
+  translated strings, provider email delivery and real passkey/device workflows.
+- Further changes to the English source need matching translation updates.
+
+ONGOING WORKFLOW
+Read TRANSLATIONS.txt for the dictionary map and editing procedure.
+Run npm run audit:translations for a summary.
+Run node scripts/audit-translations.mjs --check for dictionary/static-key checks.
+Run node scripts/audit-translations.mjs --json for the complete review queue.
+The heuristic review queue is not a completion percentage. Some registered
+translations overlap; summing their rows overstates unique repository strings.
+
+APPLICATION
+Extract the delivery ZIP, copy apply-translations.mjs into the repository and
+run node apply-translations.mjs --check, then node apply-translations.mjs.
+Every affected file is checked before any replacement. Conflicting newer edits
+stop the whole apply. Originals are backed up in .mg-translation-backups.
+No automatic commit, push or deployment is performed. A new tracked ANALYTICS_DB
+booking-language migration is included; its runtime setup is also idempotent.
+
+VALIDATED RESULTS
+- Full Node test suite: 631 total, 629 passed, 0 failed, 2 existing skips.
+- Production asset build passed.
+- Translation audit --check passed: 1,585 literal references checked, no missing
+  static keys, no incomplete registered rows or unreadable dictionary sources.
+- Installer applied all 128 affected files to an isolated base checkout; all
+  installed bytes matched the source. Dry-run, unknown flags, newer-file/new-file
+  conflicts, backup symlink refusal, repeat application and unrelated-file
+  preservation were checked.
+- git diff --check and relevant JavaScript syntax checks passed.
+
+VALIDATION LIMIT
+Real-browser verification could not start: the environment's Chromium launcher
+has no browser executable, and downloading the matching headless browser was
+blocked (403). npm run test:i18n-browser is included for a working Chromium
+installation; CHROMIUM_PATH may specify the executable. DOM and backend tests
+are distinct from visual browser verification.

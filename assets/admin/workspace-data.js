@@ -1,5 +1,6 @@
+import {adminText as t} from './text.js';
 export const destinations = [
- ['overview','Work desk','overview'],['clients','Clients','clients'],['reminders','Reminders','reminders'],['checkins','Check-ins','checkins'],['requests','Requests','document'],
+ ['overview','Work desk','overview'],['inbox','Inbox','document'],['clients','Clients','clients'],['reminders','Reminders','reminders'],['checkins','Check-ins','checkins'],['requests','Requests','document'],
  ['programmes','Programmes','plans'],['onboarding','Onboarding','onboarding'],
  ['plans','Plan library','plans'],['payments','Billing','payments'],['referrals','Referrals','clients']
 ];
@@ -29,7 +30,7 @@ export function taskQueue(ctx) {
   for(const setup of c.portalSetups||[])if(setup.code_requested_at&&setup.code_expires_at>now)add('setup:'+setup.id,'Access & support','Send passkey setup code',c,'Code requested '+new Date(setup.code_requested_at).toLocaleString(),clientRoute(c.id),{action:'setup',subjectId:setup.id});
   for(const link of c.downloads||[])if(link.manual_requested_at&&!link.used_at&&!link.revoked_at&&link.expires_at>now)add('download:'+link.id,'Access & support','Send download verification code',c,'Requested by the client',clientRoute(c.id,'documents'),{action:'download',subjectId:link.id});
  }
- for(const row of ctx.applicants||[])add('applicant:'+row.id,'Onboarding','First conversation',null,[row.email,row.contact_method?.replaceAll('_',' ')].filter(Boolean).join(' · '),{view:'applicant',id:row.id},{name:row.name,stamp:row.appointment_at||0});
+ for(const row of ctx.applicants||[])if(row.review_status!=='archived'&&row.status!=='invited')add('applicant:'+row.id,'Inbox','First conversation',null,[row.email,row.contact_method?.replaceAll('_',' ')].filter(Boolean).join(' · '),{view:'inbox',tab:'applications',id:row.id},{name:row.name,stamp:row.appointment_at||0});
  for(const row of ctx.checkinData.checkins){const c=ctx.clients.find(c=>c.id===row.client_id);add('checkin:'+row.submission_id,'Check-ins',row.reviewed_at?'Reviewed check-in':'Review check-in',c,row.week_start+' – '+row.week_end,{view:'checkins',id:row.submission_id,tab:row.reviewed_at?'reviewed':'review'},{stamp:row.created_at,done:!!row.reviewed_at,responseHours:row.response_hours||48});}
  for(const row of ctx.checkinData.awaiting){const c=ctx.clients.find(c=>c.id===row.client_id);add('awaiting:'+row.id,'Check-ins',row.delivery_channel==='whatsapp_manual'&&!row.manual_sent_at?'Send check-in on WhatsApp':'Check-in awaited',c,(row.week?.start||'')+' – '+(row.week?.end||'')+(row.expires_at<now?' · Invitation expired':''),{view:'checkins',tab:'awaiting'},{owner:row.delivery_channel==='whatsapp_manual'&&!row.manual_sent_at?'coach':'client',action:row.delivery_channel==='whatsapp_manual'?'checkin-message':null,subjectId:row.id});}
  for(const row of ctx.planReviews){const c=ctx.clients.find(c=>c.id===row.client_id);add('request:'+row.kind+':'+row.id,'Plan requests','Review '+row.kind+' request',c,'Client requested a plan change',{view:'client',id:row.client_id,tab:'plans',kind:row.kind,trainingTab:row.kind==='training'?'requests':undefined,planTab:row.kind==='training'?'logs':'requests'},{stamp:row.submitted_at});}
@@ -49,8 +50,8 @@ export function taskQueue(ctx) {
  return tasks.sort((a,b)=>(a.done===b.done?0:a.done?1:-1)||(a.stamp||0)-(b.stamp||0)||a.name.localeCompare(b.name));
 }
 export function quickFind(ctx,query) {
- const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),rows=destinations.map(([view,label])=>({label,detail:'Workspace',route:{view},search:label+' '+view}));
- rows.push({label:'Settings',detail:'Workspace',route:{view:'settings'},search:'settings services diagnostics appearance'});
- for(const c of ctx.clients)for(const [id,label]of clientSections)rows.push({label:c.name,detail:label,route:clientRoute(c.id,id),search:[c.name,c.email,label,id,id==='payments'?'payments billing invoices':'',id==='records'?'logs diary weight cardio':''].join(' ')});
+ const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),rows=destinations.map(([view,label])=>({label:t(label),detail:t('Workspace'),route:{view},search:t(label)+' '+label+' '+view}));
+ rows.push({label:t('Settings'),detail:t('Workspace'),route:{view:'settings'},search:'settings services diagnostics appearance'});
+ for(const c of ctx.clients)for(const [id,label]of clientSections)rows.push({label:c.name,detail:t(label),route:clientRoute(c.id,id),search:[c.name,c.email,t(label),label,id,id==='payments'?'payments billing invoices':'',id==='records'?'logs diary weight cardio':''].join(' ')});
  return rows.filter(row=>words.every(word=>row.search.toLocaleLowerCase().includes(word))).slice(0,40);
 }

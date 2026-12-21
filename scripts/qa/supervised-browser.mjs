@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-export const runnerIdentity='mg-coaching-supervised-qa-own-chrome-v2';
+export const runnerIdentity='mg-coaching-supervised-qa-own-chrome-v3';
 
 export async function connectQABrowser(chromium,{freshProfile=false,headless=false,endpoint='chrome',executablePath}={}){
  if(freshProfile){
@@ -40,6 +40,9 @@ export async function createQATabs(browser,{existing=false}={}){
   let session=sizes.get(page);if(!session){session=await context.newCDPSession(page);sizes.set(page,session);}
   // Keep the session so cleanup clears the same override, without resizing Chrome.
   await session.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:0,mobile:false,dontSetVisibleSize:true});
+  try{await page.waitForFunction(expected=>Math.abs(innerWidth-expected)<=1,width,{timeout:3000});}
+  catch{const actual=await page.evaluate(()=>innerWidth);throw new Error('Requested '+width+'px, but this QA tab reports '+actual+'px. Check DevTools device emulation for this tab, then retry.');}
+  return await page.evaluate(()=>innerWidth);
  },async clientOffline(offline){
   await network.send('Network.emulateNetworkConditions',{offline,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  },async restore(){

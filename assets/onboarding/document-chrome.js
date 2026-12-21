@@ -1,3 +1,5 @@
+import {getLanguage} from '../i18n/core.js';
+import {bindOnboardingLanguage} from './i18n.js';
 export async function loadDocumentStyle(href){
  let link=[...document.querySelectorAll('link[rel=stylesheet]')].find(l=>l.getAttribute('href')===href);
  if(link?.sheet)return;
@@ -40,5 +42,5 @@ export function documentChrome({themeButton,menu,themeSelect,languageSelect,setL
  listen(document,'click',event=>{if(!event.target.closest('.document-menu-control'))close();});
  listen(document,'keydown',event=>{if(event.key==='Escape'&&!panel.hidden){close();trigger.focus();}});
  theme.addEventListener('change',()=>apply(theme.value));listen(system,'change',()=>{if(preference==='system')apply('system');});
- language.value=window.MGQuestionnaireI18n?.language||'en';language.addEventListener('change',()=>setLanguage(language.value));apply(preference);close();
+ bindOnboardingLanguage(language,{lifecycle,onChange:setLanguage});language.value=window.MGQuestionnaireI18n?.language||getLanguage();apply(preference);close();
 }

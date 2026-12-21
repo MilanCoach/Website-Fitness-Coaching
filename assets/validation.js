@@ -92,7 +92,8 @@
   function setFieldError(field, code) {
     if (!field) return;
     if (code === "sneaky") { root.CoachUI?.notify("Sneaky."); return; }
-    field.setCustomValidity(messages[code] || "Please check this field.");
+    const message = messages[code] || "Please check this field.";
+    field.setCustomValidity(root.MGPublicI18n?.text(message) || message);
     field.setAttribute("aria-invalid", "true");
     const id = field.id + "-error";
     let error = document.getElementById(id);
@@ -103,7 +104,7 @@
       error.setAttribute("role", "alert");
       (field.closest(".ghost-input-wrapper") || field).after(error);
     }
-    error.textContent = messages[code] || code || "Please check this field.";
+    error.textContent = root.MGPublicI18n?.text(message) || message;
     const described = new Set((field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
     described.add(id);
     field.setAttribute("aria-describedby", [...described].join(" "));

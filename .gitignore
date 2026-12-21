@@ -28,3 +28,11 @@ PWA-DOMAIN-HANDOFF.txt
 
 # Private supervised QA evidence
 qa-artifacts/
+
+# Local translation installer backups
+.mg-translation-backups/
+
+# Combined implementation and original package backups
+.mg-backups/qa-fixes/
+.mg-inbox-backups/
+.mg-combined-backups/

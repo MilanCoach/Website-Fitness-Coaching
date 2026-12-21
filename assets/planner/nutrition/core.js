@@ -1,3 +1,4 @@
+import {localeFor} from '../../i18n/core.js';
 import {clone,uid,normaliseMeal,normaliseSupplement,normaliseNoteEdits,nutrition,grams,nutrientFactor,selectedIngredient,diaryTotals,dateRange,NUTRIENTS} from '../model.js';
 import {localDay} from '../home-model.js';
 import {planTemplates,templateFor,templateForDate,planDay} from './day-templates.js';
@@ -6,7 +7,7 @@ export const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 export const shiftDay=(date,days)=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return localDay(d);};
 export const monthBounds=month=>{const [y,m]=month.split('-').map(Number);return {start:localDay(new Date(y,m-1,1)),end:localDay(new Date(y,m,0))};};
 export const shiftMonth=(month,delta)=>{const [y,m]=month.split('-').map(Number);return localDay(new Date(y,m-1+delta,1)).slice(0,7);};
-export const formatDay=(date,language='en',options={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat(language,options).format(new Date(date+'T12:00:00'));
+export const formatDay=(date,language='en',options={weekday:'long',day:'numeric',month:'long'})=>new Intl.DateTimeFormat(localeFor(language),options).format(new Date(date+'T12:00:00'));
 export function foodFingerprint(meals){return JSON.stringify((meals||[]).flatMap(meal=>(meal.ingredients||[]).map(selectedIngredient)).map(row=>({id:row.food.id||row.food.name,factor:Math.round(nutrientFactor(row)*1e9)/1e9,nutrients:row.food.nutrients})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));}
 export function sameNutrition(a,b){const x=nutrition(a||[]),y=nutrition(b||[]);return Object.keys(NUTRIENTS).every(key=>x[key].partial===y[key].partial&&x[key].unknown===y[key].unknown&&x[key].trace===y[key].trace&&x[key].estimated===y[key].estimated&&(x[key].value===y[key].value||x[key].value!==null&&y[key].value!==null&&Math.abs(x[key].value-y[key].value)<1e-7)&&Math.abs(x[key].upperBound-y[key].upperBound)<1e-7);}
 export const mealForCopy=meal=>({...clone(meal),id:uid(),copiedFrom:meal.copiedFrom||meal.id,ingredients:meal.ingredients.map(item=>({...clone(item),id:uid(),copiedFrom:item.copiedFrom||item.id}))});

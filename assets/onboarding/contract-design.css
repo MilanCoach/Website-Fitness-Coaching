@@ -153,3 +153,5 @@ body{background:#e9dfd4}
 body[data-document=contract] #app{max-width:none;padding:0;margin:0}
 
 #mgcontract .provider-line span{display:block;white-space:pre-line}#mgcontract .provider-line br{display:none}#mgcontract .intake-referral{text-align:center;font-size:14px;margin:22px 0 0}#mgcontract .intake-referral summary{color:var(--accent);list-style:none;cursor:pointer;width:fit-content;margin:auto;text-decoration:underline;text-underline-offset:3px}#mgcontract .intake-referral summary::-webkit-details-marker{display:none}#mgcontract .referral-code-row{display:flex;gap:10px;margin-top:12px}#mgcontract .referral-code-row input{min-width:0;flex:1}
+
+#mgcontract .language-note{font-size:11px;line-height:1.45;margin:10px 0 0;color:var(--ink)}

@@ -1,0 +1,29 @@
+/* Requested homepage layout changes. */
+.mg-home #main-content{padding-top:var(--mg-header-height)}
+.mg-home #hero{width:100%;height:calc(100svh - var(--mg-header-height));min-height:0;max-height:none}
+.mg-home.hero-started #main-content{padding-top:0}
+.mg-home.hero-started #hero{height:100svh}
+@media(min-width:981px){
+ .mg-home .header-option-1 .mg-header-inner{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:24px}
+ .mg-home .header-option-1 .mg-header-inner>.mg-main-nav{margin:0;justify-content:center}
+ .mg-home .mg-header-inner>.mg-brand{justify-self:start}
+ .mg-home .mg-header-inner>.mg-header-actions{justify-self:end}
+}
+.mg-home .offer-preview-controls{display:flex;flex-direction:column;align-items:flex-end;flex:none;margin-left:auto;transform:translateX(12px)}
+.mg-home .offer-preview-controls button{border:0;background:none;color:var(--muted);font:400 12px/1.5 StudySans,Arial,sans-serif;min-height:36px;padding:7px 0;white-space:nowrap;text-decoration:none}
+.mg-home .offer-preview-controls button:hover{color:var(--ink)}
+.mg-home .offer-referral{margin:0;font:inherit;color:inherit}
+.mg-home .offer-referral summary{display:block;width:fit-content;cursor:pointer;list-style:none;font:inherit;color:inherit;padding:0;min-height:0}
+.mg-home .offer-referral summary::-webkit-details-marker{display:none}
+.mg-home .offer-referral summary:hover{color:var(--ink)}
+.mg-home .offer-referral summary:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.mg-home .offer-referral p{font:inherit;color:inherit;margin:7px 0 0;max-width:235px}
+.mg-home .about-chosen-inner{position:relative}
+.mg-home .about-chosen-notes{border-left:0}
+.mg-home .about-chosen-notes:after{display:none}
+.mg-home .about-chosen-notes .about-conclusion{margin-top:57.6px}
+.mg-home .about-conclusion strong{font-weight:700}
+.mg-home .about-connection-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;color:var(--line)}
+@media(max-width:760px){
+ .mg-home .about-chosen-notes{padding-left:20px}
+}

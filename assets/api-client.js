@@ -87,7 +87,8 @@
       ok: true,
       preview: true
     });
-    return request(path, data, requestId);
+    const language = window.MGPublicI18n?.language || document.documentElement?.dataset.language || 'en';
+    return request(path, {...data,language:['en','de','fr','sr'].includes(language) ? language : 'en'}, requestId);
   }
   window.CoachAPI = Object.freeze({
     preview: preview,

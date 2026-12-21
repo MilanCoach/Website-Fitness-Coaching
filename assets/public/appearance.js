@@ -1,4 +1,14 @@
 (() => {
+  // Capture an explicit email-link language before booking flows clean their URL.
+  try {
+    const language = new URL(location.href).searchParams.get('lang')?.toLowerCase().replaceAll('_','-').split('-')[0];
+    if (['en','de','fr','sr'].includes(language)) {
+      document.documentElement.lang = language === 'sr' ? 'sr-Latn' : language;
+      document.documentElement.dataset.language = language;
+      for (const storageKey of ['mg-language','mg_app_language','mg-questionnaire-language']) { try { localStorage.setItem(storageKey,language); } catch {} }
+    }
+  } catch {}
+
   const key = 'mg_public_theme';
   let choice = 'dark';
   try { choice = localStorage.getItem(key) || document.cookie.split('; ').find(x => x.startsWith('mg_theme='))?.split('=')[1] || choice; } catch {}

@@ -50,14 +50,14 @@
     V.setFieldError(field,issue.code);
     if (field && !field.value.trim() && ['name','email'].includes(issue.field)) {
       const message = issue.field === 'name' ? 'Please enter your name.' : 'Please enter your email address.';
-      field.setCustomValidity(message); document.getElementById(field.id + '-error').textContent = message;
+      const translated = window.MGPublicI18n?.text(message) || message; field.setCustomValidity(translated); document.getElementById(field.id + '-error').textContent = translated;
     }
     field?.focus(); return false;
   }
   function updateBooking() {
     book.disabled = busy || !selected || calendar.holding || !calendar.holdToken;
     $('[data-booking-context]').textContent = (format === 'audio' ? 'WhatsApp audio' : 'Video call') + ' · 25 minutes · ' + calendar.timeZone.replaceAll('_',' ');
-    $('[data-appointment-label]').textContent = selected ? new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:calendar.timeZone}).format(new Date(selected.start)) : 'Choose a day and time';
+    $('[data-appointment-label]').textContent = selected ? new Intl.DateTimeFormat((window.MGPublicI18n?.locale || 'en-GB'),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:calendar.timeZone}).format(new Date(selected.start)) : 'Choose a day and time';
   }
   function setBusy(value, label) {
     busy = value; $('#main-content').setAttribute('aria-busy',String(value));
@@ -85,8 +85,8 @@
       if (isBooking && result.confirmationEmail === false) note = 'Your call is booked, but its email could not be sent. Please contact me for the call details.';
       $('#introduction-result-title').textContent = title; $('#introduction-result-note').textContent = note;
       const summary = $('#introduction-result-summary'); summary.replaceChildren();
-      const line = (term,value) => { const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = term; dd.textContent = value; row.append(dt,dd); summary.append(row); };
-      if (isBooking) { line('Date and time',new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:calendar.timeZone}).format(new Date(data.start))); line('Time zone',calendar.timeZone.replaceAll('_',' ')); }
+      const line = (term,value) => { const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = term; dd.textContent = value; if(term === 'Format') dd.dataset.publicCopy = value; if(term === 'Date and time') { dd.dataset.publicDate = data.start; dd.dataset.publicTimezone = calendar.timeZone; } row.append(dt,dd); summary.append(row); };
+      if (isBooking) { line('Date and time',new Intl.DateTimeFormat((window.MGPublicI18n?.locale || 'en-GB'),{dateStyle:'full',timeStyle:'short',timeZone:calendar.timeZone}).format(new Date(data.start))); line('Time zone',calendar.timeZone.replaceAll('_',' ')); }
       line('Format',isBooking ? format === 'audio' ? 'WhatsApp audio' : 'Video call' : 'WhatsApp messages'); if (data.phone) line('WhatsApp number',data.phone); line('Email',data.email);
       if (isBooking && !result.emailVerificationRequired && window.CoachCalendarExport) {
         const file = window.CoachCalendarExport.createFile({bookingUid:result.bookingUid,start:data.start,contactMethod:data.contactMethod}); downloadURL = URL.createObjectURL(new Blob([file],{type:'text/calendar;charset=utf-8'})); const a = $('#introduction-calendar-download'); a.href = downloadURL; a.hidden = false;
@@ -116,6 +116,8 @@
     requestId = null; feedback.hidden = true; expiresAt = Date.now()+age; save(); }));
   let securityPrepared = false;
   $('#main-content').addEventListener('focusin', () => { if (!securityPrepared) { securityPrepared = true; window.CoachingTurnstile.prepare().catch(() => { securityPrepared = false; }); } });
+  window.addEventListener('mg:languagechange', updateBooking);
+  window.addEventListener('mg:publiclanguage-ready', updateBooking);
   window.addEventListener('popstate',e => { if (!busy) { format = e.state?.format || format; show(e.state?.introduction || 'details',false); } });
   window.addEventListener('pagehide', () => { save(); generation++; calendar.releaseSelection(); if (downloadURL) URL.revokeObjectURL(downloadURL); });
   window.addEventListener('pageshow', event => { if (event.persisted) { if (busy) setBusy(false); restore(); show('details',false); calendar.load(); } });

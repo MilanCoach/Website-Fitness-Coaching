@@ -1,12 +1,17 @@
+import {installText as it,startInstallTranslations} from './install-locale.js';
+import {getLanguage} from '../i18n/core.js';
 
     (async () => {
       'use strict';
       const $ = id => document.getElementById(id);
+      let installationReady=false;
+      const translations=startInstallTranslations({onChange:()=>{if(!installationReady)return;updateAndroid();if($('ios-guide').open)drawGuide();refreshLanguageLinks();}});
+      function refreshLanguageLinks(){for(const link of document.querySelectorAll('a[href]')){try{const url=new URL(link.href);if(url.origin===websiteOrigin||url.origin===appOrigin){url.searchParams.set('lang',getLanguage());link.href=url.href;}}catch{}}}
       const config=await fetch('/pwa-config.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Installation configuration unavailable');return response.json();});
       const websiteOrigin=config.websiteOrigin,appOrigin=config.appOrigin,onAppHost=location.origin===appOrigin,installUrl=appOrigin+'/install'+location.search;
       if(onAppHost){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/manifest.webmanifest';document.head.append(manifest);const iconLink=document.createElement('link');iconLink.rel='apple-touch-icon';iconLink.href='/assets/pwa/icon-180.png';document.head.append(iconLink);if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});}
       document.querySelector('.qr').src='/assets/pwa/'+(config.websiteOrigin.includes('sandbox.')?'install-qr-sandbox.svg':'install-qr.svg');
-      document.querySelector('.qr').alt='QR code for '+websiteOrigin+'/app';
+      document.querySelector('.qr').alt=it('QR code for {url}',{url:websiteOrigin+'/app'});
       const ua = navigator.userAgent;
       const actualDevice = /iPhone|iPod/.test(ua) ? 'ios' : /Android/.test(ua) && /Mobile/.test(ua) ? 'android' : 'desktop';
       const inAppBrowser = /FBAN|FBAV|Instagram|MicroMessenger|WhatsApp|Snapchat|TikTok|BytedanceWebview|; wv\)/i.test(ua);
@@ -53,32 +58,33 @@
       }
 
       function updateAndroid() {
+        document.querySelector('.qr').alt=it('QR code for {url}',{url:websiteOrigin+'/app'});
         const embedded = inAppBrowser;
         const installed = onAppHost && (window.mgInstallation.installed || isStandalone());
         const ready = device === 'android' && onAppHost && !!window.mgInstallation.prompt && !installed && !embedded;
         $('browser-notice').hidden = !embedded;
-        $('browser-notice-text').textContent = 'Use ' + (platform === 'ios' ? 'Safari on your iPhone' : 'Chrome on Android') + '. Open this link in your browser using this app’s menu, or copy it below.';
+        $('browser-notice-text').textContent = it('Use {browser}. Open this link in your browser using this app’s menu, or copy it below.',{browser:platform === 'ios' ? it('Safari on your iPhone') : it('Chrome on Android')});
         $('android-install').hidden = !ready;
         $('android-install').disabled = installBusy;
         $('android-continue').hidden = onAppHost || installed;
         $('android-open').hidden = embedded || (!installed && (ready || (!onAppHost)));
         $('android-helper').hidden = !ready && !installed;
-        $('android-helper').textContent = installed ? 'Use the app icon on your Home Screen for the installed experience.' : 'Chrome will ask you to confirm.';
+        $('android-helper').textContent = installed ? it("Use the app icon on your Home Screen for the installed experience.") : it("Chrome will ask you to confirm.");
         $('android-status').textContent = installFeedback;
         if (installed) {
           $('android-summary').innerHTML = 'Open MG Coaching from your <strong>Home Screen</strong> and sign in with your passkey.';
         } else if (ready || device === 'desktop') {
           $('android-summary').innerHTML = 'Tap <strong>Install MG Coaching</strong>, then confirm in Chrome. Open the new app icon and sign in with your passkey.';
         } else if (embedded) {
-          $('android-summary').textContent = 'Continue in Chrome to install MG Coaching and sign in with your passkey.';
+          $('android-summary').textContent = it("Continue in Chrome to install MG Coaching and sign in with your passkey.");
         } else if (!onAppHost) {
-          $('android-summary').textContent = 'Continue to the MG Coaching installation page in Chrome on your phone.';
+          $('android-summary').textContent = it("Continue to the MG Coaching installation page in Chrome on your phone.");
         } else {
-          $('android-summary').textContent = 'If Chrome doesn’t offer an install button, use its browser menu to install MG Coaching. You can also open the app online.';
+          $('android-summary').textContent = it("If Chrome doesn’t offer an install button, use its browser menu to install MG Coaching. You can also open the app online.");
         }
       }
       window.addEventListener('mg-install-state', () => {
-        if (window.mgInstallation.installed) installFeedback = 'Installation confirmed. Open MG Coaching from your Home Screen.';
+        if (window.mgInstallation.installed) installFeedback = it("Installation confirmed. Open MG Coaching from your Home Screen.");
         updateAndroid();
       });
 
@@ -110,12 +116,12 @@
           await pending.prompt(); // Called directly from the user gesture.
           const choice = await pending.userChoice;
           installFeedback = window.mgInstallation.installed
-            ? 'Installation confirmed. Open MG Coaching from your Home Screen.'
+            ? it("Installation confirmed. Open MG Coaching from your Home Screen.")
             : choice.outcome === 'accepted'
-              ? 'Installation requested. Once it finishes, open MG Coaching from your Home Screen.'
-              : 'Installation cancelled. You can still install from Chrome’s menu below.';
+              ? it("Installation requested. Once it finishes, open MG Coaching from your Home Screen.")
+              : it("Installation cancelled. You can still install from Chrome’s menu below.");
         } catch {
-          installFeedback = 'Chrome couldn’t open the install prompt. Use the browser menu below.';
+          installFeedback = it("Chrome couldn’t open the install prompt. Use the browser menu below.");
         } finally {
           installBusy = false;
           updateAndroid();
@@ -124,21 +130,21 @@
       });
 
       const guide = [
-        { title: 'Find the Share button', text: 'In Safari, tap <b>Share</b> ' + svg('share') + '.', help: 'If Safari shows a Page Menu instead, open it and choose Share.' },
-        { title: 'Add to Home Screen', text: 'Scroll down the Share menu and tap <b>Add to Home Screen</b>.', help: 'Can’t find it? Scroll to Edit Actions to add it to the list.' },
-        { title: 'Confirm with Add', text: 'Leave <b>Open as Web App</b> switched on if shown, then tap <b>Add</b>.', help: 'Afterwards, open MG Coaching from your Home Screen and sign in.' },
-        { title: 'You know where to tap.', text: 'Follow those steps in <b>Safari</b>, then open MG Coaching from your Home Screen.', help: 'This guide is an illustration. Tapping here doesn’t install the app.' }
+        { title: it("Find the Share button"), text: 'In Safari, tap <b>Share</b> ' + svg('share') + '.', help: it("If Safari shows a Page Menu instead, open it and choose Share.") },
+        { title: it("Add to Home Screen"), text: 'Scroll down the Share menu and tap <b>Add to Home Screen</b>.', help: it("Can’t find it? Scroll to Edit Actions to add it to the list.") },
+        { title: it("Confirm with Add"), text: 'Leave <b>Open as Web App</b> switched on if shown, then tap <b>Add</b>.', help: it("Afterwards, open MG Coaching from your Home Screen and sign in.") },
+        { title: it("You know where to tap."), text: 'Follow those steps in <b>Safari</b>, then open MG Coaching from your Home Screen.', help: it("This guide is an illustration. Tapping here doesn’t install the app.") }
       ];
       function drawGuide() {
         const item = guide[guideStep];
-        $('guide-step-count').textContent = guideStep === 3 ? 'Guide complete' : 'Step ' + (guideStep + 1) + ' of 3';
+        $('guide-step-count').textContent = guideStep === 3 ? it("Guide complete") : it('Step {step} of 3',{step:guideStep+1});
         $('guide-step-title').textContent = item.title;
         $('guide-step-text').innerHTML = guideStep === 0 && safariLayout === 'compact' ? 'Tap Safari’s <b>Page Menu</b>, then choose <b>Share</b> ' + svg('share') + '.' : item.text;
         $('guide-step-help').textContent = item.help;
         $('safari-layout').hidden = guideStep !== 0;
         $('guide-dots').hidden = guideStep === 3;
         $('guide-back').hidden = guideStep === 0;
-        $('guide-next').innerHTML = guideStep === 3 ? 'Got it' : 'Next ' + svg('arrow');
+        $('guide-next').innerHTML = guideStep === 3 ? it("Got it") : 'Next ' + svg('arrow');
         document.querySelectorAll('[data-step]').forEach(button => {
           if (Number(button.dataset.step) === guideStep) button.setAttribute('aria-current','step');
           else button.removeAttribute('aria-current');
@@ -150,7 +156,7 @@
         const toolbar = '<div class="browser-toolbar"><div class="mock-address">' + svg('lock') + ' app.milangrubor.com</div>' + (guideStep === 0 ? shareControl : '<span class="mock-control" aria-hidden="true">' + svg('share') + '</span>') + '</div>';
         let body = start + appPage + toolbar + '<div class="home-indicator" aria-hidden="true"></div>';
         if (guideStep === 0) {
-          body += '<span class="mock-target-label" aria-hidden="true">' + (safariLayout === 'compact' ? 'Page Menu' : 'Share') + svg('arrow') + '</span>';
+          body += '<span class="mock-target-label" aria-hidden="true">' + (safariLayout === 'compact' ? it("Page Menu") : it("Share")) + svg('arrow') + '</span>';
           if (pageMenuOpen && safariLayout === 'compact') body += '<div class="page-menu"><button class="mock-row hotspot" id="mock-share" aria-label="Illustration: choose Share">Share ' + svg('share') + '</button></div>';
         } else if (guideStep === 1) {
           body += '<div class="mock-overlay"><div class="mock-sheet"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-site"><img src="' + icon + '" alt=""><div><strong>MG Coaching</strong><small>app.milangrubor.com</small></div></div><div class="mock-apps" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div class="mock-row" aria-hidden="true">Copy <span>▢</span></div><div class="mock-row" aria-hidden="true">Add to Reading List <span>＋</span></div><button class="mock-row hotspot" id="mock-add-home" aria-label="Illustration: Add to Home Screen">Add to Home Screen ' + svg('plus') + '</button><p class="sheet-hint">Scroll down in Safari’s actions list</p></div></div>';
@@ -173,16 +179,16 @@
 
       $('theme').addEventListener('click', () => {
         const light = document.body.classList.toggle('light');
-        $('theme').setAttribute('aria-label',light ? 'Use OLED black mode' : 'Use light mode');
+        $('theme').setAttribute('aria-label',light ? it("Use OLED black mode") : it("Use light mode"));
         document.querySelector('meta[name="theme-color"]').content = light ? '#faf9f7' : '#000000';
       });
       document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', async () => {
-        const url = button.dataset.copy === 'app' ? installUrl : websiteOrigin + '/app'+location.search;
+        const targetUrl=new URL(button.dataset.copy === 'app' ? appOrigin+'/install'+location.search : websiteOrigin+'/app'+location.search);targetUrl.searchParams.set('lang',getLanguage());const url=targetUrl.href;
         try {
           await navigator.clipboard.writeText(url);
           const original = button.dataset.originalLabel || button.textContent;
           button.dataset.originalLabel = original;
-          button.textContent = 'Link copied';
+          button.textContent = it("Link copied");
           setTimeout(() => { button.textContent = original; },2500);
         } catch {
           const prefix = button.dataset.copy === 'app' ? 'phone' : 'desktop';
@@ -193,4 +199,7 @@
       }));
       selectPlatform(platform);
       setDevice('auto');
+      installationReady=true;
+      refreshLanguageLinks();
+      translations.translate();
     })().catch(error=>{document.getElementById('android-status').textContent=error.message;});

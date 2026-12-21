@@ -1,13 +1,14 @@
+import {languageHref} from '../i18n/core.js';
 import {el as e,button,paragraph as p,downloadBlob} from './ui.js';
 let listening=false;
-const back=()=>e('a',{href:'/client',class:'button secondary'},'Return');
+const back=()=>e('a',{href:languageHref('/client'),class:'button secondary'},'Return');
 export function startCancellation({app,api}){
  if(!listening){listening=true;window.addEventListener('hashchange',()=>startCancellation({app,api}));}
  document.body.classList.add('cancellation-page');const brand=document.querySelector('.topbar .brand');if(brand){brand.href='/client';brand.setAttribute('aria-label','Return to client login');}
  const verification=new URLSearchParams(location.hash.slice(1)).get('verify');
  if(verification){
   document.title='Confirm your notice | Milan Grubor';const error=p('','notice error');error.hidden=true;
-  const submit=button('Confirm my identity',async()=>{submit.disabled=true;error.hidden=true;try{const result=await api('cancellation-verify',{token:verification});history.replaceState(null,'','/cancel');app.replaceChildren(e('div',{class:'opening'},e('h1',{},result.processed?'Your cancellation is processed':'Your identity is confirmed')),e('section',{class:'result-card'},p(result.processed?'Your coaching contract ends on '+result.endDate+'. A confirmation is being sent to your registered email.':result.processing?'Your notice is being processed. Please check your registered email for the result.':'Your notice is recorded. Milan will review the withdrawal, extraordinary termination or any billing issue. Your original receipt time is preserved.'),result.statement?e('pre',{class:'cancellation-statement'},result.statement):null,back()));}catch(value){error.textContent=value.message;error.hidden=false;submit.disabled=false;}},'');
+  const submit=button('Confirm my identity',async()=>{submit.disabled=true;error.hidden=true;try{const result=await api('cancellation-verify',{token:verification});history.replaceState(null,'',languageHref('/cancel'));app.replaceChildren(e('div',{class:'opening'},e('h1',{},result.processed?'Your cancellation is processed':'Your identity is confirmed')),e('section',{class:'result-card'},p(result.processed?'Your coaching contract ends on '+result.endDate+'. A confirmation is being sent to your registered email.':result.processing?'Your notice is being processed. Please check your registered email for the result.':'Your notice is recorded. Milan will review the withdrawal, extraordinary termination or any billing issue. Your original receipt time is preserved.'),result.statement?e('pre',{class:'cancellation-statement'},result.statement):null,back()));}catch(value){error.textContent=value.message;error.hidden=false;submit.disabled=false;}},'');
   app.replaceChildren(e('div',{class:'opening'},e('h1',{},'Confirm your notice'),p('Your notice has already been received. Confirm your identity through this private email link so account changes can be processed.','lead')),e('section',{class:'result-card'},submit,error,back()));return;
  }
  const withdrawing=location.hash==='#withdraw';document.title=(withdrawing?'Withdraw from contract':'Cancel coaching')+' | Milan Grubor';

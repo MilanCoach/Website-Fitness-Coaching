@@ -9,7 +9,7 @@
   const token = new URLSearchParams(location.hash.slice(1)).get("token");
   const alreadyConfirmed = history.state?.newsletterConfirmed === true;
 
-  history.replaceState(alreadyConfirmed ? { newsletterConfirmed: true } : null, "", location.pathname);
+  history.replaceState(alreadyConfirmed ? { newsletterConfirmed: true } : null, "", location.pathname + (location.search || ''));
   let busy = false;
 
   function success() {
@@ -21,7 +21,7 @@
     card.dataset.state = "success";
     card.classList.add("is-confirmed");
     card.removeAttribute("aria-busy");
-    history.replaceState({ newsletterConfirmed: true }, "", location.pathname);
+    history.replaceState({ newsletterConfirmed: true }, "", location.pathname + (location.search || ''));
     document.title = "You're subscribed. | Milan Grubor";
   }
 

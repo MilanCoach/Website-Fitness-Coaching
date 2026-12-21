@@ -1,3 +1,5 @@
+import {normalizeLanguage} from '../assets/i18n/core.js';
+import {callCancellationMessage} from '../assets/coaching/call-cancellation.js';
 import { reserveBooking } from "./booking-limit.js";
 import { BOOKING_MINUTES } from "./nylas.js";
 import { zoomMeetingId } from "./zoom-cleanup.js";
@@ -6,6 +8,7 @@ import {keyedPublicHash} from './public-privacy.js';
 export const MAX_RESCHEDULES = 3;
 const DAY = 86400000;
 const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS managed_booking_languages (managed_id TEXT PRIMARY KEY, language TEXT NOT NULL DEFAULT 'en')",
   "CREATE TABLE IF NOT EXISTS booking_reschedule_counts (email_hash TEXT PRIMARY KEY, reschedules INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE IF NOT EXISTS managed_bookings (id TEXT PRIMARY KEY, email_hash TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, time_zone TEXT NOT NULL, origin TEXT NOT NULL, booking_id TEXT NOT NULL, event_id TEXT, calendar_id TEXT NOT NULL, start_seconds INTEGER NOT NULL, end_seconds INTEGER NOT NULL, zoom_id TEXT, status TEXT NOT NULL DEFAULT 'active', guest_token_hash TEXT NOT NULL UNIQUE, owner_token_hash TEXT NOT NULL UNIQUE, version INTEGER NOT NULL DEFAULT 0, operation_id TEXT, expires_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS managed_bookings_email ON managed_bookings(email_hash)",
@@ -23,13 +26,14 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     await db.batch(SCHEMA.map(sql => db.prepare(sql)));
     return db;
   }
-  function link(origin, role, token) {
+  function link(origin, role, token, language='en') {
     const url = new URL(role === "owner" ? "/call/cancel" : "/call/reschedule", origin);
+    if(normalizeLanguage(language)!=='en')url.searchParams.set('lang',normalizeLanguage(language));
     url.hash = `token=${token}`;
     return url.href;
   }
-  async function tokens(origin,guest = randomToken(),owner = randomToken()) {
-    return { guestHash: await digest(guest), ownerHash: await digest(owner), rescheduleUrl: link(origin, "guest", guest), cancelUrl: link(origin, "owner", owner) };
+  async function tokens(origin,guest = randomToken(),owner = randomToken(),language='en') {
+    return { guestHash: await digest(guest), ownerHash: await digest(owner), rescheduleUrl: link(origin, "guest", guest,language), cancelUrl: link(origin, "owner", owner,language) };
   }
   async function register(env, body, start, result, origin) {
     const db = await database(env);
@@ -37,14 +41,14 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const id = previous?.id||crypto.randomUUID();
     const email = body.email.trim();
     const emailHash = await digest(email.toLowerCase());
-    const links = await tokens(origin,await keyedPublicHash(env,'booking-guest-link',id),await keyedPublicHash(env,'booking-owner-link',id));
+    const links = await tokens(origin,await keyedPublicHash(env,'booking-guest-link',id),await keyedPublicHash(env,'booking-owner-link',id),body.language);
     if(previous)return {id,version:previous.version,rescheduleUrl:links.rescheduleUrl,cancelUrl:links.cancelUrl};
     const booking = result.booking;
     await db.batch([
       db.prepare("INSERT INTO booking_reschedule_counts (email_hash) VALUES (?1) ON CONFLICT(email_hash) DO NOTHING").bind(emailHash),
       db.prepare("INSERT INTO managed_bookings (id,email_hash,email,name,time_zone,origin,booking_id,event_id,calendar_id,start_seconds,end_seconds,zoom_id,guest_token_hash,owner_token_hash,expires_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)").bind(id,emailHash,email,body.name.trim(),body.timeZone,origin,booking.booking_id,booking.event_id || null,result.calendarId,start / 1000,start / 1000 + BOOKING_MINUTES * 60,zoomMeetingId(booking) || null,links.guestHash,links.ownerHash,start + BOOKING_MINUTES * 60000)
     ]);
-    await db.prepare('INSERT INTO managed_booking_contacts(managed_id,channel,phone) VALUES (?1,?2,?3)').bind(id,body.contactMethod||'video',body.phone||null).run();
+    await db.batch([db.prepare('INSERT INTO managed_booking_contacts(managed_id,channel,phone) VALUES (?1,?2,?3)').bind(id,body.contactMethod||'video',body.phone||null),db.prepare('INSERT INTO managed_booking_languages(managed_id,language) VALUES (?1,?2)').bind(id,normalizeLanguage(body.language))]);
     return { id, version: 0, rescheduleUrl: links.rescheduleUrl, cancelUrl: links.cancelUrl };
   }
   async function authenticate(env, token, role, {recovery=false}={}) {
@@ -54,7 +58,8 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const row = await db.prepare(`SELECT * FROM managed_bookings WHERE ${column} = ?1`).bind(await digest(token)).first();
     if (!row || row.expires_at <= now() && !(recovery && role === 'owner' && row.operation_id)) fail("invalid_booking_link", 404);
     const contact=await db.prepare('SELECT channel,phone FROM managed_booking_contacts WHERE managed_id=?1').bind(row.id).first();
-    return {...row,channel:contact?.channel||'video',phone:contact?.phone||null};
+    const locale=await db.prepare('SELECT language FROM managed_booking_languages WHERE managed_id=?1').bind(row.id).first();
+    return {...row,language:normalizeLanguage(locale?.language),channel:contact?.channel||'video',phone:contact?.phone||null};
   }
   async function view(env, token, role) {
     const row = await authenticate(env, token, role, {recovery:true});
@@ -62,9 +67,13 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const count = await env.ANALYTICS_DB.prepare("SELECT reschedules FROM booking_reschedule_counts WHERE email_hash = ?1").bind(row.email_hash).first();
     const remaining = Math.max(0, MAX_RESCHEDULES - (count?.reschedules || 0));
     return { ok: true, state: row.operation_id ? "processing" : row.status === "cancelled_closed" ? "closed" : role === "guest" && remaining === 0 ? "limited" : row.status, remaining,
-      booking: { name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone, contactMethod:row.channel },
+      booking: { language:row.language,name: row.name, email: row.email, start: new Date(row.start_seconds * 1000).toISOString(), timeZone: row.time_zone, contactMethod:row.channel },
       contactEmail: env.MAIL_TO,
       ...(role === 'owner' && operation?.status === 'uncertain' ? {recovery:{operationId:operation.id,requestedStart:operation.desired_start ? new Date(operation.desired_start*1000).toISOString() : null}} : {}),    };
+  }
+  async function languageForBooking(env,bookingId){
+    const db=await database(env),row=await db.prepare('SELECT l.language FROM managed_bookings b LEFT JOIN managed_booking_languages l ON l.managed_id=b.id WHERE b.booking_id=?1').bind(bookingId).first();
+    return normalizeLanguage(row?.language);
   }
   async function current(env, reference) {
     if (!reference?.id) return true;
@@ -194,7 +203,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
         await stage("old_removed");
       }
       if (operation.stage === "old_removed") {
-        const links = await tokens(source.origin);
+        const links = await tokens(source.origin,undefined,undefined,source.language);
         const version = source.version + 1;
         const cancelled = operation.kind === "cancel";
         const status = cancelled ? operation.invite ? "cancelled_invited" : "cancelled_closed" : "active";
@@ -206,14 +215,14 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
           calendar_id: replacement?.calendarId || source.calendar_id, zoom_id: replacement?.zoomId || null };
         const jobs = createJobs(env,{operation,source,next,replacement,links,cancelled});
         const response = {ok:true,bookingUid:next.booking_id,start:new Date(start*1000).toISOString(),timeZone:zone,contactMethod:source.channel||'video',confirmationEmailPending:true,cancelled};
-        const statements = [db.prepare("UPDATE managed_bookings SET booking_id=?1,event_id=?2,calendar_id=?3,start_seconds=?4,end_seconds=?5,time_zone=?6,zoom_id=?7,status=?8,guest_token_hash=?9,owner_token_hash=?10,version=?11,operation_id=NULL,expires_at=?12 WHERE id=?13 AND operation_id=?14").bind(next.booking_id,next.event_id,next.calendar_id,start,end,zone,next.zoom_id,status,cancelled && !operation.invite ? source.guest_token_hash : links.guestHash,links.ownerHash,version,cancelled ? now()+30*DAY : end*1000,source.id,id)];
+        const statements = [db.prepare('INSERT INTO managed_booking_languages(managed_id,language) VALUES (?1,?2) ON CONFLICT(managed_id) DO UPDATE SET language=excluded.language').bind(source.id,normalizeLanguage(source.language)),db.prepare("UPDATE managed_bookings SET booking_id=?1,event_id=?2,calendar_id=?3,start_seconds=?4,end_seconds=?5,time_zone=?6,zoom_id=?7,status=?8,guest_token_hash=?9,owner_token_hash=?10,version=?11,operation_id=NULL,expires_at=?12 WHERE id=?13 AND operation_id=?14").bind(next.booking_id,next.event_id,next.calendar_id,start,end,zone,next.zoom_id,status,cancelled && !operation.invite ? source.guest_token_hash : links.guestHash,links.ownerHash,version,cancelled ? now()+30*DAY : end*1000,source.id,id)];
         if (cancelled && operation.invite) statements.push(db.prepare("UPDATE booking_reschedule_counts SET reschedules=0 WHERE email_hash=?1").bind(source.email_hash));
         else if (!cancelled && source.status === "active") statements.push(db.prepare("UPDATE booking_reschedule_counts SET reschedules=reschedules+1 WHERE email_hash=?1").bind(source.email_hash));
         statements.push(db.prepare("UPDATE booking_change_operations SET status='complete',result=?1,notifications=?2,updated_at=?3 WHERE id=?4 AND lease_id=?5").bind(JSON.stringify(response),JSON.stringify(jobs),now(),id,lease));
         await db.batch(statements);
         if(env.ONBOARDING_DB)try{
           const meetingUrl=cancelled?'':replacement?.booking.conferencing?.details?.url||replacement?.booking.location||'';
-          await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET appointment_at=?1,booking_state=?2,booking_reference=?3,meeting_url=?4,contact_outcome=\'\',updated_at=?5 WHERE managed_id=?6').bind(start*1000,cancelled?'cancelled':'confirmed',next.booking_id,source.channel==='whatsapp_audio'?'':meetingUrl,now(),source.id).run();
+          await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET appointment_at=?1,booking_state=?2,booking_reference=?3,meeting_url=?4,contact_outcome=\'\',updated_at=?5,time_zone=?7 WHERE managed_id=?6 AND deleted_at IS NULL').bind(start*1000,cancelled?'cancelled':'confirmed',next.booking_id,source.channel==='whatsapp_audio'?'':meetingUrl,now(),source.id,zone).run();
         }catch{console.error('Applicant call status update deferred');}
         if (cancelled) await guard.confirm({booking:{event_id:null},calendarId:source.calendar_id},0);
         else await guard.confirm(replacement,end);
@@ -248,7 +257,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       return previous.status === "pending" ? process(env,previous.id) : result(env,previous);
     }
     const row = adminRow||await authenticate(env,token,role);
-    if(role==='guest'&&body.availabilityRange)row.availabilityRange=body.availabilityRange;
+    if(role==='guest'){row.language=normalizeLanguage(body.language,row.language);if(body.availabilityRange)row.availabilityRange=body.availabilityRange;}
     if (row.operation_id) fail("booking_in_progress",409);
     if (row.status === "cancelled_closed" || role === "owner" && row.status !== "active") fail("booking_closed",409);
     const counter = await db.prepare("SELECT reschedules FROM booking_reschedule_counts WHERE email_hash=?1").bind(row.email_hash).first();
@@ -256,8 +265,7 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
     const invite = role === "owner" && typeof body.inviteToReschedule !== "undefined" ? body.inviteToReschedule : true;
     if (typeof invite !== "boolean") fail("invalid_request",400);
     if (role === "owner" && (typeof body.reason !== "undefined" && typeof body.reason !== "string" || (body.reason?.length || 0) > 2000)) fail("invalid_request",400);
-    const reason = role === "owner" ? body.reason?.trim() : "The guest selected a new time.";
-    if(role==='owner'&&!reason)fail("personal_cancellation_reason_required",400);
+    const reason = role === "owner" ? callCancellationMessage(body.reason) : "The guest selected a new time.";
     const desired = role === "guest" ? Date.parse(body.start) / 1000 : null;
     if (role === "guest" && (desired === row.start_seconds && row.status === "active")) fail("same_booking_time",409);
     const id = crypto.randomUUID();
@@ -287,12 +295,12 @@ export function createBookingManagement({ scheduler, zoom, outbox, createJobs, d
       db.prepare("DELETE FROM booking_change_operations WHERE status IN ('complete','failed') AND notifications IS NULL AND updated_at<?1").bind(now()-7*DAY),
       db.prepare("DELETE FROM managed_bookings WHERE expires_at<?1 AND operation_id IS NULL").bind(now()-30*DAY)
     ]);
-    await db.prepare('DELETE FROM managed_booking_contacts WHERE managed_id NOT IN (SELECT id FROM managed_bookings)').run();
+    await db.batch([db.prepare('DELETE FROM managed_booking_contacts WHERE managed_id NOT IN (SELECT id FROM managed_bookings)'),db.prepare('DELETE FROM managed_booking_languages WHERE managed_id NOT IN (SELECT id FROM managed_bookings)')]);
   }
   async function adminCancel(env,body,owner){
    if(!owner)fail('unauthorised',401);if(typeof body.attempt!=='string'||!/^[a-f0-9-]{32,64}$/i.test(body.attempt))fail('invalid_request',400);
    const db=await database(env),row=await db.prepare('SELECT b.*,c.channel,c.phone FROM managed_bookings b LEFT JOIN managed_booking_contacts c ON c.managed_id=b.id WHERE b.id=?1').bind(body.managedId).first();
-   if(!row)fail('booking_closed',404);return change(env,'','owner',body,body.attempt,row);
+   if(!row)fail('booking_closed',404);const locale=await db.prepare('SELECT language FROM managed_booking_languages WHERE managed_id=?1').bind(row.id).first();row.language=normalizeLanguage(locale?.language);return change(env,'','owner',body,body.attempt,row);
   }
-  return {adminCancel,register,view,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain,hasChange};
+  return {adminCancel,register,view,languageForBooking,current,rememberZoom,assertCanBook,change,poll,retry,resolveUncertain,hasChange};
 }

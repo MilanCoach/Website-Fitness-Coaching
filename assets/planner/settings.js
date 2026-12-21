@@ -1,3 +1,4 @@
+import {languageHref} from '../i18n/core.js';
 import {notificationLabel} from '../coaching/notification-model.js';
 import {e,p,button,selectField,safe,showError,panel,askText,confirm} from './ui.js';
 import {icon} from './icons.js';
@@ -6,20 +7,25 @@ import {settingsRow,nestedHeading,contactSelector,contractActions,themeMode,appl
 export function createSettings({getData,api,navigate,renderApp,setProfile,signOut,webauthn,getPWA,onPreferencesChanged,renderNotifications,applyGlobalPreferences=true}){
  let screen='root',timer,pending={},picks={},saving=Promise.resolve(),generation=0;
  const lang=()=>getData()?.profile.preferences.language||'en',t=key=>appText(lang(),key),row=(key,fn,options={})=>settingsRow(t(key),safe(fn),options);
- const show=async next=>{screen=next;await renderApp();};
+ const show=async next=>{await flushPreferences();screen=next;await renderApp();};
  function cancel(){generation++;clearTimeout(timer);pending={};picks={};screen='root';}
  async function savePreferences(patch,{switching=false}={}){
   const currentGeneration=generation;
   const work=async()=>{
    if(currentGeneration!==generation||!getData())return;const profile=getData().profile,clientId=profile.clientId;
    let overlay;const started=performance.now(),root=document.querySelector('#portal');
-   if(switching){overlay=e('div',{class:'app-language-overlay',role:'status','aria-live':'assertive'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));document.body.append(overlay);root.inert=true;root.setAttribute('aria-busy','true');}
-   try{const next=await api('profile',{...profile,preferences:{...profile.preferences,...patch}});if(currentGeneration!==generation||getData()?.profile.clientId!==clientId)return;setProfile(next);if(patch.language&&applyGlobalPreferences)rememberLanguage(patch.language);if(patch.theme&&applyGlobalPreferences)applyAppTheme(patch.theme);for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];await onPreferencesChanged(patch);}
-   finally{if(overlay)await new Promise(resolve=>setTimeout(resolve,Math.max(0,250-(performance.now()-started))));overlay?.remove();if(switching){root.inert=false;root.removeAttribute('aria-busy');}}
+   if(switching){overlay=e('div',{class:'app-language-overlay',role:'status','aria-live':'assertive'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));document.body.append(overlay);if(root){root.inert=true;root.setAttribute('aria-busy','true');}}
+   try{const {foodLanguage:retiredFoodLanguage,...preferences}=profile.preferences;const next=await api('profile',{...profile,preferences:{...preferences,...patch}});if(currentGeneration!==generation||getData()?.profile.clientId!==clientId)return;setProfile(next);if(patch.language&&applyGlobalPreferences)rememberLanguage(patch.language);if(patch.theme&&applyGlobalPreferences)applyAppTheme(patch.theme);for(const key of Object.keys(patch))if(picks[key]===patch[key])delete picks[key];await onPreferencesChanged(patch);}
+   finally{if(overlay)await new Promise(resolve=>setTimeout(resolve,Math.max(0,250-(performance.now()-started))));overlay?.remove();if(switching&&root){root.inert=false;root.removeAttribute('aria-busy');}}
   };
   const result=saving.catch(()=>{}).then(work);saving=result;return result;
  }
- function queueLanguage(key,value,update){picks[key]=value;pending[key]=value;update();clearTimeout(timer);timer=setTimeout(()=>{const patch=pending;pending={};void savePreferences(patch,{switching:!!patch.language&&patch.language!==getData()?.profile.preferences.language}).catch(error=>{for(const key of Object.keys(patch))if(!(key in pending))delete picks[key];showError(error);});},2000);}
+ function flushPreferences(){
+  clearTimeout(timer);const patch=pending;pending={};
+  if(!Object.keys(patch).length)return saving.catch(()=>{});
+  return savePreferences(patch,{switching:!!patch.language&&patch.language!==getData()?.profile.preferences.language}).catch(error=>{for(const key of Object.keys(patch))if(picks[key]===patch[key])delete picks[key];throw error;});
+ }
+ function queueLanguage(key,value,update){picks[key]=value;pending[key]=value;update();clearTimeout(timer);timer=setTimeout(()=>{void flushPreferences().catch(error=>{void renderApp().then(()=>showError(error)).catch(showError);});},2000);}
  function languageRow(key,label,options){
   const current=()=>picks[key]||getData().profile.preferences[key]||'en',value=e('button',{type:'button',class:'app-language-value','aria-label':t(label)}),left=e('button',{type:'button',class:'app-language-arrow','aria-label':t(label)+' · '+t('previousLanguage')},icon('back')),right=e('button',{type:'button',class:'app-language-arrow','aria-label':t(label)+' · '+t('nextLanguage')},icon('chevron'));
   const update=()=>{value.textContent=options.find(([code])=>code===current())?.[1]||current();value.dataset.language=current();};
@@ -66,8 +72,8 @@ export function createSettings({getData,api,navigate,renderApp,setProfile,signOu
    else content.append(p(t('noBilling'),'home-secondary'));
    content.append(button(({en:'Update payment details',de:'Zahlungsdaten ändern',fr:'Modifier le moyen de paiement',sr:'Promeni podatke plaćanja'})[lang()]||'Update payment details',safe(async()=>{const result=await api('billing-portal');if(!/^https:\/\/billing\.stripe\.com\//.test(result.url||''))throw new Error('Payment update unavailable');location.assign(result.url);})),p(t('billingHelp'),'home-secondary'),row('contact',()=>contactSelector(lang()),{name:'chat'}),row('invoices',()=>navigate('documents'),{name:'document'}),contractActions(lang()));
   }
-  else if(screen==='legal')content.append(e('a',{href:'/privacy-policy',target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('shield'),e('span',{class:'app-row-label'},t('privacy')),icon('chevron')),e('a',{href:'/legal-notice',target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('info'),e('span',{class:'app-row-label'},t('imprint')),icon('chevron')),row('contract',()=>navigate('documents'),{name:'document'}),contractActions(lang()));
+  else if(screen==='legal')content.append(e('a',{href:languageHref('/privacy-policy',lang()),target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('shield'),e('span',{class:'app-row-label'},t('privacy')),icon('chevron')),e('a',{href:languageHref('/legal-notice',lang()),target:'_blank',rel:'noopener noreferrer',class:'app-settings-row'},icon('info'),e('span',{class:'app-row-label'},t('imprint')),icon('chevron')),row('contract',()=>navigate('documents'),{name:'document'}),contractActions(lang()));
   else if(screen==='coaching')for(const [key,value]of Object.entries(profile.guides||{}))if(value)content.append(e('section',{class:'app-document-group'},e('h2',{},t(key==='overview'?'notes':key)),p(value,'planner-prose')));
  }
- return {render,reset:()=>{screen='root';},cancel,show,savePreferences};
+ return {render,flush:flushPreferences,reset:()=>{screen='root';},cancel,show,savePreferences};
 }

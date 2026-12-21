@@ -39,13 +39,15 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
    result.push(current);
   }return result;
  };
+ const textHeight=(value,{font=body,size=10.4,gap=7}={})=>linesFor(value,font,size).length*size*1.38+gap;
+ const keepTogether=(rows,extra=0)=>{const space=rows.reduce((sum,[value,options])=>sum+textHeight(value,options),extra);if(space<=height-76-57)ensure(space);};
  const text=(value,{font=body,size=10.4,gap=7,color=ink}={})=>{
   const lines=linesFor(value,font,size);
   ensure(size*1.38*Math.min(lines.length,lines.length<=3?3:2));
   for(let i=0;i<lines.length;i++){ensure(size*1.38*Math.min(2,lines.length-i));page.drawText(lines[i],{x:margin,y,font,size,color});y-=size*1.38;}y-=gap;
  };
  const heading=(value,large=false)=>{ensure(large?116:110);y-=large?3:12;text(value,{font:serif,size:large?27:18,gap:12});};
- const answer=(label,value)=>{ensure(44);text(label,{font:bold,size:10.1,gap:3});text(Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided',{gap:kind==='questionnaire'?9:12});};
+ const answer=(label,value)=>{const shown=Array.isArray(value)?value.join(', '):typeof value==='boolean'?(value?'Yes':'No'):value||'Not provided';ensure(44);keepTogether([[label,{font:bold,size:10.1,gap:3}],[shown,{gap:kind==='questionnaire'?9:12}]]);text(label,{font:bold,size:10.1,gap:3});text(shown,{gap:kind==='questionnaire'?9:12});};
  newPage();
  const identity=data.identity||data,offer=normaliseOffer(snapshot.offer||{monthlyMinor:snapshot.monthlyFee||20000}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);
  if(kind==='mandate'){
@@ -108,19 +110,25 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
   text('Payment: '+(['stripe','stripe_only'].includes(snapshot.paymentSystem)?'Stripe Checkout: SEPA Direct Debit (recommended), or automatic card payments including Apple Pay and Google Pay where supported. All payments are in euros.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
   if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
-  for(const section of snapshot.sections){heading(section.title);for(const p of section.paragraphs)text(contractText(p,snapshot,{...identity,concludedAt:snapshot.formation==='provider_acceptance_v1'?'[When the provider’s acceptance email reaches the Client]':data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));}
+  for(const section of snapshot.sections){
+   const paragraphs=section.paragraphs.map(p=>contractText(p,snapshot,{...identity,concludedAt:snapshot.formation==='provider_acceptance_v1'?'[When the provider’s acceptance email reaches the Client]':data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));
+   if(section.title==='Model withdrawal form')keepTogether([[section.title,{font:serif,size:18,gap:12}],...paragraphs.map(p=>[p])],12);
+   heading(section.title);for(const p of paragraphs)text(p);
+  }
   heading('Online acceptance and separate choices');
   for(const consent of snapshot.consents||CONSENTS)text((data.consents[consent.id]?'[X] ':'[ ] ')+consent.label);
   if(data.stripeRecurringConsent)text('[X] I agree to authorise recurring payments through Stripe Checkout at '+offerText(offer)+', beginning on '+snapshot.startDate+', until cancelled under this contract. The initial payment includes '+money(parts.assessment)+' assessment and starting plan.');
   text('Supplying media is voluntary. Nudity and sexualised content are excluded. Consent may be withdrawn by email or WhatsApp without affecting earlier lawful processing. No advertising or publication is authorised.');
-  heading(snapshot.formation==='provider_acceptance_v1'?'Offer and acceptance record':'Acceptance record');
-  answer(snapshot.formation==='provider_acceptance_v1'?'Client offer':'Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`);
-  if(snapshot.formation!=='provider_acceptance_v1'&&Number.isFinite(snapshot.approvedAt))answer('Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`);
-  if(providerApproval)answer('Provider acceptance declaration',providerApproval.by+' — '+new Date(providerApproval.at).toISOString()+'\nThis declaration takes effect when the acceptance email and attached contract reach the Client.');
-  for(const a of approvals)answer('Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`);
-  if(data.minor&&approvals.length===0)text('PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.',{font:bold});
-  answer('Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`);
-  text(data.paymentRoute==='bank_transfer'?'Online checkbox acceptance is recorded here. Bank Transfer payments are confirmed manually; no automatic debit is made. This PDF does not claim an advanced or qualified electronic signature.':'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. Payment authorisation and any required direct-debit mandate are recorded by Stripe Checkout.',{size:9,color:muted});
+  const recordHeading=snapshot.formation==='provider_acceptance_v1'?'Offer and acceptance record':'Acceptance record',acceptance=[[snapshot.formation==='provider_acceptance_v1'?'Client offer':'Client acceptance',`${identity.name} — ${identity.email}\n${new Date(createdAt).toISOString()}\nSubmission ${submissionId}`]];
+  if(snapshot.formation!=='provider_acceptance_v1'&&Number.isFinite(snapshot.approvedAt))acceptance.push(['Provider approval',`${snapshot.approvedBy}\n${new Date(snapshot.approvedAt).toISOString()}\nApproved contract version ${snapshot.version}`]);
+  if(providerApproval)acceptance.push(['Provider acceptance declaration',providerApproval.by+' — '+new Date(providerApproval.at).toISOString()+'\nThis declaration takes effect when the acceptance email and attached contract reach the Client.']);
+  for(const a of approvals)acceptance.push(['Guardian approval',`${a.name} — ${a.email}\nAuthority: ${a.authority}\nApproved ${new Date(a.at).toISOString()}`]);
+  const pendingGuardian=data.minor&&approvals.length===0?'PENDING: required guardian approval. Coaching must not begin until all required approvals and authority checks are complete.':null;
+  const version=['Contract version and SHA-256',`${snapshot.version}\n${snapshot.hash}`],recordNote=data.paymentRoute==='bank_transfer'?'Online checkbox acceptance is recorded here. Bank Transfer payments are confirmed manually; no automatic debit is made. This PDF does not claim an advanced or qualified electronic signature.':'Online checkbox acceptance is recorded here. This PDF does not claim an advanced or qualified electronic signature. Payment authorisation and any required direct-debit mandate are recorded by Stripe Checkout.';
+  const answerRows=([label,value])=>[[label,{font:bold,size:10.1,gap:3}],[value,{gap:12}]];
+  keepTogether([[recordHeading,{font:serif,size:18,gap:12}],...acceptance.flatMap(answerRows),...(pendingGuardian?[[pendingGuardian,{font:bold}]]:[]),...answerRows(version),[recordNote,{size:9}]],12);
+  heading(recordHeading);for(const [label,value]of acceptance)answer(label,value);
+  if(pendingGuardian)text(pendingGuardian,{font:bold});answer(...version);text(recordNote,{size:9,color:muted});
  }
  pages.forEach((p,index)=>{
   p.drawLine({start:{x:margin,y:42},end:{x:width-margin,y:42},thickness:.5,color:line});

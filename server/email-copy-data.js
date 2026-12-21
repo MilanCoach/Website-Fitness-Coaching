@@ -1,3 +1,5 @@
+import {normalizeLanguage,localeFor} from '../assets/i18n/core.js';
+import {localizedDate} from './email-locale.js';
 // Data helpers for the rewritten templates. These functions do not call Plunk.
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 export function ordinal(day) {
@@ -10,29 +12,32 @@ function dateParts(iso) {
   if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day) throw new RangeError('Invalid calendar date');
   return {year,month,day};
 }
-export function formatDateRange(startISO,endISO) {
+export function formatDateRange(startISO,endISO,language='en') {
   const a=dateParts(startISO),b=dateParts(endISO); if(startISO>endISO) throw new RangeError('End date is before start date');
+  if(normalizeLanguage(language)!=='en')return {startDate:localizedDate(startISO,language,{includeYear:a.year!==b.year}),endDate:localizedDate(endISO,language,{includeYear:a.year!==b.year})};
   const years=a.year!==b.year,format=d=>`${MONTHS[d.month-1]} ${ordinal(d.day)}${years?', '+d.year:''}`;
   return {startDate:format(a),endDate:format(b)};
 }
-export function formatDate(iso,{includeYear=true}={}) {
-  const d=dateParts(iso);return `${MONTHS[d.month-1]} ${ordinal(d.day)}${includeYear?', '+d.year:''}`;
+export function formatDate(iso,{includeYear=true,language='en'}={}) {
+  const d=dateParts(iso);if(normalizeLanguage(language)!=='en')return localizedDate(iso,language,{includeYear});return `${MONTHS[d.month-1]} ${ordinal(d.day)}${includeYear?', '+d.year:''}`;
 }
-export function formatMeetingTime(instantISO,recipientTimeZone,recipientCity='') {
+export function formatMeetingTime(instantISO,recipientTimeZone,recipientCity='',language='en') {
   if(typeof instantISO!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(instantISO)) throw new TypeError('Meeting instant must have an explicit UTC offset');
   if(typeof recipientTimeZone!=='string'||!recipientTimeZone.trim()) throw new TypeError('Recipient time zone is required');
   const date=new Date(instantISO);if(!Number.isFinite(date.getTime())) throw new RangeError('Invalid meeting instant');
   if(typeof recipientCity!=='string')throw new TypeError('Use a recipient-provided city label or leave it empty');
+  if(normalizeLanguage(language)!=='en')return new Intl.DateTimeFormat(localeFor(language),{timeZone:recipientTimeZone,dateStyle:'long',timeStyle:'short'}).format(date)+' ('+(recipientCity.trim()||recipientTimeZone.replaceAll('_',' '))+')';
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:recipientTimeZone,month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'}).formatToParts(date);
   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
   const offset=p.timeZoneName==='GMT'?'GMT+0':p.timeZoneName;
   const city=recipientCity.trim()||(recipientTimeZone.includes('/')?recipientTimeZone.split('/').pop().replaceAll('_',' '):'');
   return `${p.month} ${ordinal(p.day)} at ${p.hour}:${p.minute} (${offset}${city?' '+city:''})`;
 }
-export function clientGreeting({firstName,lastName='',salutation=''}={}) {
+export function clientGreeting({firstName,lastName='',salutation='',language='en'}={}) {
   const first=String(firstName||'').trim(),last=String(lastName||'').trim(),title=String(salutation||'').trim();
   if(!first) throw new TypeError('Use the actual recipient first name');
   // The salutation must come from the recipient's choice. Do not infer it.
+  if(normalizeLanguage(language)!=='en')return ({de:`Hallo ${title&&last?title+' '+last:first},`,fr:`Bonjour ${title&&last?title+' '+last:first},`,sr:`Zdravo ${title&&last?title+' '+last:first},`})[normalizeLanguage(language)];
   return title&&last?`Dear ${title} ${last},`:`Dear ${first},`;
 }
 export function paymentActionData(state) {

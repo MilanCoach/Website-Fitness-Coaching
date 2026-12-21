@@ -25,6 +25,9 @@
       this.selectionGeneration = 0;
       this.holdQueue = Promise.resolve();
       this.holding = false;
+      const refreshLanguage = () => { if(this.host.isConnected && this.host.childElementCount) this.render(this.displayMessage || '', this.displayRetry || false); };
+      window.addEventListener('mg:languagechange',refreshLanguage);
+      window.addEventListener('mg:publiclanguage-ready',refreshLanguage);
     }
     async load(force = false) {
       if (window.CoachAPI.preview) return;
@@ -112,11 +115,12 @@
       });
     }
     render(message = "", retry = false) {
+      this.displayMessage = message; this.displayRetry = retry;
       const previousState = this.host.dataset.state;
       this.host.dataset.state = message ? retry ? "error" : "loading" : "ready";
       this.host.setAttribute("aria-busy", String(!!message && !retry));
       this.host.innerHTML = "<div class=\"live-calendar\"><div><div class=\"live-calendar-toolbar\"><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Previous month\">‹</button><span class=\"calendar-month-title\"></span><button class=\"calendar-month-arrow\" type=\"button\" aria-label=\"Next month\">›</button></div><div class=\"live-calendar-weekdays\" aria-hidden=\"true\"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div><div class=\"live-calendar-days\" aria-label=\"Available dates\"></div></div><div class=\"calendar-times\" aria-live=\"polite\"></div></div><p class=\"calendar-timezone\"></p>";
-      this.host.querySelector(".calendar-month-title").textContent = this.month.toLocaleDateString("en", {
+      this.host.querySelector(".calendar-month-title").textContent = this.month.toLocaleDateString(window.MGPublicI18n?.locale || "en-GB", {
         month: "long",
         year: "numeric"
       });
@@ -133,6 +137,8 @@
         this.onSelect(null);
         this.load(true);
       }));
+      const weekdays = this.host.querySelectorAll('.live-calendar-weekdays span');
+      weekdays.forEach((element,index) => { element.textContent = new Intl.DateTimeFormat(window.MGPublicI18n?.locale || 'en-GB',{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,5+index))); });
       const days = this.host.querySelector(".live-calendar-days");
       const leading = (this.month.getDay() + 6) % 7;
       for (let i = 0; i < leading; i++) days.append(document.createElement("span"));
@@ -144,7 +150,7 @@
         button.className = "calendar-day";
         button.textContent = String(day);
         button.disabled = !!message || !this.slots.some(slot => this.dayKey(slot) === key);
-        button.setAttribute("aria-label", date.toLocaleDateString("en", {
+        button.setAttribute("aria-label", date.toLocaleDateString(window.MGPublicI18n?.locale || "en-GB", {
           weekday: "long",
           day: "numeric",
           month: "long",
@@ -186,7 +192,7 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = "calendar-time-button";
-          button.textContent = new Date(slot).toLocaleTimeString("en-GB", {
+          button.textContent = new Date(slot).toLocaleTimeString((window.MGPublicI18n?.locale || "en-GB"), {
             hour: "2-digit",
             minute: "2-digit",
             timeZone: this.timeZone

@@ -1,3 +1,4 @@
+import {languageHref} from '../i18n/core.js';
 export async function startWhatsAppVerification({app,api,token}) {
   const section=document.createElement('section');section.className='opening';
   const heading=document.createElement('h1');heading.textContent='Confirm your WhatsApp number';
@@ -11,7 +12,7 @@ export async function startWhatsAppVerification({app,api,token}) {
   }catch(error){note.textContent=error.message;return;}
   button.addEventListener('click',async()=>{
     if(button.disabled)return;button.disabled=true;
-    try{await api('whatsapp-verification-confirm',{token});heading.textContent='WhatsApp number verified';note.textContent='You can return to the setup link in your email and request your passkey setup code.';button.hidden=true;history.replaceState(null,'','/onboarding/verify-whatsapp');}
+    try{await api('whatsapp-verification-confirm',{token});heading.textContent='WhatsApp number verified';note.textContent='You can return to the setup link in your email and request your passkey setup code.';button.hidden=true;history.replaceState(null,'',languageHref('/onboarding/verify-whatsapp'));}
     catch(error){note.textContent=error.message;button.disabled=false;}
   });
 }

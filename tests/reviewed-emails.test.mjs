@@ -59,12 +59,12 @@ test('personal confirmation requires the coach draft, supports an escaped person
 test('a withdrawn invitation is explained on opening and sends no separate notification',async()=>{
  const f=intakeFixture(),inv=await f.invite(),before=f.emails.length;assert.equal((await f.api('admin/revoke',{id:inv.invite.id},true)).status,200);assert.equal(f.emails.length,before);assert.equal((await f.api('view',{token:inv.token})).body.code,'invitation_unavailable');
 });
-test('authenticated dashboard call cancellation requires a personal reason and sends that exact escaped text',async()=>{
+test('authenticated dashboard call cancellation preserves custom text and escapes it',async()=>{
  const f=bookingFixture(),intake=intakeFixture();Object.assign(f.env,{ONBOARDING_FILES:intake.env.ONBOARDING_FILES,ONBOARDING_ADMIN_PASSWORD:intake.env.ONBOARDING_ADMIN_PASSWORD,ONBOARDING_ORIGIN:'https://coaching.example'});
  await f.book();const row=f.env.ANALYTICS_DB.sqlite.prepare('SELECT id FROM managed_bookings').get(),body={managedId:row.id,attempt:crypto.randomUUID(),inviteToReschedule:true,reason:'A personal <reason>\nFrom me.'};
  const request=(authenticated=true,values=body)=>new Request('https://coaching.example/api/onboarding/admin/cancel-call',{method:'POST',headers:{Origin:'https://coaching.example','Content-Type':'application/json',...(authenticated?{Authorization:'Bearer '+f.env.ONBOARDING_ADMIN_PASSWORD}:{})},body:JSON.stringify(values)});
  assert.equal((await f.handle(request(false),f.env)).status,401);
- assert.equal((await f.handle(request(true,{...body,reason:''}),f.env)).status,400);
+ assert.equal((await f.handle(request(true,{...body,reason:42}),f.env)).status,400);
  const result=await f.handle(request(),f.env);assert.equal(result.status,200,await result.clone().text());
  const email=f.emails.findLast(m=>isBookingMail(m,EMAIL_TEMPLATES.bookingCancelledGuest));assert.ok(email);assert.ok(email.body.includes('A personal &lt;reason&gt;<br>From me.'));assert.equal(f.emails.some(m=>m.to===f.env.MAIL_TO&&m.body.includes('A personal')),false);
 });

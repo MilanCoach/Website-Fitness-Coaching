@@ -2,6 +2,7 @@
   'use strict';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const navigate = href => location.assign(window.MGPublicI18n?.navigationUrl(href) || href);
   const routes = {home:'/', details:'/application.html', privacy:'/privacy-policy.html', legal:'/legal-notice.html', faq:'/faq.html'};
   function closeMenus() {
     for (const id of ['mg-theme-menu', 'mg-mobile-menu']) { const el = document.getElementById(id); if (el) el.hidden = true; }
@@ -16,10 +17,10 @@
     if (target.matches('.mg-theme-trigger')) return openMenu(target, 'mg-theme-menu');
     if (target.matches('.mg-menu-trigger')) return openMenu(target, 'mg-mobile-menu');
     if (target.dataset.themeChoice) { window.PublicAppearance.set(target.dataset.themeChoice); closeMenus(); return; }
-    if (target.matches('[data-start-intro]')) { location.assign('/application.html'); return; }
-    if (target.matches('[data-open-faq]')) { location.assign('/faq.html'); return; }
-    if (target.matches('[data-legal-preview]')) { location.assign(target.dataset.legalPreview === 'Legal notice' ? routes.legal : routes.privacy); return; }
-    if (target.matches('[data-route]') && routes[target.dataset.route]) { location.assign(routes[target.dataset.route]); return; }
+    if (target.matches('[data-start-intro]')) { navigate('/application.html'); return; }
+    if (target.matches('[data-open-faq]')) { navigate('/faq.html'); return; }
+    if (target.matches('[data-legal-preview]')) { navigate(target.dataset.legalPreview === 'Legal notice' ? routes.legal : routes.privacy); return; }
+    if (target.matches('[data-route]') && routes[target.dataset.route]) { navigate(routes[target.dataset.route]); return; }
     if (target.matches('[data-home-section]')) closeMenus();
     if (!target.closest('.mg-theme')) { const menu = $('#mg-theme-menu'); if (menu) menu.hidden = true; $('.mg-theme-trigger')?.setAttribute('aria-expanded','false'); }
   });
@@ -82,7 +83,7 @@
     function sizePhone() { demo.style.transform = 'scale(' + phone.clientWidth / 390 + ')'; }
     new ResizeObserver(sizePhone).observe(phone); sizePhone();
     demo.addEventListener('load', () => { const opening = $('#offer-app-opening'); if (opening) opening.hidden = true; });
-    $('[data-reset-offer-app]')?.addEventListener('click', () => { $('#offer-app-opening').hidden = false; demo.src = '/assets/public/app-example.html'; });
+    $('[data-reset-offer-app]')?.addEventListener('click', () => { $('#offer-app-opening').hidden = false; demo.src = window.MGPublicI18n?.demoUrl() || '/assets/public/app-example.html'; });
   }
   // Search and categories share one state, on both the FAQ and privacy pages.
   const faqRows = $$('.faq-question'), search = $('input[type=search]');
@@ -100,7 +101,9 @@
       if (c) { category = c.dataset.category; $$('[data-category]').forEach(b => b.setAttribute('aria-pressed',String(b === c))); filter(); }
       if (e.target.closest('[data-action=clear-search],[data-action=reset-search]')) { if (search) search.value = ''; category = 'All'; $$('[data-category]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.category === 'All'))); filter(); search?.focus(); }
     });
-    search?.addEventListener('input', filter); filter();
+    search?.addEventListener('input', filter);
+    window.addEventListener('mg:languagechange',()=>queueMicrotask(filter));
+    window.addEventListener('mg:publiclanguage-ready',()=>queueMicrotask(filter)); filter();
   }
   $$('[data-snippet-question]').forEach(button => button.addEventListener('click', () => {
     const item = $('#home-answer-' + button.dataset.snippetQuestion); if (!item) return;

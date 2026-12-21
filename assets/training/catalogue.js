@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../i18n/core.js';
 // Original catalogue of common exercise names. No third-party assets or technique text.
 const rows=[
  ['Bench press (barbell)','Bankdrücken (Langhantel)','Développé couché (barre)','Benč potisak (šipka)','weighted','bench press'],
@@ -91,6 +92,7 @@ export function exerciseMetadata(exercise={}){
  return {category:exercise.category||known?.category||'',muscleGroups:Array.isArray(exercise.muscleGroups)?exercise.muscleGroups:known?.muscleGroups||[]};
 }
 export function searchExercises(custom=[],query='',{muscleGroup='',category='',language='en'}={}){
+ language=normalizeLanguage(language);
  const words=query.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().split(/\s+/).filter(Boolean),fold=value=>String(value).normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
  return [...custom,...CATALOGUE].filter((row,index,all)=>{const meta=exerciseMetadata(row);return all.findIndex(other=>other.id===row.id)===index&&(!muscleGroup||meta.muscleGroups.includes(muscleGroup))&&(!category||meta.category===category)&&words.every(word=>fold([row.name,...Object.values(row.names||{}),...(row.aliases||[])].join(' ')).includes(word));}).sort((a,b)=>(a.names?.[language]||a.name).localeCompare(b.names?.[language]||b.name,language,{sensitivity:'base'}));
 }

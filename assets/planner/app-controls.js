@@ -1,12 +1,14 @@
+import {getLanguage,setLanguage,normalizeLanguage,subscribeLanguage} from '../i18n/core.js';
 import {e,p,button,panel,selectField,safe} from './ui.js';
 import {icon} from './icons.js';
 import {appText,interfaceLanguages} from './app-locale.js';
-let mode='system',language='en';
-try{mode=localStorage.getItem('mg_app_theme')||'system';language=localStorage.getItem('mg_app_language')||'en';}catch{}
+let mode='system',language=getLanguage();
+try{mode=localStorage.getItem('mg_app_theme')||'system';}catch{}
+subscribeLanguage(value=>{language=value;});
 const device=globalThis.window?.matchMedia?.('(prefers-color-scheme: dark)');
 export const themeMode=()=>mode;
-export const unlockLanguage=()=>language;
-export function rememberLanguage(value){language=value;try{localStorage.setItem('mg_app_language',value);}catch{}}
+export const unlockLanguage=()=>getLanguage();
+export function rememberLanguage(value){language=normalizeLanguage(value);setLanguage(language);}
 export function applyAppTheme(value,{persist=true}={}){
  mode=['system','light','dark','black'].includes(value)?value:'system';
  const resolved=mode==='system'?(device?.matches?'dark':'light'):mode==='black'?'dark':mode;
@@ -21,7 +23,7 @@ export function contactSelector(lang='en'){
  return panel(t('contact'),body=>body.append(e('a',{href:'https://wa.me/4915204380224',target:'_blank',rel:'noopener noreferrer',class:'app-contact-option'},icon('whatsapp'),e('span',{},'WhatsApp'),icon('chevron')),e('a',{href:'mailto:info@milangrubor.com',class:'app-contact-option'},icon('mail'),e('span',{},t('email')),icon('chevron'))));
 }
 export function contractActions(lang='en',{compact=false}={}){
- const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':'Contract options'},e('a',{href:'/cancel',class:'button secondary',...(compact?{'aria-label':t('cancelContract')}:{})},t(compact?'cancelShort':'cancelContract')),e('a',{href:'/cancel#withdraw',class:'button secondary',...(compact?{'aria-label':t('withdrawContract')}:{})},t(compact?'withdrawShort':'withdrawContract')));
+ const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':'Contract options'},e('a',{href:'/cancel?lang='+encodeURIComponent(lang),class:'button secondary',...(compact?{'aria-label':t('cancelContract')}:{})},t(compact?'cancelShort':'cancelContract')),e('a',{href:'/cancel?lang='+encodeURIComponent(lang)+'#withdraw',class:'button secondary',...(compact?{'aria-label':t('withdrawContract')}:{})},t(compact?'withdrawShort':'withdrawContract')));
 }
 export function loginScreen({onUnlock,onRefresh,message=''}={}){
  const lang=unlockLanguage(),action=button(appText(lang,'unlock'),safe(onUnlock),'app-login-unlock'),notice=p(message,'app-login-notice');notice.hidden=!message;
@@ -34,9 +36,9 @@ export function loginScreen({onUnlock,onRefresh,message=''}={}){
 export function unlockMenu(refresh=()=>{}){
  const t=key=>appText(language,key),menu=e('details',{class:'app-unlock-menu'}),summary=e('summary',{'aria-label':t('settings')},icon('unlock-menu'));
  let timer;
- const choose=value=>{clearTimeout(timer);timer=setTimeout(async()=>{
-  if(!menu.isConnected||value===language)return;const host=menu.closest('#pwa-cover')||document.querySelector('#portal'),overlay=e('div',{class:'app-language-overlay',role:'status'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));host.inert=true;document.body.append(overlay);
-  try{await new Promise(resolve=>setTimeout(resolve,250));rememberLanguage(value);document.documentElement.lang=value;await refresh();}finally{host.inert=false;overlay.remove();}
+ const choose=value=>{if(normalizeLanguage(value)===getLanguage())return;rememberLanguage(value);clearTimeout(timer);timer=setTimeout(async()=>{
+  if(!menu.isConnected)return;const host=menu.closest('#pwa-cover')||document.querySelector('#portal'),overlay=e('div',{class:'app-language-overlay',role:'status'},e('span',{class:'app-spinner','aria-hidden':'true'}),p(t('switching')));if(host)host.inert=true;document.body.append(overlay);
+  try{await new Promise(resolve=>setTimeout(resolve,250));await refresh();}finally{if(host)host.inert=false;overlay.remove();}
  },2000);};
  menu.append(summary,e('div',{class:'app-unlock-options'},selectField(t('appearance'),mode,['system','light','dark','black'].map(value=>[value,t(value)]),applyAppTheme),selectField(t('interface'),language,interfaceLanguages,choose)));return menu;
 }

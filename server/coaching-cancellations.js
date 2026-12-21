@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../assets/i18n/core.js';
 import {followupStatement} from './cancellation-followups.js';
 import {createReferrals} from './referrals.js';
 import {cancellationPlan,isoDate} from '../assets/coaching/billing-rules.js';
@@ -32,8 +33,8 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
   }catch{}
   // Send an identified contract's end date only to its registered address.
   const emailStatement=statement+(calculatedEnd?'\nContractual end calculated from the original receipt time: '+calculatedEnd+'.':'');
-  const verification=matched?random():null,jobs=[{id:'cancel-receipt-'+id,kind:withdrawal?'withdrawalReceived':'cancellationReceived',to:email,variables:{statement:emailStatement,recipientName:name}},{id:'cancel-owner-'+id,kind:'cancellationOwner',to:env.MAIL_TO,variables:{actionUrl:origin+'/admin'}}];
-  if(verification)jobs.push({id:'cancel-identity-'+id,kind:'cancellationIdentity',to:matched.email,variables:{actionUrl:origin+'/cancel#verify='+verification}});
+  const verification=matched?random():null,jobs=[{id:'cancel-receipt-'+id,kind:withdrawal?'withdrawalReceived':'cancellationReceived',to:email,variables:{language:normalizeLanguage(input.language),statement:emailStatement,recipientName:name}},{id:'cancel-owner-'+id,kind:'cancellationOwner',to:env.MAIL_TO,variables:{actionUrl:origin+'/admin'}}];
+  if(verification)jobs.push({id:'cancel-identity-'+id,kind:'cancellationIdentity',to:matched.email,variables:{language:normalizeLanguage(input.language),actionUrl:origin+'/cancel#verify='+verification}});
   await env.ONBOARDING_DB.batch([
    env.ONBOARDING_DB.prepare('INSERT INTO coaching_cancellations (id,request_hash,client_id,name,email,contract_reference,type,reason,requested_date,received_at,calculated_end,statement,authenticated,no_resumption,contract_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?14,?11,0,?12,?13)').bind(id,requestHash,matched?.client_id||null,name,email,reference,type,reason,requestedDate,receivedAt,statement,input.noResumption===true?1:0,matched?.id||null,calculatedEnd),
    ...(verification?[env.ONBOARDING_DB.prepare('INSERT INTO coaching_cancellation_verifications(request_id,token_hash,expires_at) VALUES (?1,?2,?3)').bind(id,await hash(verification),now()+86400000)]:[]),

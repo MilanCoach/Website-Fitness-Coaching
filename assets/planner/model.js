@@ -56,12 +56,12 @@ export function nutrition(meals){
 }
 export function nutrientText(total,digits=1){if(!total||total.value===null){if(total?.bounded&&!total.unknown)return '< '+Number(total.upperBound.toFixed(digits));return 'Unknown';}const value=Number(total.value.toFixed(digits));return (total.partial?'≥ ':'')+value+(total.partial?' · partial':'');}
 export function referencePercent(total,reference){return reference?.value>0&&text(reference.source)&&!total?.partial&&total?.value!==null?100*total.value/reference.value:null;}
-export function foodName(food,language='en'){return food?.names?.[language]||food?.names?.en||food?.name||'Food';}
+export function foodName(food,language='en'){const code=String(language||'en').toLowerCase().replaceAll('_','-').split('-')[0];return food?.names?.[code]||food?.names?.en||food?.name||Object.values(food?.names||{}).find(Boolean)||'Food';}
 export function emptyPlan(kind='nutrition'){
  return {schemaVersion:MODEL_VERSION,kind,title:kind==='nutrition'?'Nutrition plan':'Training plan',language:'en',mode:'meal-plan',targets:{kcal:null,protein:null,carbs:null,fat:null,fibre:null},displayNutrients:[...DEFAULT_NUTRIENTS],references:{},instructions:'',meals:[],supplements:'',routines:[],guides:{startHere:'',sleep:'',hydration:'',activity:'',supplements:'',trainingSetup:''}};
 }
 export function validFood(food){
- if(!food||typeof food!=='object'||!text(food.name||food.names?.en||food.names?.fr))problem('Enter a food name.');
+ if(!food||typeof food!=='object'||!text(food.name||['en','de','fr','sr'].map(language=>food.names?.[language]).find(Boolean)))problem('Enter a food name.');
  const result={id:text(food.id,120),name:text(food.name,500),names:{},state:text(food.state,100),source:text(food.source,150),sourceVersion:text(food.sourceVersion,100),category:food.category==='vegetable'?'vegetable':'other',nutrients:{},conversions:{},volumeStandard:food.volumeStandard==='metric-240'?'metric-240':undefined};
  for(const language of ['en','de','fr','sr'])if(food.names?.[language])result.names[language]=text(food.names[language],500);
  for(const key of Object.keys(NUTRIENTS)){const value=food.nutrients?.[key];if(value!==null&&value!==undefined&&value!==''&&!(typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9)&&!(value?.qualifier==='trace')&&!(['lt','estimate'].includes(value?.qualifier)&&Number.isFinite(value.value)&&value.value>=0&&value.value<=1e9))problem('Enter a valid non-negative value for '+NUTRIENTS[key].label+'.');result.nutrients[key]=typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1e9?value:value?.qualifier==='trace'?{qualifier:'trace'}:['lt','estimate'].includes(value?.qualifier)&&Number.isFinite(value.value)&&value.value>=0?{qualifier:value.qualifier,value:value.value}:null;}

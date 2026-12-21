@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../assets/i18n/core.js';
 import {EMAIL_TEMPLATES as LEGACY_TEMPLATE_IDS} from './email-templates.js';
 import {formatMeetingTime} from './email-copy-data.js';
 import {MAIL_COPY_VERSION} from './email-copy.js';
@@ -26,6 +27,7 @@ import { createZoomCleanup, zoomMeetingId } from "./zoom-cleanup.js";
 import { bookingManagementPage } from "./booking-page.js";
 import { createOnboarding } from "./onboarding.js";
 import { createApplicants } from './applicants.js';
+import {createEnquiryInbox} from './enquiry-inbox.js';
 import { createPublicPrivacy, rateHash, locallyFiltered } from './public-privacy.js';
 import { createBookingFlow, serviceMessage } from './booking-flow.js';
 import { bookingVerificationPage } from './booking-verification-page.js';
@@ -128,7 +130,7 @@ async function digest(value) {
   return [ ...new Uint8Array(await crypto.subtle.digest("SHA-256", (new TextEncoder).encode(value))) ].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function appointmentTime(start,timeZone){return formatMeetingTime(new Date(start).toISOString(),timeZone);}
+function appointmentTime(start,timeZone,language='en'){return formatMeetingTime(new Date(start).toISOString(),timeZone,'',language);}
 
 function enquiryVariables(body) {
   return {
@@ -143,7 +145,7 @@ function enquiryVariables(body) {
 
 export function createHandler({fetch: providerFetch = globalThis.fetch, now: now = () => Date.now(),turnstileVerify=verifyTurnstile,stripeFactory} = {}) {
   const onboarding = createOnboarding({fetch: providerFetch, now,turnstileVerify,stripeFactory,cancelCall:async(...args)=>{const result=await management.adminCancel(...args);await outbox.drain(args[0]).catch(()=>console.error("Call cancellation email deferred"));return result;}});
-  const applicants = createApplicants({now});
+  const applicants = createApplicants({now}),enquiries=createEnquiryInbox({now,fail});
   const privacy = createPublicPrivacy({now, fail});
   async function rate(env, binding, key) {
     if (!env[binding]?.limit) fail("service_unavailable", 503);
@@ -268,6 +270,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       reply: email,
       data: {
         ...enquiryVariables(body),
+        applicationId:isContact?'':body.applicationId,
+        enquiryId:isContact?body.enquiryId:'',
         isWhatsapp: !isContact,
         phone: isContact ? "" : V.phone(body.phone),
         hasGoals: !isContact && !!clean(body.goals),
@@ -279,19 +283,19 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     try {
       await sendPlunk(env, templateMessage("enquiryReceipt", {
         to: email,
-        data: { recipientName: clean(body.name),salutation:clean(body.salutation), isWhatsapp: !isContact }
+        data: { language:normalizeLanguage(body.language),recipientName: clean(body.name),salutation:clean(body.salutation), isWhatsapp: !isContact }
       },env), requestId, `${kind}-receipt`);
       return true;
     } catch {
       return false;
     }
   }
-  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl, salutation="",clientCancelUrl = "",rescheduleUrl = ""}, reminder = false) {
+  function videoMessage(_env, {email: email, name: name, start: start, timeZone: timeZone, zoomUrl: zoomUrl, language="en",salutation="",clientCancelUrl = "",rescheduleUrl = ""}, reminder = false) {
     return templateMessage(reminder ? "bookingReminder" : "bookingConfirmation", {
       to: email,
       data: {
-        recipientName: name,salutation,hasClientCancelUrl:!!clientCancelUrl,clientCancelUrl,hasDayBeforeReminder:!reminder,
-        meetingTime: appointmentTime(start, timeZone),
+        language:normalizeLanguage(language),recipientName: name,salutation,hasClientCancelUrl:!!clientCancelUrl,clientCancelUrl,hasDayBeforeReminder:!reminder,
+        meetingTime: appointmentTime(start, timeZone,language),
         durationMinutes: BOOKING_MINUTES,
         hasZoomUrl: !!zoomUrl,
         zoomUrl: zoomUrl || "",
@@ -310,6 +314,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       reply: clean(body.email),
       data: {
         ...enquiryVariables(body),
+        applicationId:body.applicationId,
         meetingTime: appointmentTime(start, body.timeZone),
         bookingReference: booking.booking_id,
         hasZoomUrl: !!zoomUrl,
@@ -367,6 +372,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         await management.rememberZoom(env, payload.managed, zoomMeetingId(booking,event));
         if(zoomUrl&&env.ONBOARDING_DB)try{await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET meeting_url=?1 WHERE booking_reference=?2').bind(zoomUrl,booking.booking_id).run();}catch{}
         const message = kind === "confirmation" ? videoMessage(env, {
+          language:normalizeLanguage(details.language),
           email: details.email,
           name: details.name,salutation:details.salutation||"",
           start: start,
@@ -392,13 +398,13 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
   management = createBookingManagement({ scheduler, zoom: zoomCleanup, outbox, createJobs: changeEmailJobs, digest, fail, now });
   function changeEmailJobs(env, {operation, source, next, replacement, links, cancelled}) {
     if(source.channel==='whatsapp_audio'){
-      return ['guest','owner'].map(role=>({id:'booking-change:'+operation.id+':'+role,expiresAt:cancelled?now()+EMAIL_RETRY_WINDOW:Math.min(now()+EMAIL_RETRY_WINDOW,next.end_seconds*1000),payload:{kind:'service',managed:{id:source.id,version:next.version,cancelled},serviceMessage:{templateKey:'audio'+(cancelled?'Cancelled':'Rescheduled')+(role==='guest'?'Guest':'Owner'),data:{guestName:source.name,applicantEmail:source.email,bookingTime:appointmentTime(next.start_seconds*1000,next.time_zone),phone:source.phone||'',reason:operation.reason||'',hasReason:!!operation.reason},to:role==='guest'?source.email:env.MAIL_TO,subject:cancelled?'WhatsApp audio call cancelled':'WhatsApp audio call rescheduled',text:source.name+' · '+appointmentTime(next.start_seconds*1000,next.time_zone)+'\n'+(cancelled?operation.reason:'Milan will call '+source.phone+' on WhatsApp.'),url:role==='guest'?(!cancelled||operation.invite?links.rescheduleUrl:''):!cancelled?links.cancelUrl:'',action:role==='guest'?'Choose another time':'Manage this call'}}}));
+      return ['guest','owner'].map(role=>({id:'booking-change:'+operation.id+':'+role,expiresAt:cancelled?now()+EMAIL_RETRY_WINDOW:Math.min(now()+EMAIL_RETRY_WINDOW,next.end_seconds*1000),payload:{kind:'service',managed:{id:source.id,version:next.version,cancelled},serviceMessage:{templateKey:'audio'+(cancelled?'Cancelled':'Rescheduled')+(role==='guest'?'Guest':'Owner'),data:{language:normalizeLanguage(source.language),guestName:source.name,applicantEmail:source.email,bookingTime:appointmentTime(next.start_seconds*1000,next.time_zone,source.language),phone:source.phone||'',reason:operation.reason||'',hasReason:!!operation.reason},to:role==='guest'?source.email:env.MAIL_TO,subject:cancelled?'WhatsApp audio call cancelled':'WhatsApp audio call rescheduled',text:source.name+' · '+appointmentTime(next.start_seconds*1000,next.time_zone)+'\n'+(cancelled?operation.reason:'Milan will call '+source.phone+' on WhatsApp.'),url:role==='guest'?(!cancelled||operation.invite?links.rescheduleUrl:''):!cancelled?links.cancelUrl:'',action:role==='guest'?'Choose another time':'Manage this call'}}}));
     }
     const zoomUrl = zoomJoinUrl(replacement?.booking.conferencing?.details?.url, replacement?.booking.location, replacement?.booking.description);
     const data = {
-      recipientName: source.name, applicantEmail: source.email,
-      meetingTime: appointmentTime(next.start_seconds * 1000, next.time_zone),
-      previousMeetingTime: appointmentTime(source.start_seconds * 1000, source.time_zone),
+      language:normalizeLanguage(source.language),recipientName: source.name, applicantEmail: source.email,
+      meetingTime: appointmentTime(next.start_seconds * 1000, next.time_zone,source.language),
+      previousMeetingTime: appointmentTime(source.start_seconds * 1000, source.time_zone,source.language),
       durationMinutes: BOOKING_MINUTES, bookingReference: next.booking_id,
       hasZoomUrl: !!zoomUrl, zoomUrl,
       reason: operation.reason, inviteToReschedule: !!operation.invite,
@@ -435,15 +441,15 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     countRequest(env,context,'bookings_confirmed',now());
     let managed;try{managed=await management.register(env,body,start,result,origin);}catch{console.error('Booking management links could not be saved');}
     const meetingUrl=body.contactMethod==='whatsapp_audio'?'':zoomJoinUrl(result.booking.conferencing?.details?.url,result.booking.location,result.booking.description);
-    try{await applicants.booked(env,requestId,{...body,meetingUrl},{...result,managedId:managed?.id});}catch{console.error('Applicant booking details need reconciliation');}
+    let applicant;try{applicant=await applicants.booked(env,requestId,{...body,meetingUrl},{...result,managedId:managed?.id});}catch{console.error('Applicant booking details need reconciliation');}
     let jobs;
     if(body.contactMethod==='whatsapp_audio'){
-      const time=appointmentTime(start,body.timeZone),phone=V.phone(body.phone);
+      const time=appointmentTime(start,body.timeZone,body.language),phone=V.phone(body.phone);
       jobs=[
-        {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioGuest',data:{guestName:guest.name,bookingTime:time,phone},to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
-        {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioOwner',data:{guestName:guest.name,applicantEmail:guest.email,bookingTime:time,phone,message:body.message||'',hasMessage:!!body.message},to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
+        {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioGuest',data:{language:normalizeLanguage(body.language),guestName:guest.name,bookingTime:time,phone},to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
+        {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioOwner',data:{applicationId:applicant?.deleted_at?null:applicant?.id,guestName:guest.name,applicantEmail:guest.email,bookingTime:time,phone,message:body.message||'',hasMessage:!!body.message},to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
       ];
-    }else jobs=bookingEmailJobs(body,start,result,managed);
+    }else jobs=bookingEmailJobs({...body,applicationId:applicant?.deleted_at?null:applicant?.id},start,result,managed);
     if(body.contactMethod==='whatsapp_audio'&&managed)jobs=jobs.map(job=>({...job,payload:{...job.payload,managed:{id:managed.id,version:managed.version},event:{id:result.booking.event_id,calendarId:result.calendarId,startSeconds:start/1000}}}));
     try{
       if(checkpoint.saveNotifications)await checkpoint.saveNotifications(jobs);
@@ -483,6 +489,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       base.managementLinks = {rescheduleUrl:managed.rescheduleUrl,cancelUrl:managed.cancelUrl};
     }
     const details = {
+      language:normalizeLanguage(body.language),
       name: clean(body.name),
       email: clean(body.email),
       timeZone: body.timeZone
@@ -504,6 +511,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         kind: "owner",
         details: {
           ...details,
+          applicationId:body.applicationId,
           salutation: clean(body.salutation),
           message: clean(body.message)
         }
@@ -519,6 +527,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       } catch {}
     }
     const guest = {
+      language:normalizeLanguage(body.language),
       email: clean(body.email),
       name: clean(body.name),
       start: start,
@@ -583,6 +592,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
     const timeZone = zoneIsValid(info.guest_timezone) ? info.guest_timezone : "Europe/Berlin";
     const reminderId = `booking-reminder:${payload.booking_id}-${start}`;
     const wire = await preparePlunk(env, videoMessage(env, {
+      language:await management.languageForBooking(env,payload.booking_id),
       email: guest.email,
       name: clean(guest.name),
       start: start,
@@ -729,6 +739,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         });
       }
       const body = await readBody(request);
+      if(body.language!==undefined){if(typeof body.language!=='string')fail('invalid_request',400,'language');body.language=normalizeLanguage(body.language);}
       if(isFlow){
         if(!status.calendar)fail('service_unavailable',503);
         if(path==='/api/booking/hold'){
@@ -762,7 +773,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         const confirmation = await newsletter.issue(env, clean(body.email), url.origin, requestId);
         if (confirmation) {
           await sendPlunk(env, templateMessage("newsletterConfirmation", {
-            to: clean(body.email), data: { confirmationUrl: confirmation.confirmationUrl }
+            to: clean(body.email), data: { language:normalizeLanguage(body.language),confirmationUrl: confirmation.confirmationUrl }
           }), requestId, "newsletter-confirmation");
           try { await newsletter.markSent(env, confirmation.tokenHash); }
           catch { console.error("Newsletter confirmation delivery state could not be saved"); }
@@ -783,8 +794,9 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         try{
           if(path==='/api/application'){
             body.phone=V.phone(body.phone);body.contactMethod='whatsapp_messaging';
-            await applicants.receive(env,body,requestId);
+            const applicant=await applicants.receive(env,body,requestId);body.applicationId=applicant.deleted_at?null:applicant.id;
           }
+          if(path==='/api/contact'){const enquiry=await enquiries.receive(env,body,requestId);if(enquiry.deleted_at){const result={ok:true,confirmationEmail:false};await claim.complete(result);return json(result,202);}body.enquiryId=enquiry.id;}
           confirmationEmail=await mail(env, body, path === "/api/contact" ? "contact" : "whatsapp", requestId);
         }catch(error){await claim.release();throw error;}
         if (path === "/api/application") count("whatsapp_requests_successful");

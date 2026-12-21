@@ -1,3 +1,5 @@
+import {getLanguage,localeFor} from '../i18n/core.js';
+import {bindOnboardingLanguage,onboardingText} from './i18n.js';
 import {normaliseOffer,feeForPeriod,firstInvoiceParts,offerText} from '../coaching/billing-rules.js';
 import {loadDocumentStyle,prepareDocumentHost,createDocumentLifecycle} from './document-chrome.js';
 export async function mountContract(ctx){
@@ -11,7 +13,7 @@ const root=document.getElementById("mgcontract"),$=s=>root.querySelector(s),$$=s
 const source={...ctx.view.snapshot,explanations:{...ctx.hints}},state=ctx.state,provider=ctx.view.snapshot.provider;state.startDate=source.startDate;
 let docFiles=null,infoCount=0,saveTimer=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-function dateLabel(s){if(!s)return"[Not provided]";return new Date(s+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}
+function dateLabel(s){if(!s)return"[Not provided]";return new Date(s+"T12:00:00").toLocaleDateString(localeFor(getLanguage()),{day:"numeric",month:"long",year:"numeric"})}
 function age(){const b=state.identity.birthDate;if(!b)return null;const dob=new Date(b+"T00:00:00"),now=new Date();let a=now.getFullYear()-dob.getFullYear();if(now.getMonth()<dob.getMonth()||(now.getMonth()===dob.getMonth()&&now.getDate()<dob.getDate()))a--;return a}
 function substitute(text){return ctx.contractText(text,source,state.identity);}
 function persist(){ctx.onChange();}
@@ -94,7 +96,7 @@ for(const f of fields){
 groupContactFields();
 for(const id of ["guardianName","guardianEmail"])$("#"+id).value=state.identity[id]||"";
 function dependentFields(){
-const years=age(),minor=years!==null&&years>=16&&years<18;$("#birthDate").setCustomValidity(years!==null&&years<16?"Coaching is available from age 16.":"");
+const years=age(),minor=years!==null&&years>=16&&years<18;$("#birthDate").setCustomValidity(years!==null&&years<16?onboardingText("Coaching is available from age 16."):"");
 $("#guardian-fields").hidden=!minor;
 for(const id of ["guardianName","guardianEmail"]){$("#"+id).required=minor;$("#"+id).disabled=!minor}
 const separate=!$("#whatsappSame").checked;$("#separate-whatsapp").hidden=!separate;$("#whatsappPhone").disabled=!separate;$("#whatsappPhone").required=separate;
@@ -167,5 +169,8 @@ return {form:$('#document-form'),submit:$('#accept-button'),errors:$('#form-erro
  controls.submit.textContent='Order with obligation to pay — '+offerText(offer);controls.submitText=controls.submit.textContent;
  document.getElementById('download-withdrawal').addEventListener('click',()=>ctx.downloadWithdrawal());
  for(const a of document.querySelectorAll('.contents a'))a.addEventListener('click',event=>{event.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({block:'start',behavior:'smooth'});});
+ bindOnboardingLanguage(document.getElementById('document-language'),{lifecycle,onChange:()=>controls.refresh()});
+ for(const body of document.querySelectorAll('.legal-body'))body.lang='en';
+ listen(window,'mg:languagechange',()=>controls.refresh());
  controls.cleanup=lifecycle.cleanup;controls.validate=()=>{controls.refresh();return true;};controls.refresh();return controls;
 }

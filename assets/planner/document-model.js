@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../i18n/core.js';
 import {nutrition,selectedIngredient} from './model.js';
 import {appLocale} from './app-locale.js';
 
@@ -18,7 +19,7 @@ const words={
  sessions:['sessions per week','Einheiten pro Woche','séances par semaine','treninga nedeljno'],
  files:['files','Dateien','fichiers','datoteka'],open:['Open','Öffnen','Ouvrir','Otvori'],close:['Close','Schließen','Fermer','Zatvori']
 };
-export const documentLabel=(language,key)=>words[key]?.[Math.max(0,['en','de','fr','sr'].indexOf(language))]||key;
+export const documentLabel=(language,key)=>words[key]?.[Math.max(0,['en','de','fr','sr'].indexOf(normalizeLanguage(language)))]||key;
 
 // Compare menu composition separately from quantities. Stable food identities also
 // cover ingredient substitutions and the addition/removal of whole menus.

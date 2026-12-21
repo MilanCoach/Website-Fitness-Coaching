@@ -15,7 +15,7 @@ const document = `<!doctype html>
   <script src="/assets/theme.js"></script>
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="/assets/brand.css">
-</head>
+<script type="module" src="/assets/public/i18n.js"></script></head>
 <body class="newsletter-confirmation-page">
   <main class="subscription-confirmation" id="subscription-confirmation" data-state="pending" role="status" aria-live="polite" aria-busy="true">
     <div class="confirmation-icon" id="subscription-check" aria-hidden="true" hidden>

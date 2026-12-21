@@ -34,6 +34,8 @@
     network_error:"We couldn’t connect. Please try again in a moment."
   };
   async function api(path, data, id) {
+    const language = window.MGPublicI18n?.language || document.documentElement?.dataset.language || 'en';
+    data = {...data,language:['en','de','fr','sr'].includes(language) ? language : 'en'};
     if(path==="/api/booking/reschedule")data={...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",card)};
     let response, result;
     try {
@@ -54,8 +56,18 @@
     card.removeAttribute("aria-busy");
   }
   function dateText(start,zone) {
-    return new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:window.CoachBookingSummary.displayTimeZone(zone),timeZoneName:"short"}).format(new Date(start));
+    return new Intl.DateTimeFormat((window.MGPublicI18n?.locale || "en-GB"),{weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:window.CoachBookingSummary.displayTimeZone(zone),timeZoneName:"short"}).format(new Date(start));
   }
+  let currentBookingState = '';
+  function updateCurrentCall() {
+    if (!booking) return;
+    const text = value => window.MGPublicI18n?.text(value) || value;
+    element('booking-current').textContent = currentBookingState === 'cancelled_invited'
+      ? text('Choose a new time for your 25-minute ' + (booking.contactMethod === 'whatsapp_audio' ? 'WhatsApp audio' : 'video') + ' call.')
+      : text('Current call:') + ' ' + dateText(booking.start,booking.timeZone);
+  }
+  window.addEventListener('mg:languagechange',updateCurrentCall);
+  window.addEventListener('mg:publiclanguage-ready',updateCurrentCall);
   function limited() {
     showStatus("Rescheduling limit reached",messages.reschedule_limit);
     const email = document.createElement("a"); email.href=`mailto:${contactEmail}`; email.textContent=contactEmail;
@@ -63,7 +75,7 @@
   }
   async function open() {
     const result = await api(owner ? "/api/booking/admin" : "/api/booking/manage",{});
-    booking = result.booking; contactEmail=result.contactEmail || contactEmail;
+    booking = result.booking; currentBookingState = result.state; contactEmail=result.contactEmail || contactEmail;
     if (result.state === "limited") { limited(); return; }
     if (result.state === "closed") { showStatus("This call has been cancelled.","Please email me if you need further help."); return; }
     if (result.state === "processing") {
@@ -80,7 +92,7 @@
     if (owner && result.state !== "active") { showStatus("This call has been cancelled.","The guest has been invited to choose another time."); return; }
     status.hidden=true; unlock.hidden=true; editor.hidden=false;
     element("booking-person").textContent=`${booking.name} · ${booking.email}`;
-    element("booking-current").textContent=result.state === "cancelled_invited" ? 'Choose a new time for your 25-minute '+(booking.contactMethod==='whatsapp_audio'?'WhatsApp audio':'video')+' call.' : `Current call: ${dateText(booking.start,booking.timeZone)}`;
+    updateCurrentCall();
     if (owner) {
       invite.checked=true; reason.value="";
     } else {

@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../i18n/core.js';
 import {matchExercise,CATEGORIES,MUSCLE_GROUPS} from './catalogue.js';
 // Training snapshots use canonical kg, metres and seconds. Display units never rewrite history.
 export const copy = value => structuredClone(value);
@@ -29,7 +30,7 @@ export function exerciseDefinition(value) {
  if(value.muscleGroups!=null){if(!Array.isArray(value.muscleGroups)||value.muscleGroups.some(key=>!MUSCLE_GROUPS.includes(key)))error('Choose valid muscle groups.');result.muscleGroups=[...new Set(value.muscleGroups)];}
  return result;
 }
-export const exerciseName=(exercise,language='en')=>exercise.names?.[language]||exercise.name;
+export const exerciseName=(exercise,language='en')=>exercise.names?.[normalizeLanguage(language)]||exercise.name;
 export const legacyExerciseId=name=>'legacy:'+text(name,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
 export function setRow(value={}) {
  const row={id:text(value.id,100)||id(),type:SET_TYPES.includes(value.type)?value.type:'normal',completed:value.completed===true};
@@ -47,7 +48,7 @@ export function validCompleted(exercise,set) {
 export function restValue(value){if(value==null||value==='')return null;const match=String(value).trim().match(/^(\d+(?:[.,]\d+)?)\s*(s|sec|seconds?|m|min|minutes?)?$/i);return match?numeric(match[1],86400)*(/^(m|min|minute)/i.test(match[2]||'s')?60:1):null;}
 export function normaliseExercise(value,language='en') {
  const match=matchExercise(value.name),definition=exerciseDefinition({...match,...value,id:value.exerciseId||match?.id||legacyExerciseId(value.name),type:value.type||match?.type});
- const legacyNotes=value.instructions?.[language]||value.instructions?.en||Object.values(value.instructions||{}).find(Boolean)||'';
+ const legacyNotes=value.instructions?.[normalizeLanguage(language)]||value.instructions?.en||Object.values(value.instructions||{}).find(Boolean)||'';
  const legacyGuidance=[legacyNotes,value.effort && 'Intensity guidance: '+text(value.effort,200),value.reps && !/^\d+$/.test(String(value.reps)) && 'Repetition guidance: '+text(value.reps,100),value.rest && !/^\d+$/.test(String(value.rest)) && 'Rest guidance: '+text(value.rest,100),value.sets && !/^\d+$/.test(String(value.sets)) && 'Set guidance: '+text(value.sets,100)].filter(Boolean).join('\n');
  let rows=value.setRows;
  if(!Array.isArray(rows)){const count=/^\d+$/.test(String(value.sets))?Math.min(100,Number(value.sets)):1;rows=Array.from({length:count},(_,index)=>({id:text(value.id,70)+'-set-'+index,reps:/^\d+$/.test(String(value.reps))?Number(value.reps):null}));}

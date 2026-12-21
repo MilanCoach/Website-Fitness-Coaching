@@ -1,6 +1,9 @@
+import {normalizeLanguage} from '../assets/i18n/core.js';
 import {invoicePDF,invoiceFilename} from './invoice-documents.js';
 import {REVIEWED_EMAILS,reviewedEmail} from './email-copy.js';
 import {clientGreeting,formatDate,formatDateRange,paymentActionData,paidInvoiceAttachment,invoiceAttachment,ownerTemplateData} from './email-copy-data.js';
+import {applicationDashboardURL} from './application-inbox.js';
+import {enquiryDashboardURL} from './enquiry-inbox.js';
 export const RETIRED_MAIL_KINDS=new Set(['checkinInvitation','billingPortal','invitationRevoked','mandateReady','mandateSigned','paymentOwner']);
 export const OWNER_MAIL_KINDS=Object.freeze({manualMessageReady:'whatsapp_code',deliveryProblem:'delivery_problem',paymentProblemOwner:'billing_problem',cancellationOwner:'cancellation_review',billingRequestOwner:'pause_review',submissionOwner:'document_review'});
 export const PUBLIC_MAIL_ALIASES=Object.freeze({enquiryOwner:'manualMessageReady',enquiryReceipt:'website-request received',bookingOwner:'manualMessageReady',bookingConfirmation:'booking-confirmation',bookingReminder:'booking-reminder',bookingRescheduledGuest:'booking-rescheduled confirmation',bookingRescheduledOwner:'manualMessageReady',bookingCancelledGuest:'booking-cancellation confirmation',bookingCancelledOwner:null,newsletterConfirmation:'newsletter-confirm subscription'});
@@ -11,20 +14,32 @@ export function recipientWords(data={}){
  const firstName=String(data.firstName||name.split(/\s+/)[0]||'').trim();
  if(!firstName)throw new TypeError('Recipient name is required');
  const title=/^(none|other)$/i.test(String(data.salutation||''))?'':String(data.salutation||'').trim(),lastName=String(data.lastName||name.split(/\s+/).slice(1).join(' ')).trim();
- return{...data,firstName,greeting:data.greeting||clientGreeting({firstName,lastName,salutation:title})};
+ return{...data,firstName,greeting:data.greeting||clientGreeting({firstName,lastName,salutation:title,language:data.language||data.coachingLanguage})};
 }
 export function safeOwnerVariables(env,taskKind,variables={}){
  const dashboardUrl=origin(env)+'/admin',known=Number.isSafeInteger(variables.urgentTaskCount)&&variables.urgentTaskCount>=0;
  return ownerTemplateData({dashboardUrl,taskKind:taskKind||'whatsapp_code',...(known?{urgentTaskCount:variables.urgentTaskCount}:{})});
 }
+export function emailLanguageLinks(values,env={}){
+ const language=normalizeLanguage(values.language);if(language==='en')return values;
+ const result={...values};
+ for(const field of ['actionUrl','rescheduleUrl','clientCancelUrl','feedbackUrl','confirmationUrl']){
+  if(!result[field])continue;
+  try{const url=new URL(result[field]);if(url.origin===origin(env)){url.searchParams.set('lang',language);result[field]=url.href;}}catch{}
+ }
+ return result;
+}
 export function publicReviewedMessage(key,{to,reply,data={}},env={}){
  if(!(key in PUBLIC_MAIL_ALIASES))return undefined;
  const canonical=PUBLIC_MAIL_ALIASES[key];if(!canonical)return null;
  let values;
- if(canonical==='manualMessageReady')values=safeOwnerVariables(env,key==='enquiryOwner'?'new_enquiry':key==='bookingRescheduledOwner'?'booking_change':'new_booking');
- else if(canonical==='newsletter-confirm subscription')values={confirmationUrl:data.confirmationUrl||data.subscribeUrl||'',subscribeUrl:data.subscribeUrl||''};
+ if(canonical==='manualMessageReady'){
+  values=safeOwnerVariables(env,key==='enquiryOwner'?'new_enquiry':key==='bookingRescheduledOwner'?'booking_change':'new_booking');
+  if(['enquiryOwner','bookingOwner'].includes(key))values.dashboardUrl=applicationDashboardURL(env,data.applicationId)||enquiryDashboardURL(env,data.enquiryId)||values.dashboardUrl;
+ }
+ else if(canonical==='newsletter-confirm subscription')values={language:normalizeLanguage(data.language),confirmationUrl:data.confirmationUrl||data.subscribeUrl||'',subscribeUrl:data.subscribeUrl||''};
  else values={...recipientWords(data),hasZoomUrl:false,hasDayBeforeReminder:false,hasRescheduleUrl:false,hasClientCancelUrl:false,zoomUrl:'',clientCancelUrl:'',rescheduleUrl:'',...data};
- const message=reviewedEmail(canonical,{...values,monogramUrl:monogramURL(env)});
+ const message=reviewedEmail(canonical,emailLanguageLinks({...values,monogramUrl:monogramURL(env)},env));
  return{to,reply:canonical==='manualMessageReady'?(env.MAIL_FROM||'milan@milangrubor.com'):(reply||env.MAIL_FROM||'milan@milangrubor.com'),...message};
 }
 export function normaliseMailJob({id,kind,to,variables={}}){
@@ -34,13 +49,15 @@ export function normaliseMailJob({id,kind,to,variables={}}){
  return{id,kind,to,variables};
 }
 async function identityFor(env,to,data){
- if(data.recipientName||data.name||data.firstName)return recipientWords(data);
+ if(data.language&&(data.recipientName||data.name||data.firstName))return recipientWords(data);
  let client=data.clientId?await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients WHERE id=?1').bind(data.clientId).first():await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients WHERE lower(email)=?1 LIMIT 1').bind(String(to).toLowerCase()).first();
  if(client){
   let identity={};const contract=await env.ONBOARDING_DB.prepare("SELECT id FROM onboarding_submissions WHERE client_id=?1 AND kind='contract' AND current=1 ORDER BY created_at DESC LIMIT 1").bind(client.id).first();
   if(contract){const object=await env.ONBOARDING_FILES.get('submissions/'+contract.id+'/record.json');if(object)identity=(await object.json()).data?.identity||{};}
-  return recipientWords({...identity,name:client.name,...data});
+  const profile=await env.ONBOARDING_DB.prepare('SELECT preferences FROM planner_profiles WHERE client_id=?1').bind(client.id).first();let preference={};try{preference=JSON.parse(profile?.preferences||'{}');}catch{}
+  return recipientWords({...identity,name:client.name,language:preference.language||client.language||identity.coachingLanguage,...data});
  }
+ if(data.recipientName||data.name||data.firstName)return recipientWords(data);
  const invitation=await env.ONBOARDING_DB.prepare('SELECT name,client_id,kind FROM onboarding_invites WHERE lower(email)=?1 ORDER BY created_at DESC LIMIT 1').bind(String(to).toLowerCase()).first();
  if(!invitation)throw new TypeError('Recipient name is unavailable');
  const minor=invitation.kind==='guardian'?await env.ONBOARDING_DB.prepare('SELECT name FROM coaching_clients WHERE id=?1').bind(invitation.client_id).first():null;
@@ -78,7 +95,7 @@ export async function buildIntakeReviewedPayload(env,job,{fetch=globalThis.fetch
   data.submissionId||=/^(?:complete-|client-)([a-f0-9-]{36})/.exec(job.id)?.[1];
   attachments=[await contractAttachment(env,data.submissionId,data.providerAcceptance===true)];
  }
- if(kind==='questionnaireComplete'){data={firstName:data.firstName};}
+ if(kind==='questionnaireComplete'){data={firstName:data.firstName,language:data.language};}
  if(kind==='invoiceIssued'){
   if(!data.clientId||!data.invoiceId)return null;
   const preference=await env.ONBOARDING_DB.prepare('SELECT settings FROM client_notification_preferences WHERE client_id=?1').bind(data.clientId).first();
@@ -93,7 +110,7 @@ export async function buildIntakeReviewedPayload(env,job,{fetch=globalThis.fetch
  }
  if(kind==='pauseConfirmed'){
   if(!data.startDate||!data.endDate)return null;
-  if(/^\d{4}-\d{2}-\d{2}$/.test(data.startDate))Object.assign(data,formatDateRange(data.startDate,data.endDate));
+  if(/^\d{4}-\d{2}-\d{2}$/.test(data.startDate))Object.assign(data,formatDateRange(data.startDate,data.endDate,data.language));
   data.pauseApproved=data.pauseApproved!==false;data.pauseSubject=data.pauseApproved?'Your coaching pause is confirmed':"Your pause request wasn't approved";
   if(!data.pauseApproved&&!data.pauseDeclineReason?.trim())return null;
   data.billingAdjustmentConfirmed=data.billingAdjustmentConfirmed===true;
@@ -102,8 +119,8 @@ export async function buildIntakeReviewedPayload(env,job,{fetch=globalThis.fetch
  if(kind==='cancellationProcessed'){
   const followup=await env.ONBOARDING_DB.prepare("SELECT * FROM coaching_cancellation_followups WHERE id=?1 AND state='queued' AND approved_by IS NOT NULL").bind(data.followupId||'').first();
   if(!followup||job.id!=='personal-cancellation-'+followup.id||!followup.confirmed_end_date||!followup.personal_note?.trim()||!data.feedbackUrl)return null;
-  data={...data,endDate:formatDate(followup.confirmed_end_date),personalNote:followup.personal_note};
+  data={...data,endDate:formatDate(followup.confirmed_end_date,{language:data.language}),personalNote:followup.personal_note};
  }
- const rendered=reviewedEmail(kind,{...data,monogramUrl:monogramURL(env)});
+ const rendered=reviewedEmail(kind,emailLanguageLinks({...data,monogramUrl:monogramURL(env)},env));
  return{to,from:{email:env.MAIL_FROM,name:env.MAIL_FROM_NAME||'Milan Grubor'},reply:env.MAIL_FROM,...rendered,...(attachments?{attachments}:{})};
 }

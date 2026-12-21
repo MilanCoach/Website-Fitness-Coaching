@@ -1,3 +1,4 @@
+import {DEFAULT_CALL_CANCELLATION} from '../assets/coaching/call-cancellation.js';
 export function bookingManagementPage(role = "guest", method = "GET") {
   const owner = role === "owner";
   const title = owner ? "Cancel a call" : "Reschedule your call";
@@ -26,7 +27,7 @@ export function bookingManagementPage(role = "guest", method = "GET") {
 
   <script src="/assets/turnstile.js" defer></script>
 
-<link rel="stylesheet" href="/assets/public/design.css"><link rel="stylesheet" href="/assets/public/implementation.css"><link rel="stylesheet" href="/assets/public/management.css"><script src="/assets/public/appearance.js"></script><script src="/assets/public/shell.js" defer></script><script src="/assets/public/management.js" defer></script></head>
+<link rel="stylesheet" href="/assets/public/design.css"><link rel="stylesheet" href="/assets/public/implementation.css"><link rel="stylesheet" href="/assets/public/management.css"><script src="/assets/public/appearance.js"></script><script src="/assets/public/shell.js" defer></script><script src="/assets/public/management.js" defer></script><script type="module" src="/assets/public/i18n.js"></script></head>
 <body class="mg-public-page mg-flow booking-management-page" data-booking-role="${role}">
   <main class="booking-management-card" id="booking-management-card" aria-busy="true">
     <section id="booking-status" class="booking-status" role="status" aria-live="polite">
@@ -49,8 +50,8 @@ export function bookingManagementPage(role = "guest", method = "GET") {
       <form id="cancel-editor" ${owner ? "" : "hidden"}>
         <div class="contact-field">
           <label for="cancellation-reason">Message to the guest</label>
-          <textarea id="cancellation-reason" name="reason" required maxlength="2000" rows="5" aria-describedby="cancellation-default-note"></textarea>
-          <p id="cancellation-default-note" class="booking-hint">Write the personal reason you want included in the cancellation email.</p>
+          <textarea id="cancellation-reason" name="reason" maxlength="2000" rows="5" aria-describedby="cancellation-default-note"></textarea>
+          <p id="cancellation-default-note" class="booking-hint">Leave blank to send: ${DEFAULT_CALL_CANCELLATION}</p>
         </div>
         <label class="booking-switch-row" for="invite-reschedule">
           <span><strong>Invite them to reschedule</strong><small>Include a link to choose another time.</small></span>

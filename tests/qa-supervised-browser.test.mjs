@@ -47,6 +47,16 @@ browserTest('real runner reuses an active session and the report tab',async t=>{
   await delay(100);
  }
  assert.equal(state?.ready,true,'Runner must become ready: '+logs);assert.equal(state.contextCount,1);assert.equal(state.tabCount,4);
+ const {chromium}=await import('playwright-core'),controlBrowser=await chromium.launch(launchOptions);t.after(()=>controlBrowser.close());
+ const controls=await controlBrowser.newPage(),pageErrors=[];controls.on('pageerror',error=>pageErrors.push(error.message));await controls.goto(base);
+ await controls.waitForFunction(()=>document.querySelector('#steps').textContent.length>0&&document.querySelector('#expected').textContent.includes('Pass requires:'));
+ await controls.locator('#case').selectOption('training');await controls.locator('#notes').fill('Local recorder controls fixture.');
+ await controls.locator('[data-action=result][data-status=failed]').click();await controls.waitForFunction(()=>document.querySelector('#result').textContent.includes('Recorded: failed'));
+ assert.equal((await(await fetch(base+'/api/session')).json()).ready,true);
+ await controls.locator('[data-action=result][data-status=not-run]').click();await controls.waitForFunction(()=>document.querySelector('#result').textContent.includes('Recorded: not-run'));
+ await controls.locator('#target').selectOption('client');await controls.locator('[data-action=width][data-width="390"]').click();
+ await controls.waitForFunction(()=>document.querySelector('#result').textContent.includes('client viewport verified at 390px'));
+ assert.deepEqual(pageErrors,[],'The rendered recorder controls must execute without browser script errors');
  const action=async body=>{const response=await fetch(base+'/action',{method:'POST',headers:{Origin:base,'Content-Type':'application/json','X-QA-Control':state.nonce},body:JSON.stringify(body)});assert.equal(response.status,200,await response.text());};
  await action({action:'report'});await action({action:'report'});
  state=await(await fetch(base+'/api/session')).json();assert.equal(state.tabCount,5,'Repeated report opens reuse its tab');

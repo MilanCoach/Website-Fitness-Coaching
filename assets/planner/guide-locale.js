@@ -1,3 +1,4 @@
+import {normalizeLanguage} from '../i18n/core.js';
 // Task instructions are translated independently of their stable selectors.
 const languages={de:1,fr:2,sr:3};
 const rows=[
@@ -127,6 +128,6 @@ const titles={
  notifications:['Benachrichtigungen und Erinnerungen wählen','Choisir les notifications et rappels','Izaberi obaveštenja i podsetnike'],
  support:['Mich kontaktieren oder ein Problem melden','Me contacter ou signaler un problème','Kontaktiraj me ili prijavi problem']
 };
-export const guideInstruction=(language,text)=>texts.get(text)?.[languages[language]]||text;
-export const guideTopicTitle=(language,topic)=>titles[topic.id]?.[languages[language]-1]||topic.title;
-export const hasGuideTranslation=(language,text)=>!!texts.get(text)?.[languages[language]];
+export const guideInstruction=(language,text)=>texts.get(text)?.[languages[normalizeLanguage(language)]]||text;
+export const guideTopicTitle=(language,topic)=>titles[topic.id]?.[languages[normalizeLanguage(language)]-1]||topic.title;
+export const hasGuideTranslation=(language,text)=>!!texts.get(text)?.[languages[normalizeLanguage(language)]];

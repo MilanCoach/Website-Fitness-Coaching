@@ -1,4 +1,5 @@
 import {el as e,button,paragraph as p,dateText,dateTime} from '../coaching/ui.js';
+import {DEFAULT_CALL_CANCELLATION,callCancellationMessage} from '../coaching/call-cancellation.js';
 export function renderCancellationFollowups(ctx,root){
  const rows=ctx.requests.followups||[],section=e('section',{class:'panel panelbody'},e('h2',{},'Personal cancellation replies'));
  const waiting=rows.filter(row=>row.state!=='sent');
@@ -24,10 +25,11 @@ async function compose(ctx,id){
 export async function cancelApplicantCall(ctx,row){
  const attempt=crypto.randomUUID();
  try{
-  const values=await ctx.dialog('Cancel our call',row.name+(row.appointment_at?' · '+dateTime(row.appointment_at):''),[{name:'reason',label:'Your personal reason',type:'textarea',maxlength:2000,placeholder:'Write the message they should receive.',hint:'This exact text is included in the cancellation email.'},{name:'inviteToReschedule',label:'Include a link to choose another time',type:'checkbox',required:false,value:true}],'Preview cancellation');
+  const values=await ctx.dialog('Cancel our call',row.name+(row.appointment_at?' · '+dateTime(row.appointment_at):''),[{name:'reason',label:'Cancellation message',type:'textarea',required:false,maxlength:2000,placeholder:DEFAULT_CALL_CANCELLATION,hint:'Leave blank to send the default message shown above.'},{name:'inviteToReschedule',label:'Include a link to choose another time',type:'checkbox',required:false,value:true}],'Preview cancellation');
   if(!values)return;
+  values.reason=callCancellationMessage(values.reason);
   const content=e('div',{},p("I've cancelled our call scheduled for "+dateTime(row.appointment_at)+'.'),p(values.reason),values.inviteToReschedule?p('Please choose another time here.','muted'):null);
   if(!await ctx.confirmPanel('Cancel call and send email',content,'Cancel call and send'))return;
-  const result=await ctx.api('admin/cancel-call',{managedId:row.managed_id,attempt,...values});ctx.flash(result.pending?'Cancellation is processing.':'Call cancelled; the email includes your personal reason.');await ctx.refresh({fresh:true});
+  const result=await ctx.api('admin/cancel-call',{managedId:row.managed_id,attempt,...values});ctx.flash(result.pending?'Cancellation is processing.':'Call cancelled; the cancellation email is queued.');await ctx.refresh({fresh:true});
  }catch(error){ctx.error(error);}
 }

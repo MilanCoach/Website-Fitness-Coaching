@@ -1,3 +1,4 @@
+import {normalizeLanguage,localeFor} from '../assets/i18n/core.js';
 import {BOOKING_MINUTES} from './nylas.js';
 import {hash, random} from './onboarding-core.js';
 import {keyedPublicHash} from './public-privacy.js';
@@ -84,7 +85,7 @@ export function createBookingFlow({now=()=>Date.now(),fail,scheduler,finalize,en
     const selected=await db.prepare('SELECT range_start,range_end FROM public_slot_holds WHERE token_hash=?1').bind(await hash(body.holdToken)).first();
     let applicationKey=requestId,replaces='';
     if(body.retryToken){const old=await retryRow(env,body.retryToken);applicationKey=old.application_key||old.request_id;replaces=old.id;if(JSON.parse(old.payload).email.trim().toLowerCase()!==body.email.trim().toLowerCase())fail('invalid_request',400);}
-    const verifyToken=await keyedPublicHash(env,'booking-verification',requestId),retryToken=await keyedPublicHash(env,'booking-retry',requestId),stamp=now(),payload={name:body.name.trim(),salutation:body.salutation||'',email:body.email.trim(),message:body.message||'',phone:body.phone||null,goals:body.goals||'',obstacles:body.obstacles||'',contactMethod:body.contactMethod||'video',start:body.start,timeZone:body.timeZone,...(body.referralAttribution?{referralAttribution:body.referralAttribution}:{})};
+    const verifyToken=await keyedPublicHash(env,'booking-verification',requestId),retryToken=await keyedPublicHash(env,'booking-retry',requestId),stamp=now(),payload={language:normalizeLanguage(body.language),name:body.name.trim(),salutation:body.salutation||'',email:body.email.trim(),message:body.message||'',phone:body.phone||null,goals:body.goals||'',obstacles:body.obstacles||'',contactMethod:body.contactMethod||'video',start:body.start,timeZone:body.timeZone,...(body.referralAttribution?{referralAttribution:body.referralAttribution}:{})};
     if(selected?.range_start&&selected?.range_end)payload.availabilityRange={start:selected.range_start,end:selected.range_end};
     const updated=await db.batch([db.prepare(`UPDATE public_slot_holds SET state='awaiting_email',payload=?1,request_id=?2,application_key=?3,verify_hash=?4,retry_hash=?5,retry_until=?6,expires_at=?7
       WHERE token_hash=?8 AND start_seconds=?9 AND state='selecting' AND expires_at>?10
@@ -101,7 +102,7 @@ export function createBookingFlow({now=()=>Date.now(),fail,scheduler,finalize,en
   async function sendVerification(env,row,origin){
     const body=JSON.parse(row.payload),verifyToken=await keyedPublicHash(env,'booking-verification',row.request_id);
     const retryToken=await keyedPublicHash(env,'booking-retry',row.request_id);
-    await enqueue(env,[{id:'booking-verify:'+row.id,expiresAt:row.expires_at,payload:{kind:'service',serviceMessage:{templateKey:'bookingVerification',data:{guestName:body.name,bookingTime:new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeStyle:'short',timeZone:body.timeZone}).format(new Date(body.start))+' ('+body.timeZone.replaceAll('_',' ')+')',contactLabel:body.contactMethod==='whatsapp_audio'?'25 minutes via WhatsApp audio':'25 minutes via Zoom'},to:body.email,subject:'Confirm your booking',text:'Your selected time is held for one hour. Confirm your email using the link below to complete the booking. If you did not request this booking, you can ignore this email.',url:origin+'/call/verify#token='+verifyToken,action:'Confirm my booking',secondaryUrl:origin+'/application.html#retry='+retryToken,secondaryAction:'Choose another time'}}}]);
+    await enqueue(env,[{id:'booking-verify:'+row.id,expiresAt:row.expires_at,payload:{kind:'service',serviceMessage:{templateKey:'bookingVerification',data:{language:normalizeLanguage(body.language),guestName:body.name,bookingTime:new Intl.DateTimeFormat(localeFor(body.language),{dateStyle:'full',timeStyle:'short',timeZone:body.timeZone}).format(new Date(body.start))+' ('+body.timeZone.replaceAll('_',' ')+')',contactLabel:body.contactMethod==='whatsapp_audio'?'25 minutes via WhatsApp audio':'25 minutes via Zoom'},to:body.email,subject:'Confirm your booking',text:'Your selected time is held for one hour. Confirm your email using the link below to complete the booking. If you did not request this booking, you can ignore this email.',url:origin+'/call/verify'+(body.language&&body.language!=='en'?'?lang='+normalizeLanguage(body.language):'')+'#token='+verifyToken,action:'Confirm my booking',secondaryUrl:origin+'/application.html'+(body.language&&body.language!=='en'?'?lang='+normalizeLanguage(body.language):'')+'#retry='+retryToken,secondaryAction:'Choose another time'}}}]);
   }
   async function retryRow(env,token) {
     if(!tokenOK(token))fail('booking_retry_expired',410);const db=await database(env);
@@ -110,7 +111,7 @@ export function createBookingFlow({now=()=>Date.now(),fail,scheduler,finalize,en
   }
   async function retry(env,token) {
     const row=await retryRow(env,token),body=JSON.parse(row.payload);
-    return {ok:true,details:{name:body.name,salutation:body.salutation,email:body.email,message:body.message,phone:body.phone,goals:body.goals,obstacles:body.obstacles,contactMethod:body.contactMethod,timeZone:body.timeZone},expiresAt:row.retry_until};
+    return {ok:true,details:{language:normalizeLanguage(body.language),name:body.name,salutation:body.salutation,email:body.email,message:body.message,phone:body.phone,goals:body.goals,obstacles:body.obstacles,contactMethod:body.contactMethod,timeZone:body.timeZone},expiresAt:row.retry_until};
   }
   const summary=body=>({name:body.name,email:body.email,phone:body.phone||null,start:body.start,timeZone:body.timeZone,contactMethod:body.contactMethod||'video',durationMinutes:BOOKING_MINUTES});
   async function preview(env,token){
@@ -187,7 +188,7 @@ export function createBookingFlow({now=()=>Date.now(),fail,scheduler,finalize,en
       const body=JSON.parse(row.payload),retryUntil=Math.min(row.retry_until,stamp+48*HOUR);
       if(!origin)continue;
       await applicants.state(env,row.application_key||row.request_id,'expired');
-      await enqueue(env,[{id:'booking-expired:'+row.id,expiresAt:retryUntil,payload:{kind:'service',applicationKey:row.application_key||row.request_id,serviceMessage:{templateKey:'bookingExpired',to:body.email,subject:'Your booking was not completed',text:'Your booking was not completed. The selected time is no longer reserved. You can choose another time with your details already filled in using the private link below. This retry link expires after 48 hours.',url:origin+'/application.html#retry='+await keyedPublicHash(env,'booking-retry',row.request_id),action:'Choose another time'}}}]);
+      await enqueue(env,[{id:'booking-expired:'+row.id,expiresAt:retryUntil,payload:{kind:'service',applicationKey:row.application_key||row.request_id,serviceMessage:{templateKey:'bookingExpired',data:{language:normalizeLanguage(body.language)},to:body.email,subject:'Your booking was not completed',text:'Your booking was not completed. The selected time is no longer reserved. You can choose another time with your details already filled in using the private link below. This retry link expires after 48 hours.',url:origin+'/application.html#retry='+await keyedPublicHash(env,'booking-retry',row.request_id),action:'Choose another time'}}}]);
       await db.prepare('UPDATE public_slot_holds SET failed_notified_at=?1,retry_until=?2 WHERE id=?3').bind(stamp,retryUntil,row.id).run();
     }
     await db.prepare("DELETE FROM public_slot_holds WHERE (state='selecting' AND expires_at<=?1) OR (state='expired' AND retry_until<=?1) OR (state='confirmed' AND expires_at<=?1)").bind(stamp).run();

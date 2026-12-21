@@ -41,7 +41,7 @@ test('admin transport displays client authorization errors without relabeling th
  const start=source.indexOf('async function api(action,body={},admin=false){'),end=source.indexOf('\nconst opening=',start);
  assert.ok(start>=0&&end>start,'Expected API function in onboarding source');
  const response={ok:false,status:401,type:'basic',json:async()=>({code:'client_sign_in_required'})};
- const api=new Function('fetch','isAdminSessionEnded','makeApiError','errorText',source.slice(start,end)+'\nreturn api;')(async()=>response,isAdminSessionEnded,makeApiError,{});
+ const api=new Function('fetch','isAdminSessionEnded','makeApiError','errorText','getLanguage',source.slice(start,end)+'\nreturn api;')(async()=>response,isAdminSessionEnded,makeApiError,{},()=> 'en');
  await assert.rejects(api('admin/plans/setup-invitation'),error=>error.code==='client_sign_in_required'&&/client is not eligible/i.test(error.message));
  response.json=async()=>({code:'unauthorised'});
  await assert.rejects(api('admin/plans/setup-invitation'),{code:'unauthorised'});
