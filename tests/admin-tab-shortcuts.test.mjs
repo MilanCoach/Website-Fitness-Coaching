@@ -34,3 +34,32 @@ test('dashboard shortcuts follow visible order, retain normal click handling, pr
  assert.equal(selected.length,before);
  binding.dispose();press(document,'Digit1');assert.equal(selected.length,before);dom.window.close();
 });
+
+test('Firefox on macOS reports Option as AltGraph and still opens every dashboard tab',()=>{
+ const dom=new JSDOM('<nav></nav><input>');
+ const {document,KeyboardEvent}=dom.window,selected=[],nav=document.querySelector('nav');
+ Object.defineProperty(dom.window.navigator,'platform',{value:'MacIntel'});
+ const entries=[...destinations,['settings','Settings']];
+ for(const [view,label]of entries){
+  const button=document.createElement('button');button.textContent=label;button.addEventListener('click',()=>selected.push(view));nav.append(button);
+ }
+ const tabs=()=>[...nav.children],binding=bindMainTabShortcuts({document,tabs});
+ try{
+  const press=(target,index)=>{
+   const number=(index%10+1)%10;
+   const event=new KeyboardEvent('keydown',{altKey:true,modifierAltGraph:true,code:'Digit'+number,key:index>=10?'⁄':'¢',shiftKey:index>=10,bubbles:true,cancelable:true});
+   assert.equal(event.getModifierState('AltGraph'),true);
+   assert.equal(event.ctrlKey,false);
+   target.dispatchEvent(event);return event;
+  };
+  // Start with the reported Option+4 failure, then cover the entire mapping.
+  for(const index of [3,...entries.keys()]){
+   assert.equal(press(document,index).defaultPrevented,true,entries[index][1]);
+   assert.equal(selected.at(-1),entries[index][0]);
+  }
+  assert.match(tabs()[3].title,/Option \+ 4/);
+  const count=selected.length;
+  assert.equal(press(document.querySelector('input'),3).defaultPrevented,false);
+  assert.equal(selected.length,count);
+ } finally {binding.dispose();dom.window.close();}
+});

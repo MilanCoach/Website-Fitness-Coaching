@@ -1,0 +1,18 @@
+{
+  "base": "MG-Coaching-Translations-and-Dashboard-Shortcuts.zip (225885d)",
+  "createdAt": "2026-12-22T18:46:47.011Z",
+  "files": [
+    {
+      "path": "assets/admin/shortcuts.js",
+      "existed": true,
+      "before": "309dbbae8472b47efdbf0e302364cfba5346c9ee78c7f6d8326684a610b2e394",
+      "after": "50e8e8a329493b9960ec905c57d5835262606abd588adff721fa1b31e9696f7e"
+    },
+    {
+      "path": "tests/admin-tab-shortcuts.test.mjs",
+      "existed": true,
+      "before": "44cf3ef28faf7ac38065b828684f5bc78cd2ec7ec3319a4e35ae3927ca16fe84",
+      "after": "86e65ffb99eba3bbd296ab4174fe8f5c13a1408e9bd01c4432a22dac873174a7"
+    }
+  ]
+}

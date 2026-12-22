@@ -187,8 +187,32 @@ const rows={
  "This cannot be undone.":["Das lässt sich nicht rückgängig machen.","Cette action est irréversible.","Ovo ne može da se poništi."],
  "Removed":["Entfernt","Retiré","Uklonjeno"],
  "Records retained":["Aufbewahrte Unterlagen","Documents conservés","Sačuvani podaci"],
+ "Delete {name}?":["{name} löschen?","Supprimer {name} ?","Obrisati {name}?"],
+ "Type {email} to confirm":["Gib zur Bestätigung {email} ein","Saisis {email} pour confirmer","Unesi {email} za potvrdu"],
+ "Reference: {reference}":["Referenz: {reference}","Référence : {reference}","Referenca: {reference}"],
+ "Client profile from the dashboard":["Klientenprofil im Dashboard","Profil du client dans le tableau de bord","Profil klijenta sa kontrolne table"],
+ "Sign-in access, invitations and download links":["Anmeldezugang, Einladungen und Download-Links","Accès au compte, invitations et liens de téléchargement","Pristup nalogu, pozivi i linkovi za preuzimanje"],
+ "Online plans, logs, questionnaires, photos and attachments":["Online-Pläne, Protokolle, Fragebögen, Fotos und Anhänge","Programmes, journaux, questionnaires, photos et pièces jointes en ligne","Online planovi, dnevnici, upitnici, fotografije i prilozi"],
+ "Signed contracts and guardian approvals":["Unterschriebene Verträge und Zustimmungen der Sorgeberechtigten","Contrats signés et accords des représentants légaux","Potpisani ugovori i saglasnosti staratelja"],
+ "Billing records and referral audit history":["Abrechnungsunterlagen und Nachweise zu Empfehlungen","Documents de facturation et historique des parrainages","Evidencija naplate i istorija preporuka"],
+ "Existing Mac archive and time-limited backups":["Vorhandenes Mac-Archiv und befristete Sicherungskopien","Archives existantes sur Mac et sauvegardes temporaires","Postojeća Mac arhiva i vremenski ograničene rezervne kopije"],
+ "End the client’s recurring billing in Payments before removing their profile.":["Beende unter Zahlungen die wiederkehrende Abrechnung, bevor du das Klientenprofil entfernst.","Arrête les paiements récurrents dans Paiements avant de supprimer ce profil.","Zaustavi ponavljajuću naplatu u odeljku Plaćanja pre uklanjanja profila klijenta."],
+ "A billing operation is running. Wait for it to finish.":["Ein Abrechnungsvorgang läuft. Warte, bis er abgeschlossen ist.","Une opération de facturation est en cours. Attends qu’elle se termine.","Naplata je u toku. Sačekaj da se završi."],
+ "Resolve the outstanding or processing payment before removal.":["Kläre die offene oder laufende Zahlung vor dem Entfernen.","Règle le paiement en attente ou en cours avant la suppression.","Reši neizmireno plaćanje ili plaćanje u obradi pre uklanjanja."],
+ "A document submission is running. Wait for it to finish.":["Ein Dokument wird gerade eingereicht. Warte, bis der Vorgang abgeschlossen ist.","Un document est en cours d’envoi. Attends que l’envoi se termine.","Slanje dokumenta je u toku. Sačekaj da se završi."],
+ "Client removed. Remaining file cleanup is queued.":["Klient entfernt. Die verbleibenden Dateien werden noch bereinigt.","Client supprimé. Les fichiers restants seront supprimés prochainement.","Klijent je uklonjen. Preostali fajlovi čekaju na brisanje."],
+ "Client removed permanently.":["Klient endgültig entfernt.","Client supprimé définitivement.","Klijent je trajno uklonjen."],
+ "Enable the safety switch before removing a client.":["Aktiviere die Sicherheitsbestätigung, bevor du einen Klienten entfernst.","Active la confirmation de sécurité avant de supprimer un client.","Uključi bezbednosnu potvrdu pre uklanjanja klijenta."],
+ "Type the client’s full email address to confirm.":["Gib zur Bestätigung die vollständige E-Mail-Adresse des Klienten ein.","Saisis l’adresse e-mail complète du client pour confirmer.","Unesi celu mejl adresu klijenta za potvrdu."],
+ "Open a fresh deletion preview before removing this client.":["Öffne eine neue Löschvorschau, bevor du diesen Klienten entfernst.","Ouvre une nouvelle confirmation avant de supprimer ce client.","Otvori novu potvrdu pre uklanjanja ovog klijenta."],
+ "This confirmation expired. Open a fresh deletion preview.":["Diese Bestätigung ist abgelaufen. Öffne eine neue Löschvorschau.","Cette confirmation a expiré. Ouvre une nouvelle confirmation de suppression.","Ova potvrda je istekla. Otvori novu potvrdu brisanja."],
+ "This client’s records changed. Open a fresh deletion preview.":["Die Daten dieses Klienten haben sich geändert. Öffne eine neue Löschvorschau.","Les données de ce client ont changé. Ouvre une nouvelle confirmation de suppression.","Podaci ovog klijenta su se promenili. Otvori novu potvrdu brisanja."],
+ "Resolve the active billing or document submission before removing this client.":["Schließe den laufenden Abrechnungsvorgang oder die Dokumenteinreichung ab, bevor du diesen Klienten entfernst.","Attends la fin de la facturation ou de l’envoi du document avant de supprimer ce client.","Sačekaj da se završi naplata ili slanje dokumenta pre uklanjanja ovog klijenta."],
+ "The service is temporarily unavailable. Please try again; your entries are kept on this page.":["Der Dienst ist vorübergehend nicht verfügbar. Versuche es erneut; deine Eingaben bleiben auf dieser Seite erhalten.","Le service est temporairement indisponible. Réessaie ; tes saisies restent sur cette page.","Usluga je trenutno nedostupna. Pokušaj ponovo; uneti podaci ostaju na ovoj stranici."],
+ "The service could not complete the request. Check whether it took effect before retrying.":["Der Dienst konnte die Anfrage nicht abschließen. Prüfe vor einem erneuten Versuch, ob sie bereits ausgeführt wurde.","Le service n’a pas pu terminer la demande. Vérifie si elle a été effectuée avant de réessayer.","Usluga nije mogla da završi zahtev. Proveri da li je izvršen pre ponovnog pokušaja."],
  "I understand this permanently removes this client.":["Ich verstehe, dass dieser Klient endgültig entfernt wird.","Je comprends que ce client sera supprimé définitivement.","Razumem da ovim trajno uklanjam ovog klijenta."],
  "Client not found.":["Klient nicht gefunden.","Client introuvable.","Klijent nije pronađen."],
+ "This client no longer exists or is unavailable. Return to the client list and select the correct client.":["Dieser Klient ist nicht mehr verfügbar. Kehre zur Klientenliste zurück und wähle den richtigen Klienten aus.","Ce client n’est plus disponible. Retourne à la liste et sélectionne le bon client.","Ovaj klijent više nije dostupan. Vrati se na listu i izaberi odgovarajućeg klijenta."],
  "‹ Back to clients":["‹ Zurück zu Klienten","‹ Retour aux clients","‹ Nazad na klijente"],
  "Loading payments…":["Zahlungen werden geladen…","Chargement des paiements…","Učitavanje plaćanja…"],
  "Recurring schedule":["Wiederkehrender Zeitplan","Planning récurrent","Raspored koji se ponavlja"],
@@ -421,4 +445,5 @@ const rows={
  "Session":["Sitzung","Session","Sesija"]
 };
 export const adminText=(text,language=getLanguage())=>rows[text]?.[{de:0,fr:1,sr:2}[normalizeLanguage(language)]]||text;
+export const adminFormat=(text,values={},language=getLanguage())=>adminText(text,language).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(values,key)?String(values[key]):token);
 export const adminTranslationRows=rows;

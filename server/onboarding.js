@@ -483,7 +483,14 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(error?.name==='StripeSetupError')return json({code:error.code,stage:error.stage,requestId:error.requestId},error.status||503);
    if(error instanceof BillingRuleError)return json({code:error.code,field:error.field},400);
    if(error instanceof WeightError)return json({code:error.code,...(error.line?{line:error.line}:{})},400);
-   if(!(error instanceof IntakeError))console.error('Onboarding request failed',error?.name||'Error');
+   if(!(error instanceof IntakeError)){
+    if(path==='/api/onboarding/admin/client-delete-preview'||path==='/api/onboarding/admin/client-delete-confirm'){
+     const requestId=crypto.randomUUID();
+     console.error('Client removal request failed',{requestId,path,name:error?.name||'Error',message:error?.message||'Unknown error'});
+     return json({code:'service_unavailable',requestId},503);
+    }
+    console.error('Onboarding request failed',error?.name||'Error');
+   }
    return json({code:error instanceof IntakeError?error.code:'service_unavailable',...(error.field?{field:error.field}:{}),...(error.requestId?{requestId:error.requestId}:{})},error instanceof IntakeError?error.status:503);
   }finally{
    if(env.ONBOARDING_DB&&env.PLUNK_API_KEY){const work=Promise.allSettled([mail.drain(env),checkins.drain(env)]);if(context?.waitUntil)context.waitUntil(work);else await work;}

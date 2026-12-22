@@ -32,12 +32,17 @@ export function createClientDeletion({now=()=>Date.now()}={}){
  }
  async function purgeStatements(env,clientId,requestId,stamp,retention=false){
   const db=env.ONBOARDING_DB,selected=new Map(),foreignKeys=new Map();
-  const columns=await all(db,"SELECT m.name AS owner,p.name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'");
-  const relations=await all(db,"SELECT m.name AS owner,f.\"table\" AS parent,f.\"from\" AS child_column,f.\"to\" AS parent_column FROM sqlite_master m JOIN pragma_foreign_key_list(m.name) f WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'");
-  const tables=[...new Set(columns.map(column=>column.owner))].map(name=>({name}));
-  for(const {name}of tables){
-   foreignKeys.set(name,relations.filter(row=>row.owner===name).map(row=>({table:row.parent,from:row.child_column,to:row.parent_column})));
-   if(/^(planner_|training_|nutrition_|pwa_|admin_)/.test(name)&&columns.some(c=>c.owner===name&&c.name==='client_id'))selected.set(name,'client_id=?1');
+  const tables=await all(db,"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB '_cf_*'");
+  // Use D1's documented PRAGMA statements rather than table-valued PRAGMA
+  // functions. Batch schema reads so this stays within the invocation limit.
+  const metadata=await db.batch(tables.flatMap(({name})=>[
+   db.prepare('PRAGMA table_info('+identifier(name)+')'),
+   db.prepare('PRAGMA foreign_key_list('+identifier(name)+')')
+  ]));
+  for(const [index,{name}]of tables.entries()){
+   const columns=metadata[index*2].results||[],relations=metadata[index*2+1].results||[];
+   foreignKeys.set(name,relations.map(row=>({table:row.table,from:row.from,to:row.to})));
+   if(/^(planner_|training_|nutrition_|pwa_|admin_)/.test(name)&&columns.some(c=>c.name==='client_id'))selected.set(name,'client_id=?1');
   }
   selected.set('coaching_cancellation_followups','client_id=?1');
   selected.set('onboarding_submissions',"client_id=?1 AND kind NOT IN ('contract','guardian')");

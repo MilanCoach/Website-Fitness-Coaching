@@ -40,7 +40,7 @@ const registry=[
  {file:'assets/check-in/locale.js',export:'checkinRows',functions:{checkinText:0}},
  {file:'assets/pwa/locale.js',export:'pwaRows',functions:{pwaText:0}},
  {file:'assets/pwa/install-locale.js',export:'installRows',functions:{installText:0}},
- {file:'assets/admin/text.js',export:'adminTranslationRows',shape:'sourceObject',functions:{adminText:0}},
+ {file:'assets/admin/text.js',export:'adminTranslationRows',shape:'sourceObject',functions:{adminText:0,adminFormat:0}},
  {file:'server/email-locale.js',export:'EMAIL_TRANSLATIONS',functions:{emailText:0}},
  {file:'assets/planner/app-locale.js',literal:'rows',shape:'keyObject',functions:{appText:1}},
  {file:'assets/planner/locale.js',literal:'words',shape:'languageObject',functions:{translate:1}},
