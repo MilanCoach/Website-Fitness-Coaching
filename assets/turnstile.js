@@ -79,7 +79,9 @@
     const parent = targetFor(target), slot = document.createElement('div'), started = Date.now();
     slot.className = 'turnstile-slot'; slot.setAttribute('aria-label', 'Security verification');
     slot.setAttribute('translate', 'no'); slot.setAttribute('data-preserve-language', '');
-    slot.style.marginBlock = '18px'; slot.style.minHeight = '65px';
+    // Let Turnstile hide automatic checks. Keep the container measurable so a
+    // required interactive challenge can appear in the page without a modal.
+    slot.style.marginBlock = '0';
     if (parent.id === 'main-content' && parent.tagName !== 'MAIN') { slot.style.width = 'min(740px, calc(100% - 48px))'; slot.style.marginInline = 'auto'; }
     parent.append(slot);
     return new Promise((resolve, reject) => {
@@ -101,10 +103,10 @@
         const width = slot.getBoundingClientRect().width || parent.getBoundingClientRect().width;
         widget = window.turnstile.render(slot, {
           sitekey:config.siteKey, action, theme:document.documentElement.dataset.theme || 'auto',
-          size:width > 0 && width < 300 ? 'compact' : 'normal', appearance:'execute', execution:'execute',
+          size:width > 0 && width < 300 ? 'compact' : 'normal', appearance:'interaction-only', execution:'execute',
           retry:'never', 'refresh-expired':'manual', 'refresh-timeout':'manual',
           callback:token => finish(null, token),
-          'before-interactive-callback':() => { arm(interactionTimeout); if (onInteractive) onInteractive(slot); else slot.scrollIntoView?.({block:'center', behavior:'smooth'}); },
+          'before-interactive-callback':() => { slot.style.marginBlock = '18px'; slot.style.minHeight = '65px'; arm(interactionTimeout); if (onInteractive) onInteractive(slot); else slot.scrollIntoView?.({block:'center', behavior:'smooth'}); },
           'error-callback':code => { failure('Security verification failed. Please try again.', code); return true; },
           'timeout-callback':() => failure('The security check timed out. Please try again.', 'interaction_timeout'),
           'expired-callback':() => failure('The security check expired. Please try again.', 'token_expired'),

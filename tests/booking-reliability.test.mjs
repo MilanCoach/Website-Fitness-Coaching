@@ -77,8 +77,11 @@ test('video booking uses the visible step for both security checks and reaches e
     const first = f.widgets[0];
     assert.equal(first.slot.closest('[hidden]'), null);
     assert.equal(first.slot.parentElement.id, 'main-content', 'The check lives outside changing or hidden steps');
-    assert.equal(first.options.appearance, 'execute');
+    assert.equal(first.options.appearance, 'interaction-only');
+    assert.equal(first.slot.style.marginBlock, '0px', 'Automatic verification leaves no empty widget gap');
+    assert.equal(first.slot.style.minHeight, '');
     first.options['before-interactive-callback']();
+    assert.equal(first.slot.style.minHeight, '65px', 'A required challenge has a visible inline container');
     assert.ok([...f.timers.values()].some(timer => timer.delay === 180000), 'A visible interactive check has time to be completed');
     assert.equal(f.book().disabled, true); assert.equal(f.book().textContent, 'Reserving your time…');
     assert.match(f.doc.querySelector('.calendar-hold-status').textContent, /Reserving/);

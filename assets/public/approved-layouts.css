@@ -73,3 +73,23 @@ html[data-theme=light] .mg-flow .composer{background:transparent;border:0}
 @media(max-width:370px){.mg-header-inner{padding-inline:18px}.mg-header .mg-brand{font-size:12px;gap:9px}.mg-header-cta{padding-inline:11px}.application-progress{margin-inline:22px}.application-steps li{font-size:9px;gap:5px}.mg-flow .introduction-stage h1{font-size:43px}.mg-home .offer-service h2{font-size:57px}}
 
 @media(max-width:370px){.mg-footer .mg-brand span{font-size:21px}.mg-footer .mg-footer-identity .mg-social-link{width:28px;min-width:28px}.mg-footer .mg-footer-identity .social-brand-icon{width:20px;height:20px}.mg-footer-identity>.mg-brand{min-width:0;gap:8px}.mg-footer-identity>.mg-brand img{width:25px;height:24px}}
+/* Booking dates: the divider is a full-width, draggable scrollbar. */
+.public-strip-calendar .calendar-days-viewport{position:relative;overflow:hidden;margin-top:22px;isolation:isolate}
+.public-strip-calendar .date-strip{margin-top:0;padding:4px 1px 8px;cursor:grab;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;user-select:none;scroll-behavior:auto}
+.public-strip-calendar .date-strip.is-dragging,.public-strip-calendar .date-strip.is-animating{scroll-snap-type:none}
+.public-strip-calendar .date-strip.is-dragging,.public-strip-calendar .date-strip.is-dragging button{cursor:grabbing}
+.public-strip-calendar .date-strip-ghost{position:absolute;inset:0;pointer-events:none;z-index:1}
+.public-strip-calendar .calendar-day-ghost{flex:0 0 74px;min-height:91px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--muted);display:grid;place-content:center;gap:5px;scroll-snap-align:start}
+.public-strip-calendar .calendar-day-ghost strong{font-size:25px;font-weight:400}
+.public-strip-calendar .calendar-day-ghost small{font-size:12px}
+.public-strip-calendar .calendar-scrollbar{position:relative;height:32px;margin:6px 1px 19px;cursor:pointer;touch-action:none;border-radius:10px;outline-offset:3px}
+.public-strip-calendar .calendar-scrollbar::before{content:"";position:absolute;inset:14px 0;background:var(--line);border-radius:5px}
+.public-strip-calendar .calendar-scrollbar-thumb{position:absolute;left:0;top:11px;height:10px;border-radius:8px;background:var(--mg-colour-copper,#B65316);box-shadow:0 0 0 1px color-mix(in srgb,var(--mg-colour-copper,#B65316) 20%,transparent);transition:height .18s ease,top .18s ease,background .18s ease;will-change:transform;cursor:grab}
+.public-strip-calendar .calendar-scrollbar:hover .calendar-scrollbar-thumb,.public-strip-calendar .calendar-scrollbar:focus-visible .calendar-scrollbar-thumb{height:14px;top:9px;background:var(--mg-colour-blue,#2459C7)}
+.public-strip-calendar .calendar-scrollbar:active .calendar-scrollbar-thumb{cursor:grabbing}
+.public-strip-calendar .calendar-scrollbar:focus-visible{outline:2px solid var(--mg-colour-blue,#2459C7)}
+.public-strip-calendar .calendar-scrollbar[aria-disabled=true]{cursor:default}
+.public-strip-calendar .calendar-scrollbar[aria-disabled=true] .calendar-scrollbar-thumb{opacity:.35}
+.public-strip-calendar .calendar-times{padding-top:0;border-top:0}
+@media(max-width:760px){.public-strip-calendar .calendar-day-ghost{flex-basis:68px;min-height:84px}}
+@media(prefers-reduced-motion:reduce){.public-strip-calendar .calendar-scrollbar-thumb{transition:none}}

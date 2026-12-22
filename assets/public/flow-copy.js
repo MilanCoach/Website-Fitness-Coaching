@@ -1,4 +1,7 @@
 export const flowCopy = [
+ ['Previous dates','Vorherige Tage','Jours précédents','Prethodni dani'],
+ ['Next dates','Nächste Tage','Jours suivants','Sledeći dani'],
+ ['Browse available dates','Verfügbare Tage durchsehen','Parcourir les jours disponibles','Pregledaj dostupne dane'],
  ['Reserving your time…','Deine Uhrzeit wird reserviert…','Réservation de ton créneau…','Rezervisanje tvog termina…'],
  ['Reserving your time… Please wait.','Deine Uhrzeit wird reserviert… Bitte warte kurz.','Réservation de ton créneau… Patiente un instant.','Rezervisanje tvog termina… Sačekaj trenutak.'],
  ['Choose a time to reserve it for 15 minutes. After submitting, confirm your email within one hour.','Wähle eine Uhrzeit, um sie für 15 Minuten zu reservieren. Bestätige nach dem Absenden deine E-Mail-Adresse innerhalb einer Stunde.','Choisis un créneau pour le réserver pendant 15 minutes. Après l’envoi, confirme ton adresse e-mail dans l’heure.','Izaberi termin da ga rezervišeš na 15 minuta. Nakon slanja potvrdi imejl adresu u roku od jednog sata.'],

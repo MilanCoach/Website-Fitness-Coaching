@@ -1,0 +1,67 @@
+{
+  "baseline": "225885d7e419ef96f681e4cf0dea7185b340138e",
+  "validation": {
+    "tests": 717,
+    "passed": 714,
+    "skipped": 3,
+    "failed": 0,
+    "build": "passed"
+  },
+  "files": [
+    {
+      "path": "assets/public/approved-layouts.css",
+      "before_sha256": "f03a44722f88640dd7aa8e2e8733b19f51bc3b22e6cdc956ee8f7f1d503184a3",
+      "after_sha256": "439544db331ac6ca8bf2864ed6def043fa75c582feb26a5de1dc62fadb9caae0"
+    },
+    {
+      "path": "assets/public/calendar-strip.js",
+      "before_sha256": "9cdeef04bf22d257aca01b9ea4798b74be4da465d655fc9c2b6b585b5ade2297",
+      "after_sha256": "749f4e0526cff0b43202a3c3c763da4e74924e36c07fd3cab7f3e4a8014b7dbb"
+    },
+    {
+      "path": "assets/public/flow-copy.js",
+      "before_sha256": "d350e65ffe824a8de611ff369b2351e4b618c947770d200715e8e72fa7a01a4a",
+      "after_sha256": "8e54be1862a450babfec0de070bf83a6cc118f3705625090078a3c9f5efd622f"
+    },
+    {
+      "path": "assets/turnstile.js",
+      "before_sha256": "8e2d64b263b2387de97c5e868d22a5d4f9f9c579601e821d5f0ad5a3c82bd8d9",
+      "after_sha256": "4d48dc62fb0c25b1153a471ae0f16bceb34fd40762d1fbf85d6fe5fb9b6973b4"
+    },
+    {
+      "path": "package.json",
+      "before_sha256": "f960697a11b40ec13089a4b6aebe8a91370cd8d382a2a4fd250db5ea9cce6c8c",
+      "after_sha256": "d284d51e5a6bdf7c7fa48e979e77538593a4520056bbe63739d13e12d79334f9"
+    },
+    {
+      "path": "scripts/booking-calendar.mjs",
+      "before_sha256": null,
+      "after_sha256": "728cf0c687e832e49b5433a38a1532762a60136ee112ae93a0aa4294af5b4a68"
+    },
+    {
+      "path": "scripts/deploy-all.mjs",
+      "before_sha256": "49104cfb5a8e6622517e1d14be9381d0df4dbc27b2a8e345935b5329820a67bf",
+      "after_sha256": "dd2611f33a63bbe62fec12ca5b395132deb55daffd2467d2d755209ed6337b0c"
+    },
+    {
+      "path": "scripts/setup-test-environment.mjs",
+      "before_sha256": "1820fa9c1d5413c6205a81351ab52e0ea5028c318ba4e93edb0e904c7b24a18d",
+      "after_sha256": "6d637990c3bf003d503db84df2614488399aa2ba3221b99bfcdca9fededd3616"
+    },
+    {
+      "path": "tests/booking-calendar-config.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "4364496c24b7f31d9a297a15a983e3f273fce094dec15bf0c2dd63485c6d3914"
+    },
+    {
+      "path": "tests/booking-reliability.test.mjs",
+      "before_sha256": "3daa84f7cf66498278a8cd367882b9460b90e0e3e42f0bdd0b2433145bccf4da",
+      "after_sha256": "561d18c298562d94d8e8fb569265bf41120b4e0a519fb7895efabc740fbb1891"
+    },
+    {
+      "path": "tests/calendar-strip-motion.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "15670811a91401e7c12b85674e73d6585b816cf697f8dd51287d5dbdb4da6c6a"
+    }
+  ]
+}

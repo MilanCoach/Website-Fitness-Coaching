@@ -32,6 +32,9 @@ export async function deployAll() {
  try{await access(path.join(root,'wrangler.test.jsonc'));}catch{await command(process.execPath,[path.join(root,'scripts/setup-test-environment.mjs')]);}
  const configs=[await configFile('wrangler.jsonc'),await configFile('wrangler.test.jsonc')];
  validateTargets(configs[0].data,configs[1].data);
+ // Catch missing bindings before changing either environment. A valid Nylas key
+ // on a different Worker does not make this deployment's calendar available.
+ for(const config of configs)await command(process.execPath,[path.join(root,'scripts/booking-calendar.mjs'),'check','--config',config.file]);
  for(const config of configs)await config.set([[['vars','CLIENT_PORTAL_ORIGIN'],deploymentClientOrigin(config.data)],[['vars','ONBOARDING_REQUIRE_ACCESS'],'true']]);
  await command(process.execPath,[path.join(root,'scripts/build.mjs')]);
  const wrangler=path.join(root,'node_modules/wrangler/bin/wrangler.js');
