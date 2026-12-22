@@ -52,7 +52,8 @@
     "qa:supervised": "node scripts/qa/supervised.mjs",
     "audit:translations": "node scripts/audit-translations.mjs",
     "test:i18n": "node --test tests/i18n-*.test.mjs",
-    "test:i18n-browser": "npm run build && node tests/i18n-browser.mjs"
+    "test:i18n-browser": "npm run build && node tests/i18n-browser.mjs",
+    "test:colours-browser": "npm run build && node tests/colour-system-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

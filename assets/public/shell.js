@@ -2,7 +2,7 @@
   'use strict';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const navigate = href => location.assign(window.MGPublicI18n?.navigationUrl(href) || href);
+  const navigate = href => { const url=window.MGPublicI18n?.navigationUrl(href)||href; if(!window.CoachPageTransition?.navigate(url))location.assign(url); };
   const routes = {home:'/', details:'/application.html', privacy:'/privacy-policy.html', legal:'/legal-notice.html', faq:'/faq.html'};
   function closeMenus() {
     for (const id of ['mg-theme-menu', 'mg-mobile-menu']) { const el = document.getElementById(id); if (el) el.hidden = true; }
@@ -40,14 +40,15 @@
   }
   // Contact stays attached to the real contact endpoint, with browser validation and retries.
   const dialog = $('#contact-dialog'), form = $('#contact-form'), feedback = $('#contact-feedback');
-  let opener, contactBusy = false, contactId = null, contactGeneration = 0;
+  let opener, contactBusy = false, contactId = null, contactGeneration = 0, contactEntrance = null;
   let contactDraftExpiry = 0;
   function clearContact() { if (!form) return; form.reset(); contactId = null; contactDraftExpiry = 0; form.querySelectorAll('input,textarea').forEach(f => window.CoachValidation.clearFieldError(f)); }
   function openContact() {
     if (!dialog) { location.assign('mailto:info@milangrubor.com'); return; }
     if (contactDraftExpiry && Date.now() >= contactDraftExpiry) clearContact();
-    opener = document.activeElement; closeMenus(); if (!dialog.open) dialog.showModal();
+    opener = document.activeElement; closeMenus(); if (!dialog.open) { dialog.showModal(); contactEntrance?.cancel(); if(!reduced.matches&&dialog.animate)contactEntrance=dialog.animate([{opacity:0,translate:'0 18px'},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'}); }
   }
+  dialog?.addEventListener('close',()=>{contactEntrance?.cancel();contactEntrance=null;});
   function closeContact() { if (dialog.open) dialog.close(); if (opener?.isConnected) opener.focus({preventScroll:true}); }
   document.addEventListener('click', e => {
     if (e.target.closest('[data-open-contact],[data-contact-preview]')) { e.preventDefault(); openContact(); }

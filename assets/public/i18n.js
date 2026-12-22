@@ -48,7 +48,7 @@ export function translatePublicText(value, language = getLanguage()) {
   return (raw.match(/^\s*/u)?.[0] || '') + translated + (raw.match(/\s*$/u)?.[0] || '');
 }
 
-const protectedContent = 'script,style,noscript,code,pre,[contenteditable]:not([contenteditable="false"]),[data-preserve-language],[translate="no"],#introduction-result-summary dd,#booking-person';
+const protectedContent = 'script,style,noscript,code,pre,[contenteditable]:not([contenteditable="false"]),[data-preserve-language],[translate="no"],#introduction-result-summary dd,#booking-person,[data-contact-sentence]';
 const excluded = protectedContent + ',textarea,input';
 const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
 const selectors = '.mg-language select,select.language-select';
@@ -103,6 +103,16 @@ export function initPublicI18n(doc = document) {
       const memory = remember(textMemory,node,node.nodeValue), value = translatePublicText(memory.source,language);
       if (value !== node.nodeValue) node.nodeValue = value;
       memory.output = value;
+    }
+    // Keep this authored inline contact action inside the existing translated sentence.
+    for (const element of doc.querySelectorAll('[data-contact-sentence]')) {
+      const value=translatePublicText(element.dataset.contactSentence,language);
+      if(element.textContent===value&&element.querySelector('[data-open-contact]'))continue;
+      const terms={en:/\bmessage\b/u,de:/\bschreib\b/u,fr:/m[’']écrire/u,sr:/\bpiši\b/u};
+      const match=value.match(terms[normalizeLanguage(language)]||terms.en);
+      if(!match){element.textContent=value;continue;}
+      const button=doc.createElement('button');button.type='button';button.className='contact-word';button.dataset.openContact='';button.textContent=match[0];
+      element.replaceChildren(doc.createTextNode(value.slice(0,match.index)),button,doc.createTextNode(value.slice(match.index+match[0].length)));
     }
     // Explicit authored values inside summaries sit beside visitor names and addresses.
     for (const element of doc.querySelectorAll('[data-public-copy]')) {

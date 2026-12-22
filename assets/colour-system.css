@@ -1,0 +1,143 @@
+/* Approved MG palette. Presentation only: keep typography, geometry and content. */
+:root{
+ --mg-colour-bg:#F7F5EB;--mg-colour-ink:#2C3338;--mg-colour-text:#343A3D;
+ --mg-colour-muted:#61675F;--mg-colour-control:#85897F;--mg-colour-line:#CECDC1;--mg-colour-hover:#EEECE2;
+ --mg-colour-blue:#2459C7;--mg-colour-on-blue:#FFF;--mg-colour-blue-hover:#1E40AF;
+ --mg-colour-copper:#B65316;--mg-colour-copper-text:#B94C14;--mg-colour-copper-line:#D46B32;
+ --mg-colour-mono:#000;--mg-colour-logo-filter:brightness(0);--mg-colour-danger:#9D2D25;
+}
+:root[data-theme=dark],:root[data-theme=oled]{
+ --mg-colour-bg:#000;--mg-colour-ink:#E9E8DF;--mg-colour-text:#B5B9B0;
+ --mg-colour-muted:#AEB5AA;--mg-colour-control:#7A858F;--mg-colour-line:#3A403B;--mg-colour-hover:#101416;
+ --mg-colour-blue:#81A8FF;--mg-colour-on-blue:#0B172C;--mg-colour-blue-hover:#9ABBFF;
+ --mg-colour-copper:#FFAF77;--mg-colour-copper-text:#FFBE87;--mg-colour-copper-line:#FFB370;
+ --mg-colour-mono:#FFF;--mg-colour-logo-filter:brightness(0) invert(1);--mg-colour-danger:#FFB4AB;
+}
+/* Retain the app and workspace's existing Graphite dark option and OLED option. */
+:root[data-theme=dark]:not([data-app-theme=black]):has(body.mg-client),
+:root[data-theme=dark]:has(body.mg-workspace:not([data-workspace-theme=black])),
+:root[data-theme=dark]:has(body[data-document=contract]),
+:root[data-theme=dark]:has(body[data-document=questionnaire]){
+ --mg-colour-bg:#181C20;--mg-colour-ink:#EDF0EB;--mg-colour-text:#C6CFCC;
+ --mg-colour-muted:#AFBAB8;--mg-colour-line:#48515A;--mg-colour-hover:#20262C;
+}
+/* Public website: the footer is the same paper/black as the page. */
+body.mg-public-page{
+ --bg:var(--mg-colour-bg)!important;--paper:var(--mg-colour-bg)!important;--surface:var(--mg-colour-bg)!important;
+ --ink:var(--mg-colour-ink)!important;--text:var(--mg-colour-text)!important;--muted:var(--mg-colour-muted)!important;
+ --line:var(--mg-colour-line)!important;--border:var(--mg-colour-line)!important;--blue:var(--mg-colour-blue)!important;
+ --mg-bg:var(--mg-colour-bg)!important;--mg-page:var(--mg-colour-bg)!important;--mg-chrome:var(--mg-colour-bg)!important;
+ --mg-ink:var(--mg-colour-ink)!important;--mg-text:var(--mg-colour-text)!important;--mg-muted:var(--mg-colour-muted)!important;--mg-line:var(--mg-colour-line)!important;
+ background:var(--mg-colour-bg)!important;color:var(--mg-colour-ink)!important;
+}
+body.mg-public-page :is(#offer,#about,#start,#faq,.mg-footer,.mg-header,.public-contact){background:var(--mg-colour-bg)!important;border-color:var(--mg-colour-line)!important}
+body.mg-public-page :is(h1,h2,h3,h4),body.mg-public-page :is(h1,h2,h3,h4) *{color:var(--mg-colour-ink)!important}
+body.mg-public-page p,body.mg-public-page p *{color:var(--mg-colour-text)!important}
+body.mg-public-page :is(.mg-brand,.mg-brand *,.field-label,.field-label *,.offer-service-details summary,.offer-service-details summary>span:first-child *,.snippet-question,.snippet-question *,.snippet-mobile-questions summary){color:var(--mg-colour-ink)!important}
+body.mg-public-page :is(.offer-service-lead,.reading-lead,.offer-service-price>p:not(.offer-launch)),body.mg-public-page :is(.offer-service-lead,.reading-lead,.offer-service-price>p:not(.offer-launch)) *{color:var(--mg-colour-ink)!important}
+body.mg-public-page :is(.primary-link,.start-button,.form>.btn,.form-footer>.btn){background:var(--mg-colour-blue)!important;border-color:var(--mg-colour-blue)!important;color:var(--mg-colour-on-blue)!important}
+body.mg-public-page :is(.primary-link,.start-button,.form>.btn,.form-footer>.btn) *{color:var(--mg-colour-on-blue)!important}
+body.mg-public-page :is(.primary-link,.start-button,.form>.btn,.form-footer>.btn):hover{background:var(--mg-colour-blue-hover)!important}
+body.mg-public-page :is(.reset-app,[data-offer-intro-guide],.snippet-more,.newsletter-submit,.mg-footer-nav a,.mg-footer-nav button){color:var(--mg-colour-blue)!important}
+body.mg-public-page .newsletter-submit{background:transparent!important}
+body.mg-public-page :is(input,textarea,select){background:var(--mg-colour-bg)!important;border-color:var(--mg-colour-line)!important;color:var(--mg-colour-ink)!important}
+body.mg-public-page :is(input,textarea)::placeholder{color:var(--mg-colour-muted)!important;opacity:1}
+body.mg-public-page :is(input,textarea,select):focus{border-color:var(--mg-colour-blue)!important}
+body.mg-public-page :is(.underlined input,.underlined textarea){background:transparent!important}
+body.mg-public-page .offer-launch,body.mg-public-page .offer-launch *{color:var(--mg-colour-copper-text)!important}
+body.mg-public-page :is(.start-kicker,.enquiry-after>p,.introduction-stage .eyebrow,.public-contact .eyebrow,.introduction-stage .field-label,.public-contact .field-label){color:var(--mg-colour-copper)!important}
+body.mg-public-page :is(.introduction-stage,.public-contact) .field-label>mg-copy{color:var(--mg-colour-copper)!important}
+body.mg-public-page :is(.approved-step-number,.offer-service-details summary>span[aria-hidden],.offer-referral summary){color:var(--mg-colour-copper-text)!important}
+body.mg-public-page :is(.offer-service-price,.enquiry-after){border-color:var(--mg-colour-copper-line)!important}
+body.mg-public-page .snippet-rule{background:var(--mg-colour-copper-line)!important}
+body.mg-public-page .about-connection-lines{color:var(--mg-colour-copper-line)!important}
+body.mg-public-page .about-chosen-notes{border-color:var(--mg-colour-copper-line)!important}
+body.mg-public-page .application-steps li[aria-current=step]>span{background:var(--mg-colour-copper-line)!important;border-color:var(--mg-colour-copper-line)!important;color:#101619!important}
+body.mg-public-page .application-steps li:not([aria-current=step])>span{border-color:var(--mg-colour-line)!important;color:var(--mg-colour-ink)!important}
+body.mg-public-page .faq-categories button{color:var(--mg-colour-muted)!important}
+body.mg-public-page .faq-categories button[aria-pressed=true]{color:var(--mg-colour-ink)!important;border-color:var(--mg-colour-copper-line)!important}
+body.mg-public-page :is(.faq-question,.offer-service-details,.offer-service-details details,.newsletter-row,.newsletter-submit){border-color:var(--mg-colour-line)!important}
+body.mg-public-page .privacy-overview{background:transparent!important;border-color:var(--mg-colour-line)!important}
+body.mg-public-page .privacy-overview>summary{color:var(--mg-colour-ink)!important}
+body.mg-public-page .contact-word{display:inline;min-height:0;width:auto;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* Preserve the approved cinematic hero and its readable, neutral overlay. */
+body.mg-home #hero{background-color:#000!important}
+body.mg-home #hero :is(h1,h2,h3,p,span,label){color:#EDF0EB!important}
+body.mg-home #hero :is(.begin,.app-primary){background:#81A8FF!important;border-color:#81A8FF!important;color:#0B172C!important}
+body.mg-home #start::before{background:linear-gradient(to bottom,transparent,var(--mg-colour-bg))!important}
+/* Coach workspace: use existing icons, labels and divider, not coloured prose. */
+body.mg-workspace{
+ --bg:var(--mg-colour-bg)!important;--soft:var(--mg-colour-bg)!important;--panel:var(--mg-colour-bg)!important;
+ --line:var(--mg-colour-line)!important;--text:var(--mg-colour-ink)!important;--muted:var(--mg-colour-muted)!important;--hover:var(--mg-colour-hover)!important;
+ --paper:var(--mg-colour-bg)!important;--field:var(--mg-colour-bg)!important;--border:var(--mg-colour-line)!important;--pale:var(--mg-colour-hover)!important;--blue:var(--mg-colour-blue)!important;
+ background:var(--mg-colour-bg)!important;color:var(--mg-colour-ink)!important;
+}
+body.mg-workspace :is(h1,h2,h3,.brand){color:var(--mg-colour-ink)!important}
+body.mg-workspace p{color:var(--mg-colour-text)!important}
+body.mg-workspace :is(.button.primary,button.primary,.training-primary){background:var(--mg-colour-blue)!important;border-color:var(--mg-colour-blue)!important;color:var(--mg-colour-on-blue)!important}
+body.mg-workspace :is(.management-nav-item[aria-current=page] .admin-icon,.eyebrow,.nav-section,.queue-list .admin-icon){color:var(--mg-colour-copper)!important}
+body.mg-workspace .management-nav-item[aria-current=page]{border-color:var(--mg-colour-line)!important}
+body.mg-workspace .desk-rail{border-left-color:var(--mg-colour-copper-line)!important}
+/* Client app: Paper, Graphite and OLED keep the existing theme choices. */
+body.mg-client{
+ --page:var(--mg-colour-bg)!important;--bg:var(--mg-colour-bg)!important;--surface:var(--mg-colour-hover)!important;--paper:var(--mg-colour-hover)!important;
+ --glass:var(--mg-colour-hover)!important;--quiet:var(--mg-colour-hover)!important;--field:var(--mg-colour-hover)!important;
+ --text:var(--mg-colour-ink)!important;--supporting:var(--mg-colour-text)!important;--muted:var(--mg-colour-muted)!important;--hint:var(--mg-colour-muted)!important;
+ --outline:var(--mg-colour-muted)!important;--divider:var(--mg-colour-line)!important;--border:var(--mg-colour-line)!important;
+ --blue:var(--mg-colour-blue)!important;--blue-hover:var(--mg-colour-blue-hover)!important;--blue-pressed:var(--mg-colour-blue)!important;--blue-pale:var(--mg-colour-hover)!important;--pale:var(--mg-colour-hover)!important;
+ background:var(--mg-colour-bg)!important;color:var(--mg-colour-ink)!important;
+}
+body.mg-client .planner{--pl-bg:var(--mg-colour-bg)!important;--pl-surface:var(--mg-colour-hover)!important;--pl-field:var(--mg-colour-hover)!important;--pl-text:var(--mg-colour-ink)!important;--pl-muted:var(--mg-colour-muted)!important;--pl-line:var(--mg-colour-line)!important;--pl-accent:var(--mg-colour-blue)!important}
+body.mg-client :is(.training-primary,.button.primary,.portal-primary,.nutrition-primary){background:var(--mg-colour-blue)!important;border-color:var(--mg-colour-blue)!important;color:var(--mg-colour-on-blue)!important}
+/* Documents have their own layout; only replace their colour roles. */
+body[data-document]{background:var(--mg-colour-bg)!important;color:var(--mg-colour-ink)!important}
+.mg-design{
+ --bg:var(--mg-colour-bg)!important;--paper:var(--mg-colour-bg)!important;--field:var(--mg-colour-bg)!important;--soft:var(--mg-colour-hover)!important;
+ --ink:var(--mg-colour-ink)!important;--muted:var(--mg-colour-muted)!important;--line:var(--mg-colour-line)!important;--accent:var(--mg-colour-blue)!important;--accent-text:var(--mg-colour-on-blue)!important;
+}
+.mg-design :is(h1,h2,h3,.brand){color:var(--mg-colour-ink)!important}
+.mg-design p,.mg-design p *,.mg-design .clause,.mg-design .choice-label{color:var(--mg-colour-text)!important}
+.mg-design :is(.eyebrow,.section-kicker,.field>.field-label,.field>label:first-child,.info-button){color:var(--mg-colour-copper)!important}
+.mg-design .read-progress span{background:var(--mg-colour-copper-line)!important}
+.mg-design .info-button{border-color:var(--mg-colour-copper)!important}
+.mg-design .info-introduction{border-left-color:var(--mg-colour-copper-line)!important}
+.mg-design .primary-button,.mg-design .info-button:is(:hover,[aria-expanded=true]){background:var(--mg-colour-blue)!important;border-color:var(--mg-colour-blue)!important;color:var(--mg-colour-on-blue)!important}
+:root:has(body[data-document=questionnaire]){
+ --bg:var(--mg-colour-bg)!important;--surface:var(--mg-colour-bg)!important;--field:var(--mg-colour-bg)!important;--ink:var(--mg-colour-ink)!important;
+ --muted:var(--mg-colour-muted)!important;--line:var(--mg-colour-line)!important;--control:var(--mg-colour-muted)!important;--accent:var(--mg-colour-blue)!important;--on:var(--mg-colour-on-blue)!important;--soft:var(--mg-colour-hover)!important;--error:var(--mg-colour-danger)!important;
+}
+body[data-document=questionnaire] :is(h1,h2,h3,.brand){color:var(--mg-colour-ink)!important}
+body[data-document=questionnaire] p{color:var(--mg-colour-text)!important}
+body[data-document=questionnaire] :is(.label,.section-label,.eyebrow,.step-number){color:var(--mg-colour-copper)!important}
+body[data-document=questionnaire] .progress-track .current{background:var(--mg-colour-copper-line)!important}
+/* Keep error/success roles and the guide's established functional indicators. */
+:is(body.mg-public-page,body.mg-workspace,.mg-design) :is(.notice.error,.form-error,.field-error,[data-kind=error]){color:var(--mg-colour-danger)!important}
+/* Monograms are always monochrome, including the transition cover. */
+:is(body.mg-public-page,body.mg-workspace,body.mg-client) img[src*="mg-monogram"],.page-transition img{filter:var(--mg-colour-logo-filter)!important}
+.mg-design .brand-mark,:is(body.mg-public-page,body.mg-workspace,body.mg-client) .monogram{color:var(--mg-colour-mono)!important}
+:root:not([data-theme=light]) .social-brand-icon[data-brand=tiktok] path:not([fill]){fill:#FFF}
+/* Page cover is shared by links and button-based routes. */
+html[data-page-arriving] body{opacity:0}
+.page-transition{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:var(--mg-colour-bg);opacity:0;pointer-events:auto}
+.page-transition[hidden]{display:none!important}
+.page-transition img{width:106px;height:74px;object-fit:contain}
+@keyframes mg-contact-backdrop-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.public-contact[open]::backdrop{animation:mg-contact-backdrop-in 260ms ease-out}}
+@media(prefers-reduced-motion:reduce){html[data-page-arriving] body{opacity:1}.page-transition{display:none!important}}
+
+/* Base onboarding/payment/feedback pages use the same existing colour variables. */
+:root{--page:var(--mg-colour-bg)!important;--bg:var(--mg-colour-bg)!important;--paper:var(--mg-colour-bg)!important;--surface:var(--mg-colour-hover)!important;--field:var(--mg-colour-bg)!important;--ink:var(--mg-colour-ink)!important;--text:var(--mg-colour-ink)!important;--muted:var(--mg-colour-muted)!important;--border:var(--mg-colour-line)!important;--line:var(--mg-colour-line)!important;--blue:var(--mg-colour-blue)!important;--accent:var(--mg-colour-blue)!important;--accent-text:var(--mg-colour-on-blue)!important;--on:var(--mg-colour-on-blue)!important;--red:var(--mg-colour-danger)!important}
+img[src*="mg-monogram"],.portal-wordmark .monogram{filter:var(--mg-colour-logo-filter)!important}
+
+/* Keep field boundaries and keyboard focus legible in both appearances. */
+:is(body.mg-public-page,body.mg-workspace,body.mg-client,body[data-document]) .field :is(input,textarea,select):not([aria-invalid=true]){border-color:var(--mg-colour-control)!important}
+:is(body.mg-public-page,body.mg-workspace,body.mg-client,body[data-document]) :is(a,button,input,textarea,select,summary):focus-visible{outline-color:var(--mg-colour-blue)!important}
+:is(body.mg-public-page,body.mg-workspace,body.mg-client,body[data-document]) .field :is(input,textarea,select):focus{border-color:var(--mg-colour-blue)!important}
+/* Existing primary header action, format icons and placeholder use the same roles. */
+body.mg-public-page .mg-header-cta{background:var(--mg-colour-blue)!important;border-color:var(--mg-colour-blue)!important;color:var(--mg-colour-on-blue)!important}
+body.mg-public-page .mg-header-cta *{color:var(--mg-colour-on-blue)!important}
+body.mg-public-page :is(.choice-card,.focus-option){background:var(--mg-colour-bg)!important;border-color:var(--mg-colour-line)!important}
+body.mg-public-page :is(.format-icon,.approved-choice-arrow){color:var(--mg-colour-copper)!important}
+body.mg-public-page .faq-question>summary::after{color:var(--mg-colour-copper)!important}
+body.mg-public-page .about-portrait>div{background:var(--mg-colour-bg)!important;color:var(--mg-colour-muted)!important}
+body.mg-home #hero img[src*="mg-monogram"]{filter:brightness(0) invert(1)!important}

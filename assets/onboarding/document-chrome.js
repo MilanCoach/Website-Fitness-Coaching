@@ -10,7 +10,7 @@ export function prepareDocumentHost(app,kind){
  document.body.dataset.document=kind;document.documentElement.style.removeProperty('color-scheme');
  previousHeader=document.querySelector('body>.topbar')||previousHeader;previousSkip=document.querySelector('body>.skip')||previousSkip;
  previousHeader?.remove();previousSkip?.remove();
- for(const link of document.querySelectorAll('link[rel=stylesheet]'))link.disabled=!(link.getAttribute('href')||'').endsWith('/'+kind+'-design.css');
+ for(const link of document.querySelectorAll('link[rel=stylesheet]'))link.disabled=!(link.getAttribute('href')||'').endsWith('/'+kind+'-design.css')&&!(link.getAttribute('href')||'').endsWith('/colour-system.css');
  if(app.parentElement?.id==='main')app.parentElement.replaceWith(app);
  app.removeAttribute('aria-live');
 }
