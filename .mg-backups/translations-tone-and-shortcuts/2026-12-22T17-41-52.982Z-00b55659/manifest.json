@@ -1,0 +1,360 @@
+{
+  "base": "225885d7e419ef96f681e4cf0dea7185b340138e",
+  "createdAt": "2026-12-22T17:41:52.989Z",
+  "files": [
+    {
+      "path": "assets/admin/app.js",
+      "existed": true,
+      "before": "81e4e05e68873c7b320f129f1da56accd4f475a80fbd0ba1b60ebf756c3c2533",
+      "after": "e76be16f31a827b0465c1b6d4f6325ccdd0044f1de964f405b230bd3e8017ba1"
+    },
+    {
+      "path": "assets/admin/applicants.js",
+      "existed": true,
+      "before": "ef53e95e727dfb22614fe998cc5c6ea09f7c349e77f0c0b41886d7e363ead815",
+      "after": "18d9ef672e0663182c299a853a4bba65a3fd394bae385e11e1f11d85fc648ff8"
+    },
+    {
+      "path": "assets/admin/applications.js",
+      "existed": true,
+      "before": "9a1386d1fcdeeaddbe6fffcf543c95ebd2e3e7c0b11859b984bddf9c50b9ae77",
+      "after": "e02b8c0afea162d0dceaa0e6fde580a9639de180e89c418c472a6e1da34f7e49"
+    },
+    {
+      "path": "assets/admin/bank-payments.js",
+      "existed": true,
+      "before": "2aa59a2dc8e9659fb5f38354b5b18f1c02ae05c9613e5b8c5ff412925f1bef3c",
+      "after": "26044907adc6b676b8bc837edd6e85f85a671af82ca7503e0084d74c7216eea2"
+    },
+    {
+      "path": "assets/admin/cancellation-emails.js",
+      "existed": true,
+      "before": "7acaffe7030eaed06cca0a32b641371f8d5701418986872ed17c736cf7e38d82",
+      "after": "b8cb13dbffb87796cc463edf56143e03329a07f04c24b9d68fc6f4ff25f17d94"
+    },
+    {
+      "path": "assets/admin/checkins.js",
+      "existed": true,
+      "before": "b4566327db02de24c7ba964d9d4dafd2be52041a11f69c740494db06b7832803",
+      "after": "2d141a937a45ee6a91bbfea239857c734e9d175bb2184020bd3c73bdae5fdb1d"
+    },
+    {
+      "path": "assets/admin/client-deletion.js",
+      "existed": true,
+      "before": "0b949c9c8a514adc9715fc286ae97bd48f50c842e3180d8a19b86747aff66858",
+      "after": "32c7e021dd38efaad13e9c43088f931d97aff363e679a88a824bef5c6667efa0"
+    },
+    {
+      "path": "assets/admin/client.js",
+      "existed": true,
+      "before": "df52c2fd08903c07f483a548ac35b2c9e29d6d9d51db24ce2757de468267042c",
+      "after": "ebbb225df2cedeb4d8c4e3d335c1c3a66052601f76d6a59207f7316d448ae441"
+    },
+    {
+      "path": "assets/admin/clients.js",
+      "existed": true,
+      "before": "041e6c8c2e6815cce717f823d71fd40987ef116903b9cf24a2092fd8ab54e3fb",
+      "after": "dd84af326558d133298110b39493b01a1ac891ba928fccf6fc4686cd4a84add3"
+    },
+    {
+      "path": "assets/admin/contract-approval.js",
+      "existed": true,
+      "before": "51715001a4b7f87cb3f4eb5034ab85f542886f18e398b958c0a71b7f1cdd4ed6",
+      "after": "3ca8a0a739e080108c26571ea938b1ae3484750817aca5c6c3521f693436d09b"
+    },
+    {
+      "path": "assets/admin/dialog.js",
+      "existed": true,
+      "before": "5fcfb3caf4377217e25ad999a5dda53749a477438f6504b147d25b247e2863ae",
+      "after": "a7cc601671fb56f988c499b222c584690cd8395a7748dedcb18f3f79f90ec440"
+    },
+    {
+      "path": "assets/admin/document-preview.js",
+      "existed": true,
+      "before": "407c64002ca95e5566ee503dce646dcd0ea8dedd0db50e27082d8b526c898bd2",
+      "after": "9e5b874c9054089631be0fea17b658f9aef7362c6edf77078e9e96f38131e0d2"
+    },
+    {
+      "path": "assets/admin/inbox.js",
+      "existed": true,
+      "before": "3f55efd832717d7f6091c17b5c9b46e4a91a538362e05c3750fcbe845e8af7c4",
+      "after": "88d6d7b196d6f5f16d57c2ba33ddca17eec13100646dd5d63daf5abc3506ad96"
+    },
+    {
+      "path": "assets/admin/manual-whatsapp.js",
+      "existed": true,
+      "before": "5deffb0d96cff8007d22330d1efc737b776e046e34470292df3bae62ebd76e7f",
+      "after": "ad54feb9cea8970b0a1f7e17a53e7f92e92c95e3f0320520f88b8e19ee459d93"
+    },
+    {
+      "path": "assets/admin/payments.js",
+      "existed": true,
+      "before": "ce5d00e9f06b8079817e28be350d1187743dba64ab1051f3653bac347f013f28",
+      "after": "adbbc52734e75dd7d424ac22b850fb63384a66dde68940fa12ec91f29a49076d"
+    },
+    {
+      "path": "assets/admin/photo-gallery.js",
+      "existed": true,
+      "before": "08a4b8bf10b8449e8e132e70872bd634e028c5295cbced356678436f74c130dc",
+      "after": "4b12da88276bdb3382db0c617bb2063176fd00752936a9c7b83011ab026ed9c4"
+    },
+    {
+      "path": "assets/admin/records.js",
+      "existed": true,
+      "before": "e0b560e11803d55fa7a6191a3d546094d5e3c1dc748b772f400e66b206f95e73",
+      "after": "a4ea072f13ce3eb1ebb564bd0803cf0a2fef4b923c15ee6d2d3520492f82fb77"
+    },
+    {
+      "path": "assets/admin/references.js",
+      "existed": true,
+      "before": "61dbbf80d11776cd3b91fd4830dcc9aa9860299cdf48dbc3a01fefccf5ace7e7",
+      "after": "879ea60fab91790db999973434d95233accd100581c0015e654c85674e6bfe3a"
+    },
+    {
+      "path": "assets/admin/referrals.js",
+      "existed": true,
+      "before": "46f9c5787a03df144bb4b6c9fab9d391324371f6548a55c2ec1bc2359813056b",
+      "after": "866c2ff69c01bc6f9913b6d25202d3575345e4ac3f0879aa10a13a83cd1f425e"
+    },
+    {
+      "path": "assets/admin/reminders.js",
+      "existed": true,
+      "before": "5a90434aceab0450d6676a9b26265b7d6a887a2abde6e57e693712280a2e4ef6",
+      "after": "2958cefbed966e10d74ecc3dcbb46c488a0ecf118eb09b4370b59b81f771296f"
+    },
+    {
+      "path": "assets/admin/requests.js",
+      "existed": true,
+      "before": "b2770ff2491f3b4ec678492a985fe62fd78a5115689b1310947d64cffc4dcb1e",
+      "after": "6c9800236f898cb51e043777ec5056e99f7173deb00cd364cf38a5bcfaa90cd0"
+    },
+    {
+      "path": "assets/admin/settings.js",
+      "existed": true,
+      "before": "b6e8dbf93771cdbee7963cbbf67eff12a73c5599037f0fff8408e2429674a989",
+      "after": "f4be204e02891c66f009bd447a8e3ffb30ca905d14b78c0ecabf4b94356864a3"
+    },
+    {
+      "path": "assets/admin/text.js",
+      "existed": true,
+      "before": "21270c7aec1e97935201fcee591cf80021c98d809511c75f2dfb35742cc112f9",
+      "after": "dd887b4f2fec59ac44b4b8b0993ca7383aca009c0f6b12738889904380600c17"
+    },
+    {
+      "path": "assets/admin/workflow.js",
+      "existed": true,
+      "before": "7120477662581c291df2b591a64f22bee45eb9df7547d66b1585223221f33858",
+      "after": "a1b72f2d37598116fe53722999de465876247f11b9f783e31eca4fa7ecb22e8a"
+    },
+    {
+      "path": "assets/admin/workspace-tools.js",
+      "existed": true,
+      "before": "6435b24b4e9d1a937342f6814873f7d52a6a70ea8fb43eb93137400df8ff0d06",
+      "after": "e1f4d6780245d052906cea2b75d374898d6aa2dfdf5849c0b7f5af5cf37417af"
+    },
+    {
+      "path": "assets/admin/workspace.js",
+      "existed": true,
+      "before": "c295b85109e82a553023af6b36bb96f88878feb991f8bbb2d4a1e0b2145e6581",
+      "after": "719591ff1b62f5e97076f5a1ba94ee0281370e50f65118d97ed3518331373103"
+    },
+    {
+      "path": "assets/check-in/locale.js",
+      "existed": true,
+      "before": "87ce3cf5426415b441b690a7a4a86e7b42c0fc6b5adfa897acdcc1cfaf37fa57",
+      "after": "83e086303c5f1a305efa95830580e22dfc6b65680e6cd4a30a01934aa0059cb1"
+    },
+    {
+      "path": "assets/onboarding/contract-ui-copy.js",
+      "existed": true,
+      "before": "e727885f6652354526c8b7ab8621015d4ba596b14b6ebe97c9a4913e8ddf4671",
+      "after": "ec84f888b92a00196d1731e68070c9eb9b7f2657f3bc6366b763e3f03ed12256"
+    },
+    {
+      "path": "assets/onboarding/flow-copy.js",
+      "existed": true,
+      "before": "0db7d8a9a59cf5be77bec088ab2e7b72a56682895e092de3de72e889a8b72dab",
+      "after": "0a1a8cdf746f70ea5d40fb08e0d5cfb91c97a8bb734cb6b64f6889567e006712"
+    },
+    {
+      "path": "assets/onboarding/i18n.js",
+      "existed": true,
+      "before": "da2fca21e4ae76b546b8c14cc2bfe4be27b879d739e09752f815da5d0bcdb785",
+      "after": "dcdb8e8d8c5ab21345e1b82142c24947bf453f31dfdc0f8580fa3746d5a34d80"
+    },
+    {
+      "path": "assets/onboarding/questionnaire-copy.js",
+      "existed": true,
+      "before": "5c6d5792786163fa968e39fea2893a707c7ac6cc80d5b7b5acda5b88b45ba057",
+      "after": "b0b5a1a107f0c15b15fbe4e4dab5a0d6ca15c10635a106ad2b25ecf4065f1a4b"
+    },
+    {
+      "path": "assets/planner/app-locale.js",
+      "existed": true,
+      "before": "238ecef493c733f624b1cc39d369f291d735e3146c628b9b85116de9786cd287",
+      "after": "6103090d066efc21cf44f8827c473edb84a06c53e6a282ac2dbf096e8038a30e"
+    },
+    {
+      "path": "assets/planner/guide-locale.js",
+      "existed": true,
+      "before": "06720bc9e2d7df3296beb2b61ef5976c25491cb2962f59aba86c32184a4c0bae",
+      "after": "44ceeb407425ef24ffd679c5215fb51de8242f119682c46254ed0711111496a0"
+    },
+    {
+      "path": "assets/planner/locale.js",
+      "existed": true,
+      "before": "1758ff08eabffbf03aee29e6328f49c6d192266dd45ebbcc7e14a33ea5fa7acc",
+      "after": "0622215c4c24adbda17b71042964e1f9a7cfb007b53492a5a5b5f09e6cb0af58"
+    },
+    {
+      "path": "assets/planner/nutrition/locale.js",
+      "existed": true,
+      "before": "98ca7ee1f586bc7bede4f6869020f87ecbd58e7187f46d4e0d7e8f07f2a8fe3a",
+      "after": "68b8def748b7c58a888cedf144f0d4129f574c9a27990b2d85a927a537293fce"
+    },
+    {
+      "path": "assets/public/app-example.html",
+      "existed": true,
+      "before": "e08e5ae88168b06f2b285bd8b822ff09ee85feb01eb1200700e85bb66869617d",
+      "after": "5fedeab02bea3937dfdd9a0471257207bd3cfba1e2219b859e29f03ba92568f2"
+    },
+    {
+      "path": "assets/public/approved-layouts.css",
+      "existed": true,
+      "before": "439544db331ac6ca8bf2864ed6def043fa75c582feb26a5de1dc62fadb9caae0",
+      "after": "a61d560fc3680094fc64d4e370b34a7bbca895f6c3aba18255b5430d610b0ec2"
+    },
+    {
+      "path": "assets/public/copy.js",
+      "existed": true,
+      "before": "ed1ab9aa0515b6b69d10591234e172da479f458e4c1808d2a9afc152c87cbae5",
+      "after": "85f56c43d2e06344b1577039011c458aa7ad9b0aeccf770362fe0e1a1202012f"
+    },
+    {
+      "path": "assets/public/faq-copy.js",
+      "existed": true,
+      "before": "fe8db24b525fc80277b772aa6fa2a764fa4355213be6418928692e5e81007b71",
+      "after": "3526c10e14b1cf6f766de88104924aa6b8cbdb241369bca41392b3f3047f28cb"
+    },
+    {
+      "path": "assets/public/faq-data.js",
+      "existed": true,
+      "before": "d1579ab5480a163cb20426fa386f5b55a8119aa9bc94b169e53d98dafb09bf9d",
+      "after": "fd746919d42dac0767e932850d8d64fc5303071bffc7d761357820d9640e877f"
+    },
+    {
+      "path": "assets/public/flow-copy.js",
+      "existed": true,
+      "before": "8e54be1862a450babfec0de070bf83a6cc118f3705625090078a3c9f5efd622f",
+      "after": "671b666d9f74610f8d43a743a65c4e211f92639ce1bcd1947ad85ad37cf8b752"
+    },
+    {
+      "path": "assets/public/i18n.js",
+      "existed": true,
+      "before": "29accd9a572cadc26e1d33b05d78747347d44b2a6cbb87866fb7bb3d86252c31",
+      "after": "499726c24ced875d5b2e9f2ae08a0c5421a4e7ad14fe0586f964fd0d78631259"
+    },
+    {
+      "path": "assets/public/legal-copy.js",
+      "existed": true,
+      "before": "b7022744dcbf1ff93a472c9b6b83bf18bfedb7fc2a58e413862647fee9e90937",
+      "after": "3e8160cbe72432ab83c383f4801b6370ddfaead086131965a6bc6c21bd33a51c"
+    },
+    {
+      "path": "assets/pwa/install-locale.js",
+      "existed": true,
+      "before": "65c00d4fd6ef9f6040e90bcb9f895abc9c7b84b9de000604ac59c5fe558d845d",
+      "after": "f1ea988fe5f18998f22ad72cbb5223e00e2a2deacf18968bc4c73bd0436576fb"
+    },
+    {
+      "path": "assets/pwa/locale.js",
+      "existed": true,
+      "before": "0a024e29b3acb84591081d62a5c5f82d7b58566f6314931872e03113a3748131",
+      "after": "a0cc199db55bf7e9c7c71c086b907d663dd091d5820293b2c55f7be6c64944bb"
+    },
+    {
+      "path": "assets/training/locale.js",
+      "existed": true,
+      "before": "544f0a46dadcaa1e26887d255d13f73c94d6819a129cd6802126de3aa75034bf",
+      "after": "c32780c530db020a8171cd0a5d243c9bc896eb283e11ed1d8df532255cb51de0"
+    },
+    {
+      "path": "faq.html",
+      "existed": true,
+      "before": "d7114832f2011c00e52a6bfe4761bcc39cbce25183fe01c76f1c4b547bcb2acc",
+      "after": "d03632f8d077b4505d4d3f196314d7982ed6b6ce46c39e3e0767f2ea4545986c"
+    },
+    {
+      "path": "index.html",
+      "existed": true,
+      "before": "55a7b04029dcc39eec2c142bc3601f1418e158284fce90beb4d4d767b0fb458e",
+      "after": "a1219be951c95bec5c4964022bb65a3655b53e595a4f146233f4ae1e0c543ca4"
+    },
+    {
+      "path": "server/email-copy.js",
+      "existed": true,
+      "before": "6624746d7498a253e2610b7b9581808d5741a2ab42c794e4de8e5b0092ed03f9",
+      "after": "97a832451fefaf71b503c812582d64161b851d7b26c9cee1dec996f82f7e3785"
+    },
+    {
+      "path": "server/email-locale.js",
+      "existed": true,
+      "before": "9715f9f43949994c6edd1f0edfa5c3931e1dd8a103da283b251f84a1bb1a8fc1",
+      "after": "f5f4b3e54e5efab726d4a89d768df309ecd979497265e969c54c468e16f1cd5e"
+    },
+    {
+      "path": "tests/i18n-app.test.mjs",
+      "existed": true,
+      "before": "b753693f26eb57d16e0f9c3cbadc2ccb808f04261ff05d153b9a3eb1ffdd8e6f",
+      "after": "1395523c5c5fdac8279bf3eb33eec0f01be96e0879f4afa247f2d5451381297e"
+    },
+    {
+      "path": "tests/i18n-public.test.mjs",
+      "existed": true,
+      "before": "762e7d05de126fb126c47c56c00f4f8fa0bb67262383d6276a530a6c26b40bb1",
+      "after": "e0173a91009632ddf06f368a70cbb9ebf0dda82d5056084e4e556cae7cce0bca"
+    },
+    {
+      "path": "tests/i18n-selectors.test.mjs",
+      "existed": true,
+      "before": "03214ad0793d80658594562d9e98f0d575782e0007e95b752582d74170c37946",
+      "after": "dcdc01c34229f4ef523d44bab820801109c96d13265a9f6abd7f473e3538f4b9"
+    },
+    {
+      "path": "TRANSLATIONS-VOICE.txt",
+      "existed": false,
+      "before": null,
+      "after": "25e663542be020f41cf1e763ccd3cee22847a261419e83cb5526df42fc15f55f"
+    },
+    {
+      "path": "assets/admin/shortcuts.js",
+      "existed": false,
+      "before": null,
+      "after": "309dbbae8472b47efdbf0e302364cfba5346c9ee78c7f6d8326684a610b2e394"
+    },
+    {
+      "path": "assets/public/demo-i18n.js",
+      "existed": false,
+      "before": null,
+      "after": "63a85d75711448a38027caba618b4e5eac33bef2d754d168a026250b13b1da2a"
+    },
+    {
+      "path": "tests/admin-tab-shortcuts.test.mjs",
+      "existed": false,
+      "before": null,
+      "after": "44cf3ef28faf7ac38065b828684f5bc78cd2ec7ec3319a4e35ae3927ca16fe84"
+    },
+    {
+      "path": "tests/i18n-review.test.mjs",
+      "existed": false,
+      "before": null,
+      "after": "dfb2388e07000c371f7988e47600cc8d291c3235ea4675ea09fc587a2069fb88"
+    },
+    {
+      "path": "tests/fixtures/translation-review-approved.json",
+      "existed": false,
+      "before": null,
+      "after": "1ee2d5964333b1eda436146b96e9eb011eed0425f8b9e80e6d3ab63e10d77a4c"
+    }
+  ]
+}

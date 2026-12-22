@@ -1,3 +1,4 @@
+import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {REMINDER_TRIGGERS,reminderLocalParts,reminderTimestamp,reminderAfterDays,reminderSchedule,reminderEnd,whatsappWebLink,clientReminderConfig,reminderTiming} from '../coaching/reminder-model.js';
 
@@ -10,8 +11,8 @@ const when=at=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour
 
 export function whatsappReminderLink(client){
  const href=whatsappWebLink(client?.whatsapp_phone);
- if(!href)return e('span',{class:'reminder-no-phone'},'No WhatsApp number');
- return e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'button secondary reminder-whatsapp','aria-label':'WhatsApp '+client.name},'WhatsApp');
+ if(!href)return e('span',{class:'reminder-no-phone'},_mgAdminText('No WhatsApp number'));
+ return e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'button secondary reminder-whatsapp','aria-label':'WhatsApp '+client.name},_mgAdminText('WhatsApp'));
 }
 export async function reminderAction(ctx,item,action,at){
  return ctx.mutate('admin/plans/reminder-item',{id:item.id,revision:item.revision,action,...(at===undefined?{}:{at})},action==='done'?'Reminder marked as done.':action==='skip'?'Reminder skipped.':action==='reopen'?'Reminder reopened.':'Reminder moved.');
@@ -28,9 +29,9 @@ export function reminderQuickActions(ctx,item,{compact=false}={}){
  const client=ctx.clients.find(c=>c.id===item.client_id),controls=e('div',{class:'reminder-actions'});
  if(activeClient(client))controls.append(whatsappReminderLink(client));
  if(item.status==='pending'){
-  controls.append(button('Done',run(ctx,()=>reminderAction(ctx,item,'done')),'primary'));
-  if(!compact)controls.append(item.snoozed_until>Date.now()?button('Restore now',run(ctx,()=>reminderAction(ctx,item,'restore')),'quiet'):button('Snooze',run(ctx,()=>moveReminder(ctx,item)),'quiet'));
- }else controls.append(button('Undo',run(ctx,()=>reminderAction(ctx,item,'reopen')),'quiet'));
+  controls.append(button(_mgAdminText('Done'),run(ctx,()=>reminderAction(ctx,item,'done')),'primary'));
+  if(!compact)controls.append(item.snoozed_until>Date.now()?button(_mgAdminText('Restore now'),run(ctx,()=>reminderAction(ctx,item,'restore')),'quiet'):button(_mgAdminText('Snooze'),run(ctx,()=>moveReminder(ctx,item)),'quiet'));
+ }else controls.append(button(_mgAdminText('Undo'),run(ctx,()=>reminderAction(ctx,item,'reopen')),'quiet'));
  return controls;
 }
 
@@ -46,7 +47,7 @@ export function editReminder(ctx,{rule=null,template=null,clientId=null,template
    const wrap=e('div',{class:'field'},e('label',{for:control.id},label),control);control.wrapper=wrap;return wrap;
   };
   const base=structuredClone(rule||template||{title:'',note:'',standard:false,config:{trigger:'date',offsetDays:0,intervalDays:0,cadence:'completion',time:'09:00',startAt:Date.now(),endAt:null,maxOccurrences:null,endAfterDays:null}}),local=reminderLocalParts(base.config.startAt??Date.now());
-  const heading=e('div',{class:'planner-dialog-head'},e('div',{},e('span',{class:'eyebrow'},templateMode?'Settings for new clients':client?.name||'New reminder'),e('h2',{id:'reminder-editor-title'},templateMode?'Reminder template':rule?'Edit reminder':'Add reminder')),button('Close',()=>box.close(),'quiet'));
+  const heading=e('div',{class:'planner-dialog-head'},e('div',{},e('span',{class:'eyebrow'},templateMode?'Settings for new clients':client?.name||'New reminder'),e('h2',{id:'reminder-editor-title'},templateMode?'Reminder template':rule?'Edit reminder':'Add reminder')),button(_mgAdminText('Close'),()=>box.close(),'quiet'));
   form.append(heading);if(!templateMode&&!client){form.append(createField('clientId','Client','select','',{choices:[['','Choose a client'],...ctx.clients.filter(activeClient).map(c=>[c.id,c.name])]}));fields.clientId.required=true;}
   if(!templateMode&&!rule)form.append(createField('templateId','Start with','select',template?.id||'',{choices:[['','Custom reminder'],...data.templates.map(t=>[t.id,t.title])]}));
   form.append(createField('title','Reminder','text',base.title,{required:true,maxlength:180}));
@@ -58,7 +59,7 @@ export function editReminder(ctx,{rule=null,template=null,clientId=null,template
   timing.append(createField('intervalDays','Every · days','number',base.config.intervalDays||7,{min:1,max:365,step:1,required:true}));
   const onceDate=templateMode?null:createField('dueDate','Date','date',local.date,{required:true});if(onceDate)timing.append(onceDate);form.append(timing);
   const summary=p('','reminder-timing-preview');form.append(summary);
-  const more=e('details',{class:'reminder-more-options'},e('summary',{},'More options')),advanced=e('div',{class:'reminder-more-body'});
+  const more=e('details',{class:'reminder-more-options'},e('summary',{},_mgAdminText('More options'))),advanced=e('div',{class:'reminder-more-body'});
   advanced.append(createField('note','Context for me','textarea',base.note));
   const dates=e('div',{class:'reminder-field-row'});if(!templateMode)dates.append(createField('startDate','Start date','date',local.date,{required:true}));dates.append(createField('time','Time · Europe/Berlin','time',base.config.time||'09:00',{required:true}));advanced.append(dates);
   advanced.append(createField('cadence','Repeat from','select',base.config.cadence,{choices:[['completion','When I mark it done or skip it'],['scheduled','Keep the calendar dates']]}));
@@ -68,10 +69,10 @@ export function editReminder(ctx,{rule=null,template=null,clientId=null,template
   advanced.append(createField('endAfterDays','Days from the start','number',base.config.endAfterDays||30,{min:1,max:3650,step:1}),createField('maxOccurrences','Number of reminders','number',base.config.maxOccurrences||3,{min:1,max:1000,step:1}));
   const enabled=e('input',{type:'checkbox'});enabled.checked=rule?rule.enabled:true;
   const standard=e('input',{type:'checkbox'});standard.checked=!!template?.standard;
-  advanced.append(templateMode?e('label',{class:'choice'},standard,e('span',{},'Include for new clients')):e('label',{class:'choice'},enabled,e('span',{},'Enabled for this client')));
+  advanced.append(templateMode?e('label',{class:'choice'},standard,e('span',{},_mgAdminText('Include for new clients'))):e('label',{class:'choice'},enabled,e('span',{},_mgAdminText('Enabled for this client'))));
   more.append(advanced);form.append(more);
   const error=p('','notice error');error.hidden=true;error.setAttribute('role','alert');
-  const save=e('button',{type:'submit',class:'button primary'},'Save'),cancel=button('Cancel',()=>box.close(),'quiet');form.append(error,e('div',{class:'dialog-actions'},cancel,save));box.append(form);
+  const save=e('button',{type:'submit',class:'button primary'},_mgAdminText('Save')),cancel=button(_mgAdminText('Cancel'),()=>box.close(),'quiet');form.append(error,e('div',{class:'dialog-actions'},cancel,save));box.append(form);
   const show=(control,on)=>{control.wrapper.hidden=!on;control.disabled=!on;};
   const interval=()=>fields.trigger.value==='date'?(fields.frequency.value==='once'?0:fields.frequency.value==='custom'?Number(fields.intervalDays.value):Number(fields.frequency.value)):0;
   const update=()=>{
@@ -111,9 +112,9 @@ function reminderCard(ctx,item,{showClient=false}={}){
  const top=e('div',{class:'reminder-card-top'},e('div',{},showClient?e('span',{class:'eyebrow'},client?.name):null,e('h3',{},item.title)),e('span',{class:'badge'},item.status==='done'?'Done':item.status==='skipped'?'Skipped':item.snoozed_until>Date.now()?'Snoozed':overdue?'To do':'Upcoming'));
  card.append(top);if(item.note)card.append(p(item.note,'reminder-note'));if(item.source?.label&&item.source?.route)card.append(p(item.source.label,'field-note'));
  card.append(p(item.status==='pending'?'Due '+when(dueAt(item)):(item.status==='done'?'Done ':'Skipped ')+when(item.completed_at),'reminder-timing'));
- if(item.source?.route)card.append(button('View context',()=>ctx.go(item.source.route),'textbutton'));
- const actions=reminderQuickActions(ctx,item);if(item.status==='pending')actions.append(button('Skip this time',run(ctx,()=>reminderAction(ctx,item,'skip')),'quiet'));
- if(rule)actions.append(button('Edit schedule',run(ctx,()=>editReminder(ctx,{rule})),'quiet'));card.append(actions);return card;
+ if(item.source?.route)card.append(button(_mgAdminText('View context'),()=>ctx.go(item.source.route),'textbutton'));
+ const actions=reminderQuickActions(ctx,item);if(item.status==='pending')actions.append(button(_mgAdminText('Skip this time'),run(ctx,()=>reminderAction(ctx,item,'skip')),'quiet'));
+ if(rule)actions.append(button(_mgAdminText('Edit schedule'),run(ctx,()=>editReminder(ctx,{rule})),'quiet'));card.append(actions);return card;
 }
 
 function settingsToggle(ctx,label,checked,change){
@@ -133,16 +134,16 @@ function templateSettingsRow(ctx,template){
 
 export function renderClientReminders(ctx,client,root){
  const data=records(ctx),rules=data.rules.filter(r=>r.client_id===client.id).toSorted((a,b)=>{const rank=r=>{const index=data.templates.findIndex(t=>t.id===r.template_id);return index<0?1000:index;};return rank(a)-rank(b)||a.created_at-b.created_at;}),pending=data.items.filter(i=>i.client_id===client.id&&i.status==='pending'),completed=data.items.filter(i=>i.client_id===client.id&&i.status!=='pending').toSorted((a,b)=>b.completed_at-a.completed_at);
- root.append(e('div',{class:'workspace-section-heading'},e('div',{},e('h2',{},'Reminders'),p('The standard set is ready. Adjust anything for '+client.name+'.','muted')),button('Add reminder',run(ctx,()=>editReminder(ctx,{clientId:client.id})),'secondary')));
+ root.append(e('div',{class:'workspace-section-heading'},e('div',{},e('h2',{},_mgAdminText('Reminders')),p('The standard set is ready. Adjust anything for '+client.name+'.','muted')),button(_mgAdminText('Add reminder'),run(ctx,()=>editReminder(ctx,{clientId:client.id})),'secondary')));
  if(!rules.length)root.append(p(client.lifecycle==='active'?'Add a personal reminder or choose one of the prepared templates.':'Standard reminders start when coaching becomes active. You can add a personal reminder now.','muted'));
- const list=e('div',{class:'reminder-settings-list','aria-label':'Client reminder settings'});
+ const list=e('div',{class:'reminder-settings-list','aria-label':_mgAdminText('Client reminder settings')});
  for(const rule of rules){
   const next=pending.find(i=>i.rule_id===rule.id),end=reminderEnd(rule.config),metadata=[];
   if(!rule.enabled)metadata.push('Paused');else if(next)metadata.push('Next '+when(dueAt(next)));else if(rule.config.trigger!=='date')metadata.push('Waiting for '+REMINDER_TRIGGERS.find(([id])=>id===rule.config.trigger)?.[1].toLowerCase());else metadata.push('No further reminder scheduled');
   if(end)metadata.push('Ends '+when(end));if(rule.config.maxOccurrences)metadata.push('Up to '+rule.config.maxOccurrences+' reminders');
   const edit=button(timingLabel(rule.config),run(ctx,()=>editReminder(ctx,{rule})),'quiet reminder-timing-button');edit.setAttribute('aria-label','Edit '+rule.title);
   list.append(e('div',{class:'reminder-settings-row','data-rule-id':rule.id},settingsToggle(ctx,'Enable '+rule.title,rule.enabled,enabled=>ruleToggle(ctx,client,rule,enabled)),e('div',{class:'reminder-settings-main'},e('h3',{},rule.title),p(metadata.join(' · '),'field-note')),edit));
- }root.append(list,p('Timings use Europe/Berlin. Each client keeps their own settings.','reminder-settings-footnote'));
+ }root.append(list,p(_mgAdminText('Timings use Europe/Berlin. Each client keeps their own settings.'),'reminder-settings-footnote'));
  if(completed.length){const history=e('details',{class:'reminder-history'},e('summary',{},'Completed & skipped · '+completed.length));for(const item of completed)history.append(reminderCard(ctx,item));root.append(history);}
 }
 
@@ -150,13 +151,13 @@ export function renderReminders(ctx,page={}){
  const root=ctx.content,data=records(ctx),clients=ctx.clients.filter(activeClient),clientById=new Map(ctx.clients.map(c=>[c.id,c]));
  root.classList.add('reminders-page');const enabled=new Set(data.rules.filter(r=>r.enabled).map(r=>r.id)),pending=data.items.filter(i=>i.status==='pending'&&enabled.has(i.rule_id)&&activeClient(clientById.get(i.client_id))),todo=pending.filter(i=>dueAt(i)<=Date.now()),upcoming=pending.filter(i=>dueAt(i)>Date.now()),completed=data.items.filter(i=>i.status!=='pending').toSorted((a,b)=>b.completed_at-a.completed_at),unconfigured=clients.filter(c=>c.lifecycle==='active'&&!data.rules.some(r=>r.client_id===c.id));
  const selected=page.tab||'todo';
- root.append(e('div',{class:'heading'},e('div',{},e('span',{class:'eyebrow'},'A little attention, at the right moment'),e('h1',{},'Reminders'),p('Keep the conversations you want to have in view.','muted')),button('Add reminder',run(ctx,()=>editReminder(ctx)),'primary')));
- const tabs=e('nav',{class:'workspace-tabs reminder-tabs','aria-label':'Reminders'});
+ root.append(e('div',{class:'heading'},e('div',{},e('span',{class:'eyebrow'},_mgAdminText('A little attention, at the right moment')),e('h1',{},_mgAdminText('Reminders')),p(_mgAdminText('Keep the conversations you want to have in view.'),'muted')),button(_mgAdminText('Add reminder'),run(ctx,()=>editReminder(ctx)),'primary')));
+ const tabs=e('nav',{class:'workspace-tabs reminder-tabs','aria-label':_mgAdminText('Reminders')});
  for(const [id,label,count]of [['todo','To do',todo.length],['upcoming','Upcoming',upcoming.length],['completed','Completed',completed.length],['clients','Clients',null],['templates','Templates',null]]){
   const b=button(label+(count!==null?' ('+count+')':''),()=>ctx.go({view:'reminders',tab:id}),'tab'+(id===selected?' selected':''));if(id===selected)b.setAttribute('aria-current','page');tabs.append(b);
  }root.append(tabs);
  if(selected==='templates'){
-  root.append(e('div',{class:'workspace-section-heading'},p('Included for new clients. Existing clients keep their own settings.','muted'),button('New template',run(ctx,()=>editReminder(ctx,{templateMode:true})))));
+  root.append(e('div',{class:'workspace-section-heading'},p(_mgAdminText('Included for new clients. Existing clients keep their own settings.'),'muted'),button(_mgAdminText('New template'),run(ctx,()=>editReminder(ctx,{templateMode:true})))));
   for(const standard of [true,false]){
    const choices=data.templates.filter(t=>!!t.standard===standard);if(!choices.length)continue;
    root.append(e('h2',{class:'reminder-settings-section'},standard?'Standard reminders':'Add when useful'));
@@ -164,11 +165,11 @@ export function renderReminders(ctx,page={}){
   }return;
  }
  if(selected==='clients'){
-  const filter=e('input',{type:'search',placeholder:'Find a client…','aria-label':'Find reminder client'}),list=e('div',{class:'reminder-client-list'});root.append(p('The standard set is prefilled for active clients. Adjust each person’s settings here.','muted'),filter,list);
+  const filter=e('input',{type:'search',placeholder:_mgAdminText('Find a client…'),'aria-label':_mgAdminText('Find reminder client')}),list=e('div',{class:'reminder-client-list'});root.append(p(_mgAdminText('The standard set is prefilled for active clients. Adjust each person’s settings here.'),'muted'),filter,list);
   const draw=()=>{list.replaceChildren();for(const client of clients.filter(c=>(c.name+' '+c.email).toLowerCase().includes(filter.value.toLowerCase())).toSorted((a,b)=>Number(data.rules.some(r=>r.client_id===a.id))-Number(data.rules.some(r=>r.client_id===b.id))||a.name.localeCompare(b.name))){
    const rules=data.rules.filter(r=>r.client_id===client.id),active=rules.filter(r=>r.enabled),last=data.items.filter(i=>i.client_id===client.id&&i.status==='done').toSorted((a,b)=>b.completed_at-a.completed_at)[0];
-   list.append(e('article',{class:'panel panelbody reminder-client-row'},e('div',{class:'avatar'},initials(client.name)),e('div',{class:'reminder-client-main'},e('h3',{},client.name),p(!rules.length?'Starts when coaching is active':active.length?active.length+' enabled · '+(rules.length-active.length)+' paused':'All reminders paused','field-note'),p(last?'Last reminder done '+when(last.completed_at):'No reminder completed yet','field-note')),e('div',{class:'reminder-actions'},whatsappReminderLink(client),button('Settings',()=>ctx.go({view:'client',id:client.id,tab:'reminders'}),rules.length?'secondary':'primary'))));
-  }if(!list.childElementCount)list.append(p('No matching clients.','empty-state'));};filter.addEventListener('input',draw);draw();return;
+   list.append(e('article',{class:'panel panelbody reminder-client-row'},e('div',{class:'avatar'},initials(client.name)),e('div',{class:'reminder-client-main'},e('h3',{},client.name),p(!rules.length?'Starts when coaching is active':active.length?active.length+' enabled · '+(rules.length-active.length)+' paused':'All reminders paused','field-note'),p(last?'Last reminder done '+when(last.completed_at):'No reminder completed yet','field-note')),e('div',{class:'reminder-actions'},whatsappReminderLink(client),button(_mgAdminText('Settings'),()=>ctx.go({view:'client',id:client.id,tab:'reminders'}),rules.length?'secondary':'primary'))));
+  }if(!list.childElementCount)list.append(p(_mgAdminText('No matching clients.'),'empty-state'));};filter.addEventListener('input',draw);draw();return;
  }
  const items=selected==='upcoming'?upcoming:selected==='completed'?completed:todo;
  if(selected==='todo'){

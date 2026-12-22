@@ -1,0 +1,101 @@
+import {getLanguage} from '../i18n/core.js';
+import {adminText as t} from './text.js';
+import {renderReferrals} from './referrals.js';
+import {renderReminders} from './reminders.js';
+import {mountWorkspace,loadWorkspaceStyles,renderDesk,renderRequestsPage,renderProgrammes} from './workspace.js';
+import {createReferences} from './references.js';
+import {renderWorkspaceSettings,applyAdminAppearance} from './settings.js';
+import {renderInbox} from './inbox.js';
+import {previewDocument} from './document-preview.js';
+import {renderSavedPlans} from './plans.js';
+import {openAdminSession} from './auth.js';
+import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
+import {icon} from './icons.js';
+import {dialog,confirmPanel} from './dialog.js';
+import {renderClients,inviteClient} from './clients.js';
+import {renderClient} from './client.js';
+import {renderCheckins} from './checkins.js';
+import {renderPayments} from './payments.js';
+const IDLE=600000;
+export async function startAdmin({app,api,downloadFile}){
+ document.body.classList.add('management-body','mg-workspace');await loadWorkspaceStyles();document.title='Coach workspace | Milan Grubor Coaching';app.setAttribute('aria-live','off');let status,configuration;try{configuration=await fetch('/api/security-config',{cache:'no-store'}).then(response=>response.json());}catch{configuration={adminAuth:{accessEnabled:true}};}
+ const monogram=(message='')=>e('div',{class:'admin-monogram-screen',role:'status'},e('span',{class:'monogram','aria-hidden':'true'}),message?p(message):null);
+ const loading=()=>monogram();
+ app.replaceChildren(loading());
+ try{status=await api('admin/status');}catch(error){
+  if(configuration.adminAuth?.accessRequired&&!configuration.adminAuth?.accessEnabled){app.replaceChildren(monogram('Administrator passkey setup is required.'));return;}
+  if(configuration.adminAuth?.accessEnabled){
+   app.replaceChildren(e('div',{class:'admin-login-screen'},loading()));
+   try{let loggedOutAt=0;try{loggedOutAt=Number(sessionStorage.getItem('mg_admin_logged_out_at'))||0;}catch{}status=await openAdminSession(api,{loggedOutAt});try{sessionStorage.removeItem('mg_admin_logged_out_at');}catch{}history.replaceState(null,'','/admin'+location.hash);}catch(value){
+    const retry=()=>location.assign('/admin?sign_in='+Date.now()+location.hash);app.replaceChildren(e('div',{class:'admin-login-screen'},e('h1',{},t('Administrator sign in')),p('Your Cloudflare session needs to be renewed.'),button(t('Sign in'),retry,'')));return;
+   }
+  }else{
+   const errors=e('p',{class:'notice error',hidden:true,role:'alert'}),password=e('input',{type:'password',required:true,autocomplete:'current-password','aria-label':'Administrator password',placeholder:'Administrator password'}),submit=e('button',{type:'submit',class:'button'},'Sign in'),login=e('form',{class:'admin-login'},password,submit);app.replaceChildren(e('div',{class:'admin-login-screen'},e('h1',{},t('Administrator sign in')),p('Access is restricted to authorised representatives and employees of Milan Grubor Coaching.','lead'),login,errors));login.addEventListener('submit',async event=>{event.preventDefault();if(!login.reportValidity())return;submit.disabled=true;try{await api('admin/login',{password:password.value});password.value='';await startAdmin({app,api,downloadFile});}catch(value){errors.textContent=value.message;errors.hidden=false;submit.disabled=false;}});return;
+  }
+ }
+ app.replaceChildren(monogram(t('Welcome back')));
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,650));
+ let signedIn=true,lastActivity=status.sessionExpiresAt?Date.now()-Math.max(0,IDLE-(status.sessionExpiresAt-status.serverNow)):Date.now(),lastSent=Date.now(),heartbeat=null,interval,refreshInterval,clients=[],applicants=[],checkinData={checkins:[],awaiting:[]},billing={metrics:{},accounts:[],invoices:[]},requests={pauses:[],cancellations:[]},planReviews=[],workspaceRecords={followups:[],snoozes:[]},referralData={reviews:[]},retentionTasks=[],inboxCounts={applications:0,enquiries:0,total:0},refreshPromise=null,lastRefreshAt=0,lastSnapshot='',refreshVersion=0,appliedRefreshVersion=0,page={view:'overview'},generation=0;
+ const workspaceState={disposables:new Set()};const viewCache=new Map();let workspace;const clearViews=()=>{for(const view of workspaceState.disposables)view.dispose();workspaceState.disposables.clear();viewCache.clear();};
+ const shell=e('div',{class:'management-shell'}),sidebar=e('aside',{class:'management-sidebar'}),main=e('div',{class:'management-content'}),flash=e('div',{class:'management-flash',role:'status',hidden:true}),error=e('div',{class:'notice error',role:'alert',hidden:true}),content=e('div',{class:'management-view'}),nav=e('nav',{'aria-label':'Management navigation'}),session=e('span',{class:'session-countdown','aria-live':'off',title:'Automatic sign out after ten minutes without activity'});const menu=button('Menu',()=>{const open=shell.dataset.menuOpen!=='true';shell.dataset.menuOpen=String(open);menu.setAttribute('aria-expanded',String(open));},'management-menu-toggle');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','management-main-nav');nav.id='management-main-nav';sidebar.append(menu,e('a',{href:'/admin#view=overview',class:'management-wordmark',onclick:event=>{event.preventDefault();go({view:'overview'});}},e('span',{class:'monogram','aria-hidden':'true'}),e('span',{},t('Management'))),nav);
+ const hashNavigation=()=>go(Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+ const signOut=async(expired=false)=>{if(!signedIn)return;signedIn=false;try{sessionStorage.setItem('mg_admin_logged_out_at',String(Date.now()));}catch{}generation++;workspace?.dispose();clearViews();clearInterval(interval);clearInterval(refreshInterval);clearTimeout(heartbeat);for(const dialog of document.querySelectorAll('dialog.admin-dialog'))dialog.close('cancel');for(const type of activityTypes)document.removeEventListener(type,activity);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('focus',focusRefresh);window.removeEventListener('hashchange',hashNavigation);clients=[];checkinData={checkins:[],awaiting:[]};billing={};app.replaceChildren(e('div',{class:'admin-login-screen'},e('h1',{},t('Signed out')),p(expired?'Logged out due to inactivity.':'You are logged out.','session-information')));await fetch('/api/onboarding/admin/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)}).catch(()=>{});if(configuration.adminAuth?.accessEnabled&&configuration.adminAuth.logoutUrl)location.replace(configuration.adminAuth.logoutUrl+'?returnTo='+encodeURIComponent(location.origin+'/onboarding/signed-out?reason='+(expired?'inactivity':'logout')));else location.replace('/onboarding/signed-out?reason='+(expired?'inactivity':'logout'));};
+ const sendHeartbeat=()=>{heartbeat=null;if(!signedIn)return;lastSent=Date.now();api('admin/activity').catch(value=>{if(value.code==='unauthorised')signOut(true);});};
+ const activity=event=>{if(!event.isTrusted||!signedIn)return;if(Date.now()-lastActivity>=IDLE){signOut(true);return;}lastActivity=Date.now();if(Date.now()-lastSent>=15000){clearTimeout(heartbeat);sendHeartbeat();}else if(!heartbeat)heartbeat=setTimeout(sendHeartbeat,15000-(Date.now()-lastSent));};
+ const canRedraw=()=>!document.querySelector('[data-planner-editing=true],dialog[open],details[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);const focusRefresh=()=>{if(!document.hidden&&signedIn){if(Date.now()-lastActivity>=IDLE){signOut(true);return;}if(Date.now()-lastRefreshAt>=30000)refresh({renderView:canRedraw()});}};const visibility=()=>{if(!document.hidden)focusRefresh();};window.addEventListener('focus',focusRefresh);const activityTypes=['pointerdown','pointermove','keydown','input','wheel','touchstart'];for(const type of activityTypes)document.addEventListener(type,activity,{passive:true});document.addEventListener('visibilitychange',visibility);
+ const timer=()=>{const remaining=Math.max(0,IDLE-(Date.now()-lastActivity)),seconds=Math.ceil(remaining/1000);session.textContent='Session '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');session.classList.toggle('ending',remaining<60000);if(!remaining)signOut(true);};timer();interval=setInterval(timer,1000);
+ const footer=e('div',{class:'management-sidebar-bottom'},session,button(t('Settings'),()=>go({view:'settings'}),'nav-button'),button(t('Sign out'),()=>signOut(),'nav-button'));footer.children[1].prepend(icon('settings'));footer.children[2].prepend(icon('logout'));sidebar.append(footer);main.append(flash,error,content);shell.append(sidebar,main);app.replaceChildren(shell);
+ const tell=text=>{flash.textContent=text;flash.hidden=false;setTimeout(()=>{if(flash.textContent===text)flash.hidden=true;},7000);};
+ const showError=value=>{error.textContent=value.message;error.hidden=false;error.scrollIntoView({block:'center',behavior:'smooth'});if(value.code==='unauthorised')signOut(true);};
+ async function mutate(action,body,message){try{const result=await api(action,body);if(action==='admin/checkins/review'&&workspaceState.checkinDrafts)delete workspaceState.checkinDrafts[body.id];clearViews();if(message)tell(message);await refresh({fresh:true});return result;}catch(value){showError(value);throw value;}}
+ async function download(row,file){try{const manifest=await api('admin/manifest',{id:row.id}),entry=file?manifest.files.find(item=>item.id===file):manifest.files.findLast(item=>item.id==='contract-final')||manifest.files.find(item=>item.id==='document');if(!entry)throw new Error('This document is unavailable.');await downloadFile('admin/file',{id:row.id,file:entry.id},entry.name,true);}catch(value){showError(value);}}
+ const openPlanCopy=async(id,plan)=>{const {draftStore}=await import('../planner/drafts.js'),drafts=draftStore();if(drafts.load(id,plan.kind)){if(!await confirmPanel('Replace saved draft?',p('The previous browser draft is retained in draft history.'),'Replace draft'))return;drafts.backup(id,plan.kind);}const current=await api('admin/plans/bootstrap',{clientId:id});drafts.save(id,plan.kind,plan,current.versions.find(v=>v.kind===plan.kind)?.id||null);const copy=crypto.randomUUID();workspaceState.planCopies??=new Map();workspaceState.planCopies.set(copy,structuredClone(plan));await go({view:'client',id,tab:'plans',kind:plan.kind,copy});};
+ const context=()=>({toggleAppearance:()=>applyAdminAppearance(document.documentElement.dataset.theme==='light'?'dark':'light'),openPlanCopy,workspace,workspaceState,api,mutate,clients,applicants,checkinData,billing,requests,planReviews,workspaceRecords,referralData,retentionTasks,inboxCounts,invalidateViews:clearViews,status,configuration,dialog,confirmPanel,go,flash:tell,error:showError,download,preview:row=>previewDocument(context(),row),refresh,content,invite:()=>inviteClient(context())});
+ try{applyAdminAppearance(localStorage.getItem('mg_admin_appearance')||'black');}catch{applyAdminAppearance('black');}
+ workspace=mountWorkspace({shell,sidebar,main,content,nav,footer,getContext:context,signOut,session});
+ workspace.references=createReferences({workspace,getContext:context});const themeMedia=matchMedia('(prefers-color-scheme:light)'),themeChanged=()=>{if(document.body.dataset.workspaceTheme==='system')applyAdminAppearance('system');};themeMedia.addEventListener('change',themeChanged);const disposeWorkspace=workspace.dispose;workspace.dispose=()=>{themeMedia.removeEventListener('change',themeChanged);disposeWorkspace();};
+ function redrawNav(){workspace?.redraw();}
+ const cacheKey=value=>{const route={...value,interfaceLanguage:getLanguage()};if(route.view==='checkins'){route.tab||='review';if(!route.id&&route.tab!=='awaiting')route.id=checkinData.checkins.find(row=>route.tab==='reviewed'?row.reviewed_at:!row.reviewed_at)?.submission_id;}if(route.view==='client'){route.tab||='overview';if(route.tab==='plans'){route.kind||='nutrition';route.planTab||='editor';}}return new URLSearchParams(Object.entries(route).filter(([,v])=>v!==undefined&&v!==null).sort()).toString();};
+ async function render(){
+  if(!signedIn)return;const id=++generation;error.hidden=true;redrawNav();
+  const target={...page},key=cacheKey(target),cached=viewCache.get(key),viewRoot=cached||e('div',{class:'workspace-page'});
+  viewRoot.dataset.routeKey=key;content.replaceChildren(viewRoot);const ctx={...context(),content:viewRoot};
+  try{
+   if(!cached){
+    if(target.view==='inbox')await renderInbox(ctx,target);
+    else if(target.view==='plans')await renderSavedPlans(ctx,target);
+    else if(target.view==='client')await renderClient(ctx,target);
+    else if(target.view==='checkins')await renderCheckins(ctx,target);
+    else if(target.view==='clients'||target.view==='onboarding')renderClients(ctx,target);
+    else if(target.view==='referrals')await renderReferrals(ctx,target);
+    else if(target.view==='reminders')renderReminders(ctx,target);
+    else if(target.view==='payments')await renderPayments(ctx,target);
+    else if(target.view==='requests')renderRequestsPage(ctx);
+    else if(target.view==='programmes')renderProgrammes(ctx);
+    else if(target.view==='settings')await renderWorkspaceSettings(ctx);
+    else renderDesk(ctx,target);
+    if(viewRoot.querySelector('[data-planner-editing=true],.checkin-detail textarea,.applicant-review'))viewCache.set(key,viewRoot);
+   }
+   if(id!==generation)return;
+   await workspace.references.navigate(target);
+  }catch(value){if(id===generation)showError(value);}
+ }
+ async function go(next){
+  if(!signedIn)return;shell.dataset.menuOpen='false';menu.setAttribute('aria-expanded','false');
+  if(content.firstChild?.dataset.routeKey&&content.querySelector('[data-planner-editing=true],.checkin-detail textarea,.applicant-review'))viewCache.set(content.firstChild.dataset.routeKey,content.firstChild);
+  page={...next};if(['applications','applicant'].includes(page.view))page={...page,view:'inbox',tab:'applications'};if(page.view==='client'){page.tab||='overview';if(page.tab==='plans'){page.kind||='nutrition';page.planTab||='editor';}}workspace.remember(page);const params=new URLSearchParams(Object.entries(page).filter(([,value])=>value!==undefined));history.replaceState(null,'','/admin#'+params);
+  await refresh({fresh:true});
+ }
+ async function refresh({renderView=true,fresh=false}={}){
+  if(!signedIn)return;
+  try{
+   if(fresh||!refreshPromise)refreshPromise={id:++refreshVersion,promise:Promise.all([api('admin/list'),api('admin/checkins/list'),api('admin/billing/dashboard'),api('admin/requests/list'),api('admin/cancellations/list'),api('admin/plans/review-queue'),api('admin/plans/workspace-state'),api('admin/referrals/dashboard'),api('admin/retention-tasks'),api('admin/inbox/counts')])};
+   const pending=refreshPromise,results=await pending.promise;if(refreshPromise===pending)refreshPromise=null;if(!signedIn||pending.id<appliedRefreshVersion)return;appliedRefreshVersion=pending.id;
+   lastRefreshAt=Date.now();const snapshot=JSON.stringify(results),changed=snapshot!==lastSnapshot;lastSnapshot=snapshot;
+   clients=results[0].clients;applicants=results[0].applicants||[];checkinData=results[1];billing=results[2];requests={pauses:results[3].requests,cancellations:results[4].requests,followups:results[4].followups||[]};planReviews=results[5].reviews;workspaceRecords=results[6];referralData=results[7];retentionTasks=results[8].tasks||[];inboxCounts=results[9];
+   if(renderView&&(fresh||changed||!content.childElementCount))await render();else redrawNav();
+  }catch(value){refreshPromise=null;showError(value);}
+ }
+ window.addEventListener('hashchange',hashNavigation);
+ const params=new URLSearchParams(location.hash.slice(1));if(params.has('view'))page=Object.fromEntries(params);if(['applications','applicant'].includes(page.view))page={...page,view:'inbox',tab:'applications'};workspace.remember(page);await refresh();refreshInterval=setInterval(()=>{if(!document.hidden&&canRedraw())refresh();},30000);
+}

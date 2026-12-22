@@ -108,7 +108,7 @@ export function initPublicI18n(doc = document) {
     for (const element of doc.querySelectorAll('[data-contact-sentence]')) {
       const value=translatePublicText(element.dataset.contactSentence,language);
       if(element.textContent===value&&element.querySelector('[data-open-contact]'))continue;
-      const terms={en:/\bmessage\b/u,de:/\bschreib\b/u,fr:/m[’']écrire/u,sr:/\bpiši\b/u};
+      const terms={en:/\bmessage\b/u,de:/\bschreib(?:en)?\b/u,fr:/m[’']écrire|écris-moi/u,sr:/\bpiši\b/u};
       const match=value.match(terms[normalizeLanguage(language)]||terms.en);
       if(!match){element.textContent=value;continue;}
       const button=doc.createElement('button');button.type='button';button.className='contact-word';button.dataset.openContact='';button.textContent=match[0];

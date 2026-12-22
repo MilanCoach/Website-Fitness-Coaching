@@ -15,6 +15,7 @@ function fixture(markup, path = '/') {
 }
 
 test('all public pages switch through four languages and restore the exact English content',async () => {
+  assert.equal(translatePublicText('Coaching','sr'),'Coaching');
   for (const file of ['index.html','faq.html','application.html','privacy-policy.html','legal-notice.html']) {
     const f = fixture(await source(file), '/' + file);
     try {
@@ -35,6 +36,41 @@ test('all public pages switch through four languages and restore the exact Engli
       assert.equal(f.doc.title,originalTitle);
     } finally {f.close();}
   }
+});
+
+test('the published onboarding step uses the approved source and translates its complete paragraph',async () => {
+  const f=fixture(await source('index.html'));
+  try {
+    const paragraph=f.doc.querySelector('.enquiry-after > div:nth-of-type(2) p');
+    const english="Fill out a quick questionnaire, set up your app and I'll take it from there.";
+    assert.equal(paragraph.textContent,english);
+    initPublicI18n(f.doc);
+    for (const language of ['de','fr','sr']) {
+      setLanguage(language);
+      assert.notEqual(paragraph.textContent,english);
+      assert.equal(paragraph.textContent,translatePublicText(english,language));
+    }
+    setLanguage('en');
+    assert.equal(paragraph.textContent,english);
+  } finally {f.close();}
+});
+
+test('the approved contact wording retains its working inline action in every language',async () => {
+  const f=fixture(await source('index.html'));
+  try {
+    initPublicI18n(f.doc);
+    for (const language of ['en','de','fr','sr']) {
+      setLanguage(language);
+      const sentence=f.doc.querySelector('[data-contact-sentence]');
+      assert.equal(sentence.textContent,translatePublicText(sentence.dataset.contactSentence,language));
+      const button=sentence.querySelector('button[data-open-contact]');
+      assert.ok(button,language+' keeps the contact action');
+      let opened=false;
+      f.doc.addEventListener('click',event=>{if(event.target.closest('[data-open-contact]'))opened=true;},{once:true});
+      button.click();
+      assert.equal(opened,true);
+    }
+  } finally {f.close();}
 });
 
 test('translation preserves visitor input, identifiers, private output and the source of dynamic controls',async () => {
@@ -115,7 +151,7 @@ test('inline validation and native field validity follow language changes withou
     const input=f.doc.getElementById('email');f.win.CoachValidation.setFieldError(input,'invalid_email');
     assert.equal(input.validationMessage,'L’adresse e-mail saisie n’est pas valide.');
     setLanguage('sr');
-    assert.equal(input.validationMessage,'Uneta imejl adresa nije ispravna.');
+    assert.equal(input.validationMessage,'Uneta mejl adresa nije ispravna.');
     assert.equal(f.doc.getElementById('email-error').textContent,input.validationMessage);
     assert.equal(input.value,'not-an-email');
   } finally {f.close();}

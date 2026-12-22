@@ -1,3 +1,4 @@
+import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 
 export const guarded=(ctx,fn)=>async()=>{try{return await fn();}catch(error){ctx.error(error);}};
@@ -20,10 +21,10 @@ export async function editContacts(ctx,client){
  });
 }
 export function privateNote(ctx,target){
- const root=e('section',{class:'panel panelbody'},e('h3',{},'Private onboarding note'));
+ const root=e('section',{class:'panel panelbody'},e('h3',{},_mgAdminText('Private onboarding note')));
  void guarded(ctx,async()=>{
-  let saved=await api(ctx,'onboarding-note',target);const input=e('textarea',{rows:3,maxlength:20000,'aria-label':'Private onboarding note'});input.value=saved.note;
-  const status=p('Visible only to administrators.','muted'),save=button('Save note',guarded(ctx,async()=>{save.disabled=true;try{saved=await api(ctx,'onboarding-note-save',{...target,note:input.value,revision:saved.revision});status.textContent='Saved '+dateTime(saved.updated_at);}finally{save.disabled=false;}}));root.append(input,status,save);
+  let saved=await api(ctx,'onboarding-note',target);const input=e('textarea',{rows:3,maxlength:20000,'aria-label':_mgAdminText('Private onboarding note')});input.value=saved.note;
+  const status=p(_mgAdminText('Visible only to administrators.'),'muted'),save=button(_mgAdminText('Save note'),guarded(ctx,async()=>{save.disabled=true;try{saved=await api(ctx,'onboarding-note-save',{...target,note:input.value,revision:saved.revision});status.textContent='Saved '+dateTime(saved.updated_at);}finally{save.disabled=false;}}));root.append(input,status,save);
  })();return root;
 }
 export async function followup(ctx,row=null){
@@ -41,9 +42,9 @@ export async function snooze(ctx,task,restore=false){
  return ctx.dialog('Snooze work',task.title,[{name:'date',label:'Return on',type:'date',min:today()}],'Snooze',async values=>save(new Date(values.date+'T09:00:00').getTime()));
 }
 export function identityChecks(ctx,clientId){
- const root=e('section',{class:'panel panelbody'},e('h3',{},'Identity verification')),list=e('div');root.append(p('A private record of your check. Setup and recovery still require their own confirmation.','muted'),list);
- const draw=async()=>{const {checks}=await api(ctx,'identity-checks',{clientId});list.replaceChildren();for(const row of checks)list.append(e('div',{class:'listrow'},e('div',{},e('strong',{},row.method),p(dateTime(row.verified_at)+' · '+row.verified_by,'muted'),row.note?p(row.note):null)));if(!checks.length)list.append(p('No independent checks recorded.','muted'));};
- root.append(button('Record identity check',guarded(ctx,()=>ctx.dialog('Record identity check','Record how you independently confirmed this person’s identity. Do not copy identity-document numbers or upload identity documents.',[
+ const root=e('section',{class:'panel panelbody'},e('h3',{},_mgAdminText('Identity verification'))),list=e('div');root.append(p(_mgAdminText('A private record of your check. Setup and recovery still require their own confirmation.'),'muted'),list);
+ const draw=async()=>{const {checks}=await api(ctx,'identity-checks',{clientId});list.replaceChildren();for(const row of checks)list.append(e('div',{class:'listrow'},e('div',{},e('strong',{},row.method),p(dateTime(row.verified_at)+' · '+row.verified_by,'muted'),row.note?p(row.note):null)));if(!checks.length)list.append(p(_mgAdminText('No independent checks recorded.'),'muted'));};
+ root.append(button(_mgAdminText('Record identity check'),guarded(ctx,()=>ctx.dialog('Record identity check','Record how you independently confirmed this person’s identity. Do not copy identity-document numbers or upload identity documents.',[
   {name:'method',label:'How identity was checked',placeholder:'For example: video call with the client'},
   {name:'note',label:'Private note',type:'textarea',required:false,maxlength:2000},
   {name:'verified',label:'I have completed this identity check.',type:'checkbox'}
@@ -56,14 +57,14 @@ export async function revokePasskey(ctx,clientId,key,last){
  ],'Revoke passkey',async values=>{await api(ctx,'revoke-passkey',{clientId,id:key.id,...values});await refresh(ctx);});
 }
 export function archiveVerification(ctx){
- const root=e('section',{class:'panel panelbody'},e('h3',{},'Mac archive verification')),status=e('div');
- const draw=async()=>{const {job}=await api(ctx,'archive-status');status.replaceChildren();if(!job){status.append(p('No dashboard verification requested yet.','muted'));return;}status.append(p(job.state==='queued'?'Queued — waiting for Mac sync':job.state==='running'?'Verifying archive on the Mac':job.state==='passed'?'Archive verification passed':'Archive verification needs attention',job.state==='failed'?'status-danger':'muted'),p('Requested '+dateTime(job.requestedAt)+(job.completedAt?' · Completed '+dateTime(job.completedAt):''),'muted'));if(job.state==='running'&&job.leaseUntil<Date.now())status.append(p('The Mac stopped reporting. The next sync can resume this request.','muted'));if(job.result)status.append(p((job.result.archiveVerified??job.result.existing)+' archived files verified · '+job.result.copied+' downloaded · '+job.result.failed+' failed · '+job.result.blocked+' withheld'));};
- root.append(status,p('The updated Mac sync process performs this check when it next runs.','muted'),e('div',{class:'row'},button('Recheck Mac archive',guarded(ctx,async()=>{await api(ctx,'archive-request');await draw();})),button('Refresh status',guarded(ctx,draw))));void guarded(ctx,draw)();const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}void guarded(ctx,draw)();},15000);ctx.workspaceState?.disposables?.add({dispose(){clearInterval(timer);}});return root;
+ const root=e('section',{class:'panel panelbody'},e('h3',{},_mgAdminText('Mac archive verification'))),status=e('div');
+ const draw=async()=>{const {job}=await api(ctx,'archive-status');status.replaceChildren();if(!job){status.append(p(_mgAdminText('No dashboard verification requested yet.'),'muted'));return;}status.append(p(job.state==='queued'?'Queued — waiting for Mac sync':job.state==='running'?'Verifying archive on the Mac':job.state==='passed'?'Archive verification passed':'Archive verification needs attention',job.state==='failed'?'status-danger':'muted'),p('Requested '+dateTime(job.requestedAt)+(job.completedAt?' · Completed '+dateTime(job.completedAt):''),'muted'));if(job.state==='running'&&job.leaseUntil<Date.now())status.append(p(_mgAdminText('The Mac stopped reporting. The next sync can resume this request.'),'muted'));if(job.result)status.append(p((job.result.archiveVerified??job.result.existing)+' archived files verified · '+job.result.copied+' downloaded · '+job.result.failed+' failed · '+job.result.blocked+' withheld'));};
+ root.append(status,p(_mgAdminText('The updated Mac sync process performs this check when it next runs.'),'muted'),e('div',{class:'row'},button(_mgAdminText('Recheck Mac archive'),guarded(ctx,async()=>{await api(ctx,'archive-request');await draw();})),button(_mgAdminText('Refresh status'),guarded(ctx,draw))));void guarded(ctx,draw)();const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}void guarded(ctx,draw)();},15000);ctx.workspaceState?.disposables?.add({dispose(){clearInterval(timer);}});return root;
 }
 export function businessDefaults(ctx){
- const root=e('section',{class:'panel panelbody'},e('h2',{},'Business & delivery defaults')),summary=e('div');let data;
+ const root=e('section',{class:'panel panelbody'},e('h2',{},_mgAdminText('Business & delivery defaults'))),summary=e('div');let data;
  const draw=async()=>{data=await api(ctx,'defaults');const v=data.values;summary.replaceChildren(p('Monthly fee: €'+(v.monthlyMinor/100).toFixed(2)+' · Initial assessment: €'+(v.assessmentMinor/100).toFixed(2)),p('Response window: '+v.responseHours+' hours · Default check-in delivery: '+v.checkinChannel.replaceAll('_',' '),'muted'));};
- root.append(summary,p('Changes apply to future invitations and their contract snapshots. Existing agreements keep their original terms.','muted'),button('Edit defaults',guarded(ctx,async()=>{if(!data)return;const v=data.values;await ctx.dialog('Business & delivery defaults','',[
+ root.append(summary,p(_mgAdminText('Changes apply to future invitations and their contract snapshots. Existing agreements keep their original terms.'),'muted'),button(_mgAdminText('Edit defaults'),guarded(ctx,async()=>{if(!data)return;const v=data.values;await ctx.dialog('Business & delivery defaults','',[
   ...[['street','Street address'],['postcodeCity','Postcode and city'],['phone','Business phone'],['taxNumber','Tax number']].map(([name,label])=>({name,label,value:v[name],required:false})),
   {name:'monthly',label:'Default monthly fee (EUR)',type:'number',min:0,step:.01,value:v.monthlyMinor/100},
   {name:'assessment',label:'Initial assessment amount (EUR)',type:'number',min:0,max:50,step:.01,value:v.assessmentMinor/100},

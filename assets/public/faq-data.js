@@ -5,7 +5,7 @@ window.MGCoachingFAQ = [
     "number": 1,
     "category": "Training",
     "question": "Do I need training experience?",
-    "answer": "No. If you've never trained before, I'll help you learn how to perform exercises, how hard to train and how to recognise progress. If you've been training for years, we can spend more time looking at the finer details. Your experience determines where we start, not whether I can coach you."
+    "answer": "No. If you've never trained before, I'll help you learn how to perform exercises, how hard to train and how to recognise progress. If you've been training for years, we can spend more time looking at the finer details. Your experience determines only where we start, not whether I can coach you."
   },
   {
     "id": "faq-02",

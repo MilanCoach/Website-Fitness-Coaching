@@ -82,7 +82,7 @@ export const questionnaireRows=[
   "Email",
   "E-Mail",
   "E-mail",
-  "Imejl"
+  "Mejl"
  ],
  [
   "Message Milan on WhatsApp",
@@ -94,7 +94,7 @@ export const questionnaireRows=[
   "Email Milan",
   "Milan eine E-Mail schreiben",
   "Envoyer un e-mail à Milan",
-  "Pošalji Milanu imejl"
+  "Pošalji Milanu mejl"
  ],
  [
   "Choose your view",

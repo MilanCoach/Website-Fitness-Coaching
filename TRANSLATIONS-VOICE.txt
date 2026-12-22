@@ -1,0 +1,63 @@
+MG COACHING — VOICE REFERENCE
+22 December 2026
+
+English is the source. Keep its meaning, viewpoint, emphasis and level of
+certainty. Three English changes were approved with the translation review:
+- Fill out a quick questionnaire, set up your app and I'll take it from there.
+- If you'd like to go through it with me, just message me.
+- Your experience determines only where we start, not whether I can coach you.
+
+All ten passages in the author's returned translation review are reviewed:
+use edited versions and accept unchanged versions. The optional review-button
+statuses do not change that approval.
+
+The voice
+- Direct, personal, and written as the author writes in conversation.
+- Preserve connected sentences, fragments and understated asides. Do not
+  automatically split them into polished sentences or added punchlines.
+- Add no enthusiasm, urgency, reassurance, filler or claims absent from English.
+- Everyday vocabulary matters more than a dictionary's possible meanings.
+  A technically correct word can still sound institutional in this context.
+- Emotional phrases need idiomatic equivalents. A word-for-word translation of
+  “pleasant service” can sound commercial: “macht es viel angenehmer” and
+  “je mnogo prijatnije” were preferred.
+- Keep the intended speaker and perspective. “Feeling cared for” in the
+  hypothetical good-coach answer refers to how the author would feel as a client.
+- “Doing fitness” includes training, nutrition and the rest of the practice;
+  do not narrow it to time spent training.
+
+German
+Use du. Prefer the author's ordinary phrasing in its context, for example
+“ich glaube” in the payment email, “willst” and “ruhig schreiben” in an
+invitation. Do not insert particles such as “schon” solely to manufacture a
+conversational tone. The shorter onboarding instruction is intentional.
+“fängts” is an approved colloquial form. Keep the reviewed wording exactly;
+do not make an additional grammar pass over the author's accepted text.
+
+Serbian
+Use Latin-script Serbian and the author's register rather than literary or
+institutional prose. “coaching” is an intentional English loan. The approved
+app copy also uses “check-in”. Everyday choices include “naplata”, “slobodno
+mi piši”, “lupim neko vreme”, and shortened forms such as “imat” and “trebo”.
+Do not treat every such choice as a universal ban on another word: context
+matters. In a plain negative alternative, preserve ili rather than adding
+the emphasis of niti. In the reviewed have-construction, the author prefers
+imati / imat. Preserve that choice without imposing it on unrelated verbs.
+Keep the reviewed grammar, spacing, contractions and loose sentence flow.
+The author's returned text is authoritative even when a formal grammar pass
+would choose something else.
+
+French
+Use tu for the individual client and the same direct, welcoming level of
+familiarity as English. Keep genuine plural references, such as both people
+receiving a referral credit. Do not invent SMS spellings or slang as a stand-in
+for personality. The author cannot yet assess French register as confidently,
+so take particular care with idioms and implicit meanings.
+
+Implementation
+Translate source-owned labels and prose only. Keep client names, answers,
+notes, food data, custom questions, existing agreements and signed records
+verbatim. Keep functional routes, field names, units, variables, dates and
+billing rules separate from their displayed labels.
+When wording changes length, check the actual desktop and phone layouts.
+Provide screenshots for meaningful formatting changes.

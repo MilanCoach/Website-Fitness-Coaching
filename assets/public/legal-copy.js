@@ -43,7 +43,7 @@ export const rows = {
   "Coaching": [
     "Coaching",
     "Coaching",
-    "Trening"
+    "Coaching"
   ],
   "Newsletter": [
     "Newsletter",

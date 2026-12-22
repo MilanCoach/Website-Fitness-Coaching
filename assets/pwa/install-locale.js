@@ -9,19 +9,19 @@ export const installRows=[
  [
   "Install the app.",
   "Installiere die App.",
-  "Installez l’application.",
+  "Installe l’application.",
   "Instaliraj aplikaciju."
  ],
  [
   "Your training, nutrition and coaching.",
   "Dein Training, deine Ernährung und dein Coaching.",
-  "Votre entraînement, votre nutrition et votre coaching.",
-  "Tvoj trening, ishrana i podrška trenera."
+  "Ton entraînement, ta nutrition et ton coaching.",
+  "Tvoj trening, ishrana i coaching."
  ],
  [
   "One place, right on your Home Screen.",
   "Alles an einem Ort, direkt auf deinem Home-Bildschirm.",
-  "Tout au même endroit, sur votre écran d’accueil.",
+  "Tout au même endroit, sur ton écran d’accueil.",
   "Sve na jednom mestu, na početnom ekranu."
  ],
  [
@@ -33,19 +33,19 @@ export const installRows=[
  [
   "Install from your phone’s browser. No app store needed.",
   "Installiere sie über den Browser deines Smartphones. Kein App-Store nötig.",
-  "Installez-la depuis le navigateur de votre téléphone. Aucune boutique d’applications nécessaire.",
+  "Installe-la depuis le navigateur de ton téléphone. Aucune boutique d’applications nécessaire.",
   "Instaliraj je preko pregledača na telefonu. Prodavnica aplikacija nije potrebna."
  ],
  [
   "Open in your browser",
   "Im Browser öffnen",
-  "Ouvrir dans votre navigateur",
+  "Ouvrir dans ton navigateur",
   "Otvori u pregledaču"
  ],
  [
   "Use Safari or Chrome to install MG Coaching.",
   "Verwende Safari oder Chrome, um MG Coaching zu installieren.",
-  "Utilisez Safari ou Chrome pour installer MG Coaching.",
+  "Utilise Safari ou Chrome pour installer MG Coaching.",
   "Koristi Safari ili Chrome da instaliraš MG Coaching."
  ],
  [
@@ -63,7 +63,7 @@ export const installRows=[
  [
   "On your iPhone, go to",
   "Öffne auf deinem iPhone",
-  "Sur votre iPhone, ouvrez",
+  "Sur ton iPhone, ouvre",
   "Na svom iPhone-u otvori"
  ],
  [
@@ -75,13 +75,13 @@ export const installRows=[
  [
   "Tap Share",
   "Tippe auf Teilen",
-  "Touchez Partager",
+  "Touche Partager",
   "Dodirni Podeli"
  ],
  [
   ", choose",
   ", wähle",
-  ", choisissez",
+  ", choisis",
   ", izaberi"
  ],
  [
@@ -123,13 +123,13 @@ export const installRows=[
  [
   "Tap MG Coaching on your Home Screen and use your passkey.",
   "Tippe auf MG Coaching auf deinem Home-Bildschirm und melde dich mit deinem Passkey an.",
-  "Touchez MG Coaching sur votre écran d’accueil et utilisez votre clé d’accès.",
+  "Touche MG Coaching sur ton écran d’accueil et utilise ta clé d’accès.",
   "Dodirni MG Coaching na početnom ekranu i koristi svoj pristupni ključ."
  ],
  [
   "Show me how",
   "Zeig mir, wie",
-  "Montrez-moi comment",
+  "Montre-moi comment",
   "Pokaži mi kako"
  ],
  [
@@ -141,7 +141,7 @@ export const installRows=[
  [
   "Follow the guide on your iPhone.",
   "Folge der Anleitung auf deinem iPhone.",
-  "Suivez le guide sur votre iPhone.",
+  "Suis le guide sur ton iPhone.",
   "Prati uputstva na svom iPhone-u."
  ],
  [
@@ -153,13 +153,13 @@ export const installRows=[
  [
   "Tap",
   "Tippe auf",
-  "Touchez",
+  "Touche",
   "Dodirni"
  ],
  [
   ", then confirm in Chrome. Open the new app icon and sign in with your passkey.",
   ", bestätige dann in Chrome. Öffne das neue App-Symbol und melde dich mit deinem Passkey an.",
-  ", puis confirmez dans Chrome. Ouvrez la nouvelle icône et connectez-vous avec votre clé d’accès.",
+  ", puis confirme dans Chrome. Ouvre la nouvelle icône et connecte-toi avec ta clé d’accès.",
   ", pa potvrdi u Chrome-u. Otvori novu ikonu aplikacije i prijavi se pristupnim ključem."
  ],
  [
@@ -177,43 +177,43 @@ export const installRows=[
  [
   "Chrome will ask you to confirm.",
   "Chrome bittet dich um Bestätigung.",
-  "Chrome vous demandera de confirmer.",
+  "Chrome te demandera de confirmer.",
   "Chrome će tražiti potvrdu."
  ],
  [
   "Scan the code to continue on your Android phone.",
   "Scanne den Code, um auf deinem Android-Smartphone fortzufahren.",
-  "Scannez le code pour continuer sur votre téléphone Android.",
+  "Scanne le code pour continuer sur ton téléphone Android.",
   "Skeniraj kod da nastaviš na svom Android telefonu."
  ],
  [
   "No install button? Use Chrome’s menu",
   "Kein Installationsknopf? Nutze das Chrome-Menü",
-  "Pas de bouton d’installation ? Utilisez le menu de Chrome",
+  "Pas de bouton d’installation ? Utilise le menu de Chrome",
   "Nema dugmeta za instalaciju? Koristi Chrome-ov meni"
  ],
  [
   "Open MG Coaching in",
   "Öffne MG Coaching in",
-  "Ouvrez MG Coaching dans",
+  "Ouvre MG Coaching dans",
   "Otvori MG Coaching u pregledaču"
  ],
  [
   "on your Android phone.",
   "auf deinem Android-Smartphone.",
-  "sur votre téléphone Android.",
+  "sur ton téléphone Android.",
   "na svom Android telefonu."
  ],
  [
   "Tap the browser menu",
   "Tippe auf das Browsermenü",
-  "Touchez le menu du navigateur",
+  "Touche le menu du navigateur",
   "Dodirni meni pregledača"
  ],
  [
   "and choose",
   "und wähle",
-  "et choisissez",
+  "et choisis",
   "i izaberi"
  ],
  [
@@ -237,31 +237,31 @@ export const installRows=[
  [
   "Confirm, then open MG Coaching from your Home Screen.",
   "Bestätige und öffne MG Coaching dann über deinen Home-Bildschirm.",
-  "Confirmez, puis ouvrez MG Coaching depuis votre écran d’accueil.",
+  "Confirme, puis ouvre MG Coaching depuis ton écran d’accueil.",
   "Potvrdi, pa otvori MG Coaching sa početnog ekrana."
  ],
  [
   "If MG Coaching is already installed, use its app icon.",
   "Wenn MG Coaching bereits installiert ist, nutze das App-Symbol.",
-  "Si MG Coaching est déjà installé, utilisez son icône.",
+  "Si MG Coaching est déjà installé, utilise son icône.",
   "Ako je MG Coaching već instaliran, koristi njegovu ikonu."
  ],
  [
   "Copy this link and open it in your browser",
   "Kopiere diesen Link und öffne ihn im Browser",
-  "Copiez ce lien et ouvrez-le dans votre navigateur",
+  "Copie ce lien et ouvre-le dans ton navigateur",
   "Kopiraj ovu vezu i otvori je u pregledaču"
  ],
  [
   "Continue on your phone",
   "Auf deinem Smartphone fortfahren",
-  "Continuer sur votre téléphone",
+  "Continuer sur ton téléphone",
   "Nastavi na telefonu"
  ],
  [
   "Scan with your phone’s camera.",
   "Scanne mit der Kamera deines Smartphones.",
-  "Scannez avec l’appareil photo de votre téléphone.",
+  "Scanne avec l’appareil photo de ton téléphone.",
   "Skeniraj kamerom svog telefona."
  ],
  [
@@ -279,7 +279,7 @@ export const installRows=[
  [
   "MG Coaching is available on iPhone and Android phones. Use your phone to install and sign in.",
   "MG Coaching ist für iPhones und Android-Smartphones verfügbar. Installiere die App auf deinem Smartphone und melde dich dort an.",
-  "MG Coaching est disponible sur iPhone et téléphones Android. Utilisez votre téléphone pour l’installer et vous connecter.",
+  "MG Coaching est disponible sur iPhone et téléphones Android. Utilise ton téléphone pour l’installer et te connecter.",
   "MG Coaching je dostupan na iPhone i Android telefonima. Koristi telefon za instalaciju i prijavu."
  ],
  [
@@ -303,13 +303,13 @@ export const installRows=[
  [
   "Use the app online straight away",
   "Die App sofort online nutzen",
-  "Utilisez l’application en ligne immédiatement",
+  "Utilise l’application en ligne immédiatement",
   "Odmah koristi aplikaciju preko interneta"
  ],
  [
   "Offline setup is separate from installation. When you need it, sign in and open",
   "Der Offline-Zugriff wird separat eingerichtet. Melde dich bei Bedarf an und öffne",
-  "L’accès hors ligne se configure séparément de l’installation. Lorsque vous en avez besoin, connectez-vous et ouvrez",
+  "L’accès hors ligne se configure séparément de l’installation. Lorsque tu en as besoin, connecte-toi et ouvre",
   "Pristup bez interneta se podešava odvojeno od instalacije. Kada ti zatreba, prijavi se i otvori"
  ],
  [
@@ -321,13 +321,13 @@ export const installRows=[
  [
   ". Follow the setup there to save plans on this phone.",
   ". Folge dort den Schritten, um Pläne auf diesem Smartphone zu speichern.",
-  ". Suivez les étapes pour enregistrer vos programmes sur ce téléphone.",
+  ". Suis les étapes pour enregistrer tes programmes sur ce téléphone.",
   ". Prati korake da sačuvaš planove na ovom telefonu."
  ],
  [
   "Your browser and passkey provider need to support encrypted offline access. The app checks them during setup.",
   "Dein Browser und dein Passkey-Anbieter müssen verschlüsselten Offline-Zugriff unterstützen. Die App prüft das bei der Einrichtung.",
-  "Votre navigateur et votre fournisseur de clés d’accès doivent prendre en charge l’accès chiffré hors ligne. L’application le vérifie pendant la configuration.",
+  "Ton navigateur et ton fournisseur de clés d’accès doivent prendre en charge l’accès chiffré hors ligne. L’application le vérifie pendant la configuration.",
   "Pregledač i pružalac pristupnih ključeva moraju da podržavaju šifrovan pristup bez interneta. Aplikacija to proverava prilikom podešavanja."
  ],
  [
@@ -351,7 +351,7 @@ export const installRows=[
  [
   "Connect at least every seven days to renew offline access. Keep the app open after reconnecting to sync saved changes. Unsynced changes may be lost if the app’s local data is cleared or your passkey becomes unavailable.",
   "Verbinde dich mindestens alle sieben Tage mit dem Internet, um den Offline-Zugriff zu erneuern. Lass die App danach geöffnet, um gespeicherte Änderungen zu synchronisieren. Nicht synchronisierte Änderungen können verloren gehen, wenn lokale App-Daten gelöscht werden oder dein Passkey nicht mehr verfügbar ist.",
-  "Connectez-vous au moins tous les sept jours pour renouveler l’accès hors ligne. Gardez l’application ouverte après la reconnexion pour synchroniser les modifications. Les modifications non synchronisées peuvent être perdues si les données locales sont effacées ou si votre clé d’accès devient indisponible.",
+  "Connecte-toi au moins tous les sept jours pour renouveler l’accès hors ligne. Garde l’application ouverte après la reconnexion pour synchroniser les modifications. Les modifications non synchronisées peuvent être perdues si les données locales sont effacées ou si ta clé d’accès devient indisponible.",
   "Poveži se najmanje jednom u sedam dana da obnoviš pristup bez interneta. Ostavi aplikaciju otvorenu nakon povezivanja da sinhronizuješ izmene. Nesinhronizovane izmene mogu biti izgubljene ako se obrišu lokalni podaci ili pristupni ključ postane nedostupan."
  ],
  [
@@ -369,7 +369,7 @@ export const installRows=[
  [
   "Use that app’s menu to open the link in your browser, or copy the link and paste it into Safari on iPhone or Chrome on Android. Installation and passkey sign-in may not work inside another app’s browser.",
   "Öffne den Link über das Menü dieser App in deinem Browser oder kopiere ihn in Safari auf dem iPhone bzw. Chrome auf Android. Installation und Passkey-Anmeldung funktionieren im Browser einer anderen App möglicherweise nicht.",
-  "Utilisez le menu de cette application pour ouvrir le lien dans votre navigateur, ou copiez-le dans Safari sur iPhone ou Chrome sur Android. L’installation et la connexion par clé d’accès peuvent ne pas fonctionner dans le navigateur intégré d’une autre application.",
+  "Utilise le menu de cette application pour ouvrir le lien dans ton navigateur, ou copie-le dans Safari sur iPhone ou Chrome sur Android. L’installation et la connexion par clé d’accès peuvent ne pas fonctionner dans le navigateur intégré d’une autre application.",
   "Kroz meni te aplikacije otvori vezu u svom pregledaču ili je kopiraj u Safari na iPhone-u ili Chrome na Androidu. Instalacija i prijava pristupnim ključem možda neće raditi u ugrađenom pregledaču druge aplikacije."
  ],
  [
@@ -381,7 +381,7 @@ export const installRows=[
  [
   "In Safari, tap Share. Depending on your Safari layout, you may need to open the Page Menu first. Scroll down the actions list. If Add to Home Screen is missing, choose Edit Actions to add it. The “Show me how” guide illustrates both Safari layouts.",
   "Tippe in Safari auf Teilen. Je nach Safari-Ansicht musst du zuerst das Seitenmenü öffnen. Scrolle in der Aktionsliste nach unten. Fehlt „Zum Home-Bildschirm“, füge es über „Aktionen bearbeiten“ hinzu. Die Anleitung „Zeig mir, wie“ zeigt beide Safari-Ansichten.",
-  "Dans Safari, touchez Partager. Selon votre disposition, vous devrez peut-être d’abord ouvrir le menu de la page. Faites défiler les actions. Si « Sur l’écran d’accueil » manque, ajoutez-le via « Modifier les actions ». Le guide « Montrez-moi comment » illustre les deux dispositions de Safari.",
+  "Dans Safari, touche Partager. Selon ta disposition, tu devras peut-être d’abord ouvrir le menu de la page. Fais défiler les actions. Si « Sur l’écran d’accueil » manque, ajoute-le via « Modifier les actions ». Le guide « Montre-moi comment » illustre les deux dispositions de Safari.",
   "U Safariju dodirni Podeli. U zavisnosti od rasporeda, možda prvo treba da otvoriš Meni stranice. Pomeri listu radnji nadole. Ako nema opcije „Dodaj na početni ekran“, dodaj je kroz „Uredi radnje“. Vodič „Pokaži mi kako“ prikazuje oba Safari rasporeda."
  ],
  [
@@ -393,7 +393,7 @@ export const installRows=[
  [
   "Offline access is optional. You can use MG Coaching online with a provider that supports passkey sign-in. Offline access needs additional support, which is checked during its separate setup in the app. You can keep your usual password manager for your other accounts.",
   "Offline-Zugriff ist optional. Du kannst MG Coaching online mit einem Anbieter nutzen, der Passkey-Anmeldung unterstützt. Für Offline-Zugriff ist zusätzliche Unterstützung nötig, die bei der separaten Einrichtung in der App geprüft wird. Deinen gewohnten Passwortmanager kannst du für andere Konten behalten.",
-  "L’accès hors ligne est facultatif. Vous pouvez utiliser MG Coaching en ligne avec un fournisseur compatible avec les clés d’accès. Le mode hors ligne nécessite des fonctions supplémentaires, vérifiées lors de sa configuration séparée dans l’application. Vous pouvez garder votre gestionnaire habituel pour vos autres comptes.",
+  "L’accès hors ligne est facultatif. Tu peux utiliser MG Coaching en ligne avec un fournisseur compatible avec les clés d’accès. Le mode hors ligne nécessite des fonctions supplémentaires, vérifiées lors de sa configuration séparée dans l’application. Tu peux garder ton gestionnaire habituel pour tes autres comptes.",
   "Pristup bez interneta je opcioni. MG Coaching možeš da koristiš preko interneta sa pružaocem koji podržava prijavu pristupnim ključem. Za rad bez interneta je potrebna dodatna podrška, koju aplikacija proverava tokom posebnog podešavanja. Za druge naloge možeš da zadržiš svoj uobičajeni menadžer lozinki."
  ],
  [
@@ -405,19 +405,19 @@ export const installRows=[
  [
   "The coaching app is available on iPhone and Android phones. You can still",
   "Die Coaching-App ist für iPhones und Android-Smartphones verfügbar. Auf jedem Gerät kannst du weiterhin",
-  "L’application est disponible sur iPhone et téléphones Android. Vous pouvez toujours",
+  "L’application est disponible sur iPhone et téléphones Android. Tu peux toujours",
   "Aplikacija je dostupna na iPhone i Android telefonima. I dalje možeš da"
  ],
  [
   "cancel your contract",
   "deinen Vertrag kündigen",
-  "résilier votre contrat",
+  "résilier ton contrat",
   "otkažeš ugovor"
  ],
  [
   "submit a withdrawal",
   "einen Widerruf einreichen",
-  "exercer votre droit de rétractation",
+  "exercer ton droit de rétractation",
   "odustaneš od ugovora"
  ],
  [
@@ -435,19 +435,19 @@ export const installRows=[
  [
   "Use “Can’t sign in?” on the app’s sign-in screen, or",
   "Wähle „Anmeldung nicht möglich?“ auf der Anmeldeseite der App oder",
-  "Utilisez « Impossible de vous connecter ? » sur l’écran de connexion, ou",
+  "Utilise « Impossible de te connecter ? » sur l’écran de connexion, ou",
   "Koristi „Ne možeš da se prijaviš?“ na ekranu za prijavu ili"
  ],
  [
   "contact Milan",
   "kontaktiere Milan",
-  "contactez Milan",
+  "contacte Milan",
   "kontaktiraj Milana"
  ],
  [
   ". Use the passkey created during your coaching setup.",
   ". Nutze den Passkey, den du bei der Coaching-Einrichtung erstellt hast.",
-  ". Utilisez la clé d’accès créée lors de la mise en place de votre coaching.",
+  ". Utilise la clé d’accès créée lors de la mise en place de ton coaching.",
   ". Koristi pristupni ključ koji si napravio pri početnom podešavanju."
  ],
  [
@@ -471,19 +471,19 @@ export const installRows=[
  [
   "Add to your Home Screen",
   "Zu deinem Home-Bildschirm hinzufügen",
-  "Ajouter à votre écran d’accueil",
+  "Ajouter à ton écran d’accueil",
   "Dodaj na početni ekran"
  ],
  [
   "See where to tap in Safari, then follow on your iPhone.",
   "Sieh dir an, wo du in Safari tippen musst, und folge den Schritten auf deinem iPhone.",
-  "Repérez les boutons dans Safari, puis suivez les étapes sur votre iPhone.",
+  "Repère les boutons dans Safari, puis suis les étapes sur ton iPhone.",
   "Pogledaj gde da dodirneš u Safariju, pa prati korake na svom iPhone-u."
  ],
  [
   "Illustration · your Safari layout may look different.",
   "Illustration · Deine Safari-Ansicht kann abweichen.",
-  "Illustration · La disposition de votre Safari peut différer.",
+  "Illustration · La disposition de ton Safari peut différer.",
   "Ilustracija · Raspored Safarija može da izgleda drugačije."
  ],
  [
@@ -615,61 +615,61 @@ export const installRows=[
  [
   "Installation confirmed. Open MG Coaching from your Home Screen.",
   "Installation bestätigt. Öffne MG Coaching über deinen Home-Bildschirm.",
-  "Installation confirmée. Ouvrez MG Coaching depuis votre écran d’accueil.",
+  "Installation confirmée. Ouvre MG Coaching depuis ton écran d’accueil.",
   "Instalacija je potvrđena. Otvori MG Coaching sa početnog ekrana."
  ],
  [
   "Installation requested. Once it finishes, open MG Coaching from your Home Screen.",
   "Installation angefordert. Öffne MG Coaching nach Abschluss über deinen Home-Bildschirm.",
-  "Installation demandée. Une fois terminée, ouvrez MG Coaching depuis votre écran d’accueil.",
+  "Installation demandée. Une fois terminée, ouvre MG Coaching depuis ton écran d’accueil.",
   "Instalacija je zatražena. Kada se završi, otvori MG Coaching sa početnog ekrana."
  ],
  [
   "Installation cancelled. You can still install from Chrome’s menu below.",
   "Installation abgebrochen. Du kannst die App weiterhin über das unten gezeigte Chrome-Menü installieren.",
-  "Installation annulée. Vous pouvez toujours l’installer depuis le menu Chrome ci-dessous.",
+  "Installation annulée. Tu peux toujours l’installer depuis le menu Chrome ci-dessous.",
   "Instalacija je otkazana. I dalje možeš da instaliraš aplikaciju kroz Chrome-ov meni prikazan ispod."
  ],
  [
   "Chrome couldn’t open the install prompt. Use the browser menu below.",
   "Chrome konnte den Installationsdialog nicht öffnen. Nutze das unten gezeigte Browsermenü.",
-  "Chrome n’a pas pu ouvrir la demande d’installation. Utilisez le menu du navigateur ci-dessous.",
+  "Chrome n’a pas pu ouvrir la demande d’installation. Utilise le menu du navigateur ci-dessous.",
   "Chrome nije mogao da otvori zahtev za instalaciju. Koristi meni pregledača prikazan ispod."
  ],
  [
   "Use the app icon on your Home Screen for the installed experience.",
   "Öffne die installierte App über das Symbol auf deinem Home-Bildschirm.",
-  "Utilisez l’icône sur votre écran d’accueil pour ouvrir l’application installée.",
+  "Utilise l’icône sur ton écran d’accueil pour ouvrir l’application installée.",
   "Koristi ikonu na početnom ekranu da otvoriš instaliranu aplikaciju."
  ],
  [
   "Continue in Chrome to install MG Coaching and sign in with your passkey.",
   "Öffne den Link in Chrome, um MG Coaching zu installieren und dich mit deinem Passkey anzumelden.",
-  "Continuez dans Chrome pour installer MG Coaching et vous connecter avec votre clé d’accès.",
+  "Continue dans Chrome pour installer MG Coaching et te connecter avec ta clé d’accès.",
   "Nastavi u Chrome-u da instaliraš MG Coaching i prijaviš se pristupnim ključem."
  ],
  [
   "Continue to the MG Coaching installation page in Chrome on your phone.",
   "Öffne die MG-Coaching-Installationsseite in Chrome auf deinem Smartphone.",
-  "Continuez vers la page d’installation de MG Coaching dans Chrome sur votre téléphone.",
+  "Continue vers la page d’installation de MG Coaching dans Chrome sur ton téléphone.",
   "Nastavi do stranice za instalaciju MG Coaching-a u Chrome-u na telefonu."
  ],
  [
   "If Chrome doesn’t offer an install button, use its browser menu to install MG Coaching. You can also open the app online.",
   "Wenn Chrome keinen Installationsknopf anzeigt, installiere MG Coaching über das Browsermenü. Du kannst die App auch online öffnen.",
-  "Si Chrome ne propose pas de bouton d’installation, utilisez son menu. Vous pouvez aussi ouvrir l’application en ligne.",
+  "Si Chrome ne propose pas de bouton d’installation, utilise son menu. Tu peux aussi ouvrir l’application en ligne.",
   "Ako Chrome ne nudi dugme za instalaciju, koristi njegov meni da instaliraš MG Coaching. Možeš i da otvoriš aplikaciju preko interneta."
  ],
  [
   "If Safari shows a Page Menu instead, open it and choose Share.",
   "Zeigt Safari stattdessen ein Seitenmenü an, öffne es und wähle Teilen.",
-  "Si Safari affiche plutôt un menu de page, ouvrez-le et choisissez Partager.",
+  "Si Safari affiche plutôt un menu de page, ouvre-le et choisis Partager.",
   "Ako Safari umesto toga prikazuje Meni stranice, otvori ga i izaberi Podeli."
  ],
  [
   "Can’t find it? Scroll to Edit Actions to add it to the list.",
   "Du findest es nicht? Füge es über „Aktionen bearbeiten“ zur Liste hinzu.",
-  "Vous ne le trouvez pas ? Descendez jusqu’à Modifier les actions pour l’ajouter.",
+  "Tu ne le trouves pas ? Descends jusqu’à Modifier les actions pour l’ajouter.",
   "Ne možeš da ga nađeš? Pomeri do Uredi radnje da ga dodaš na listu."
  ],
  [
@@ -681,13 +681,13 @@ export const installRows=[
  [
   "Afterwards, open MG Coaching from your Home Screen and sign in.",
   "Öffne MG Coaching anschließend über deinen Home-Bildschirm und melde dich an.",
-  "Ouvrez ensuite MG Coaching depuis votre écran d’accueil et connectez-vous.",
+  "Ouvre ensuite MG Coaching depuis ton écran d’accueil et connecte-toi.",
   "Zatim otvori MG Coaching sa početnog ekrana i prijavi se."
  ],
  [
   "You know where to tap.",
   "Du weißt jetzt, wo du tippen musst.",
-  "Vous savez où toucher.",
+  "Tu sais où toucher.",
   "Sada znaš gde da dodirneš."
  ],
  [
@@ -741,14 +741,14 @@ export const installRows=[
  [
   "Scroll down in Safari’s actions list",
   "Scrolle in Safaris Aktionsliste nach unten",
-  "Faites défiler les actions de Safari",
+  "Fais défiler les actions de Safari",
   "Pomeri listu radnji u Safariju nadole"
  ],
  [
   "Training. Nutrition. Coaching.",
   "Training. Ernährung. Coaching.",
   "Entraînement. Nutrition. Coaching.",
-  "Trening. Ishrana. Podrška trenera."
+  "Trening. Ishrana. Coaching."
  ],
  [
   "If this option appears, keep it switched on to open MG Coaching as an app.",
@@ -759,7 +759,7 @@ export const installRows=[
  [
   "Ready for your",
   "Bereit für deinen",
-  "Prêt pour votre",
+  "Prêt pour ton",
   "Spremno za tvoj"
  ],
  [
@@ -771,13 +771,13 @@ export const installRows=[
  [
   "Follow the steps in Safari.",
   "Folge den Schritten in Safari.",
-  "Suivez les étapes dans Safari.",
+  "Suis les étapes dans Safari.",
   "Prati korake u Safariju."
  ],
  [
   "Then open the app and sign in.",
   "Öffne dann die App und melde dich an.",
-  "Puis ouvrez l’application et connectez-vous.",
+  "Puis ouvre l’application et connecte-toi.",
   "Zatim otvori aplikaciju i prijavi se."
  ],
  [
@@ -819,13 +819,13 @@ export const installRows=[
  [
   "Use {browser}. Open this link in your browser using this app’s menu, or copy it below.",
   "Verwende {browser}. Öffne diesen Link über das Menü dieser App in deinem Browser oder kopiere ihn unten.",
-  "Utilisez {browser}. Ouvrez ce lien dans votre navigateur via le menu de cette application, ou copiez-le ci-dessous.",
+  "Utilise {browser}. Ouvre ce lien dans ton navigateur via le menu de cette application, ou copie-le ci-dessous.",
   "Koristi {browser}. Otvori ovu vezu u svom pregledaču kroz meni ove aplikacije ili je kopiraj ispod."
  ],
  [
   "Safari on your iPhone",
   "Safari auf deinem iPhone",
-  "Safari sur votre iPhone",
+  "Safari sur ton iPhone",
   "Safari na svom iPhone-u"
  ],
  [
@@ -855,7 +855,7 @@ export const installRows=[
  [
   "Open MG Coaching from your",
   "Öffne MG Coaching über deinen",
-  "Ouvrez MG Coaching depuis votre",
+  "Ouvre MG Coaching depuis ton",
   "Otvori MG Coaching sa svog"
  ],
  [
@@ -867,19 +867,19 @@ export const installRows=[
  [
   "and sign in with your passkey.",
   "und melde dich mit deinem Passkey an.",
-  "et connectez-vous avec votre clé d’accès.",
+  "et connecte-toi avec ta clé d’accès.",
   "i prijavi se pristupnim ključem."
  ],
  [
   "In Safari, tap",
   "Tippe in Safari auf",
-  "Dans Safari, touchez",
+  "Dans Safari, touche",
   "U Safariju dodirni"
  ],
  [
   "Scroll down the Share menu and tap",
   "Scrolle im Teilen-Menü nach unten und tippe auf",
-  "Faites défiler le menu Partager et touchez",
+  "Fais défiler le menu Partager et touche",
   "Pomeri meni Podeli nadole i dodirni"
  ],
  [
@@ -891,31 +891,31 @@ export const installRows=[
  [
   "switched on if shown, then tap",
   "aktiviert, falls angezeigt, und tippe dann auf",
-  "activé si l’option apparaît, puis touchez",
+  "activé si l’option apparaît, puis touche",
   "uključeno ako se pojavi, pa dodirni"
  ],
  [
   "Follow those steps in",
   "Folge diesen Schritten in",
-  "Suivez ces étapes dans",
+  "Suis ces étapes dans",
   "Prati te korake u"
  ],
  [
   ", then open MG Coaching from your Home Screen.",
   ", öffne MG Coaching dann über deinen Home-Bildschirm.",
-  ", puis ouvrez MG Coaching depuis votre écran d’accueil.",
+  ", puis ouvre MG Coaching depuis ton écran d’accueil.",
   ", pa otvori MG Coaching sa početnog ekrana."
  ],
  [
   "Tap Safari’s",
   "Tippe in Safari auf das",
-  "Touchez le",
+  "Touche le",
   "Dodirni Safari"
  ],
  [
   ", then choose",
   ", wähle dann",
-  ", puis choisissez",
+  ", puis choisis",
   ", pa izaberi"
  ],
  [
@@ -939,8 +939,8 @@ export const installRows=[
  [
   "Install MG Coaching on your iPhone or Android phone. Your training, nutrition and coaching in one place.",
   "Installiere MG Coaching auf deinem iPhone oder Android-Smartphone. Dein Training, deine Ernährung und dein Coaching an einem Ort.",
-  "Installez MG Coaching sur votre iPhone ou téléphone Android. Votre entraînement, votre nutrition et votre coaching au même endroit.",
-  "Instaliraj MG Coaching na iPhone ili Android telefonu. Trening, ishrana i podrška trenera na jednom mestu."
+  "Installe MG Coaching sur ton iPhone ou téléphone Android. Ton entraînement, ta nutrition et ton coaching au même endroit.",
+  "Instaliraj MG Coaching na iPhone ili Android telefonu. Trening, ishrana i coaching na jednom mestu."
  ]
 ];
 const dictionary=new Map(installRows.map(row=>[row[0],row]));

@@ -2473,7 +2473,7 @@ export const nutritionTranslations=[
   "Recording unavailable. Reconnect and reopen this check-in.",
   "Aufnahme nicht verfügbar. Verbinde dich erneut und öffne diesen Check-in wieder.",
   "Enregistrement indisponible. Reconnecte-toi et rouvre ce bilan.",
-  "Snimak nije dostupan. Poveži se ponovo i otvori ovaj izveštaj."
+  "Snimak nije dostupan. Poveži se ponovo i otvori ovaj check-in."
  ],
  [
   "Finish or delete this recording before submitting.",

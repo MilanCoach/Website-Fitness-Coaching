@@ -89,6 +89,20 @@ test('legacy profile reads discard the retired food language while preserving pr
  assert.equal(preferences.foodLanguage,'fr');
 });
 
+test('translated client-directory controls leave a client name matching a UI label untouched',async()=>{
+ const {renderClients}=await import('../assets/admin/clients.js');
+ const root=document.createElement('section'),client={id:'copy-boundary',name:'Invite client',email:'qa@example.invalid',lifecycle:'active'};
+ const ctx={content:root,clients:[client],billing:{accounts:[]},invite(){},go(){}};
+ for(const [language,title]of [['de','Klienten'],['sr','Klijenti']]){
+  setLanguage(language);root.replaceChildren();renderClients(ctx,{view:'clients'});
+  assert.equal(root.querySelector('h1').textContent,title);
+  assert.equal(root.querySelector('.client-directory-name').textContent,'Invite client');
+  assert.equal(root.querySelector('input').getAttribute('placeholder'),adminText('Search clients',language));
+  assert.equal(client.name,'Invite client');
+ }
+ setLanguage('en');
+});
+
 test('blocked storage and storage quota errors retain language in the current window',()=>{
  const originalWindow=globalThis.window,originalDocument=globalThis.document;
  try{

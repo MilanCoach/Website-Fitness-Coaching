@@ -5,6 +5,15 @@ import {checkinRows,checkinText} from '../assets/check-in/locale.js';
 import {installRows} from '../assets/pwa/install-locale.js';
 import {pwaRows,pwaText} from '../assets/pwa/locale.js';
 import {tr} from '../assets/training/locale.js';
+import {demoText,demoFormat} from '../assets/public/demo-i18n.js';
+
+test('the public demo shares current copy and leaves interpolation values verbatim',()=>{
+ assert.equal(demoText('Training enjoyment','sr'),'Uživanje u treningu');
+ assert.equal(demoText('Check-ins','sr'),'Check-in');
+ assert.equal(demoFormat('{answered} of {total} questions answered',{answered:2,total:6},'sr'),'Odgovoreno na 2 od 6 pitanja');
+ assert.equal(demoFormat('Description for {name}',{name:'Training'},'sr'),'Opis za Training');
+ assert.equal(demoFormat('{answered}/{total} answered',{answered:2},'de'),'2/{total} beantwortet');
+});
 
 const tokens=text=>[...text.matchAll(/\{(\w+)\}/g)].map(match=>match[1]).sort();
 test('check-in and offline dictionaries keep all four languages and interpolation fields aligned',()=>{
@@ -44,7 +53,7 @@ test('check-in language changes preserve answers and custom questions in saved d
   await form.flush();form.dispose();
   document.documentElement.lang='sr-Latn';
   form=await checkinForm({app:document.querySelector('#portal'),view,store,api});
-  assert.equal(document.querySelector('h1').textContent,'Nedeljni izveštaj');
+  assert.equal(document.querySelector('h1').textContent,'Nedeljni check-in');
   assert.ok(document.body.textContent.includes('Uživanje u treningu'));
   assert.equal(document.querySelector('textarea').value,'Keep Breakfast and all my words unchanged.');
   assert.equal(form.state.scores.trainingEnjoyment,4);
@@ -101,7 +110,7 @@ test('standalone legacy check-in language switching preserves unsaved text, rati
   assert.ok(document.body.textContent.includes('Regelmäßigkeit beim Training'));
   const note=document.querySelector('textarea[aria-label="Möchtest du etwas ergänzen oder fragen?"]');note.value='Unsaved text before language switch.';note.dispatchEvent(new Event('input'));
   setLanguage('sr');await new Promise(resolve=>setTimeout(resolve,30));
-  assert.equal(document.querySelector('h1').textContent,'Tvoj izveštaj');
+  assert.equal(document.querySelector('h1').textContent,'Tvoj check-in');
   assert.equal(document.querySelector('textarea[aria-label="Želiš li nešto da dodaš ili pitaš?"]').value,'Unsaved text before language switch.');
   assert.ok(document.body.textContent.includes('Breakfast-Save.txt'));
   assert.equal(document.querySelector('.checkin-file input').value,'Keep this description unchanged.');
@@ -127,12 +136,12 @@ test('installation language selector updates static copy and every step of its i
   assert.equal(document.querySelector('#guide-step-title').textContent,'Teilen-Taste finden');
   assert.ok(document.querySelector('#guide-step-text').textContent.includes('Tippe in Safari auf'));
   const language=document.querySelector('[data-install-language]');language.value='fr';language.dispatchEvent(new Event('change'));await new Promise(resolve=>setTimeout(resolve,10));
-  assert.equal(document.querySelector('h1').textContent.trim(),'Installez l’application.');
+  assert.equal(document.querySelector('h1').textContent.trim(),'Installe l’application.');
   assert.equal(document.querySelector('#guide-step-title').textContent,'Trouver le bouton Partager');
   assert.equal(document.querySelector('#guide-step-count').textContent,'Étape 1 sur 3');
   document.querySelector('#guide-next').click();await new Promise(resolve=>setTimeout(resolve,10));
   assert.equal(document.querySelector('#guide-step-title').textContent,'Sur l’écran d’accueil');
-  assert.ok(document.querySelector('#guide-step-text').textContent.includes('Faites défiler le menu Partager'));
+  assert.ok(document.querySelector('#guide-step-text').textContent.includes('Fais défiler le menu Partager'));
   document.querySelector('#guide-next').click();await new Promise(resolve=>setTimeout(resolve,10));
   assert.equal(document.querySelector('#guide-step-title').textContent,'Confirmer avec Ajouter');
   assert.equal(new URL(document.querySelector('#android-continue').href).searchParams.get('lang'),'fr');

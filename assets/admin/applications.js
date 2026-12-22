@@ -1,3 +1,4 @@
+import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {cancelApplicantCall} from './cancellation-emails.js';
 
@@ -43,7 +44,7 @@ export async function renderApplications(ctx,page={},options={}){
  if(requestedId)state.selected=requestedId;state.routeId=page.id||null;
  const root=e('section',{class:'applications-page','aria-label':plural}),heading=e('div',{class:'applications-heading'},e('div',{},e(options.embedded?'h2':'h1',{},plural),p(enquiry?'General questions sent through the contact form.':'Applications and introduction bookings, in one place.','applications-description'))),total=e('span',{class:'applications-total'}),feedback=e('div',{class:'applications-feedback',role:'status','aria-live':'polite',hidden:true}),error=e('p',{class:'applications-error',role:'alert',hidden:true});
  heading.append(total);
- const filters=e('div',{class:'applications-filters',role:'group','aria-label':'Filter '+nouns}),search=e('input',{id:'applications-search',type:'search',placeholder:'Search name or email','aria-label':'Search '+nouns,autocomplete:'off'});
+ const filters=e('div',{class:'applications-filters',role:'group','aria-label':'Filter '+nouns}),search=e('input',{id:'applications-search',type:'search',placeholder:_mgAdminText('Search name or email'),'aria-label':'Search '+nouns,autocomplete:'off'});
  search.value=state.query||'';
  const toolbar=e('div',{class:'applications-toolbar'},filters,e('label',{class:'applications-search'},e('span',{class:'applications-sr-only'},'Search '+nouns),search)),inbox=e('div',{class:'applications-inbox'}),queue=e('section',{class:'applications-queue','aria-label':singular+' list'}),queueHeading=e('div',{class:'applications-list-heading'}),list=e('div',{class:'applications-list'}),detail=e('article',{class:'applications-detail','aria-label':singular+' review'});
  queue.append(queueHeading,list);inbox.append(queue,detail);root.append(heading,toolbar,feedback,error,inbox);ctx.content.append(root);
@@ -98,7 +99,7 @@ export async function renderApplications(ctx,page={},options={}){
   queueHeading.replaceChildren(e('span',{},state.filter==='all'?'All '+nouns:statuses[state.filter]+' '+nouns),e('span',{},visible.length));
   if(!visible.length){
    const empty=e('div',{class:'applications-empty'},e('h2',{},state.query?'No matching '+nouns:state.filter==='archived'?'Nothing archived yet':'No '+(state.filter==='all'?'':statuses[state.filter].toLowerCase()+' ')+nouns),p(state.query?'Try a different name or email address.':state.filter==='archived'?plural+' you archive will appear here.':enquiry?'New contact messages will appear here.':'New applications and introduction bookings will appear here.'));
-   if(state.query)empty.append(button('Clear search',()=>{state.query='';search.value='';draw();},'quiet'));list.append(empty);drawEmptyDetail();return;
+   if(state.query)empty.append(button(_mgAdminText('Clear search'),()=>{state.query='';search.value='';draw();},'quiet'));list.append(empty);drawEmptyDetail();return;
   }
   if(!visible.some(row=>row.id===state.selected))state.selected=visible[0].id;
   for(const row of visible){
@@ -121,7 +122,7 @@ export async function renderApplications(ctx,page={},options={}){
   if(original.contactMethod&&original.contactMethod!==row.contact_method)facts.append(fact('Requested contact',methodOf(original.contactMethod)));
   if(original.start&&timestamp(original.start)!==timestamp(row.appointment_at))facts.append(fact('Originally requested time',when(original.start)+' · Europe/Berlin'));
   if(!facts.childElementCount)return null;
-  return e('section',{class:'applications-original'},e('h3',{},'Original submitted details'),facts);
+  return e('section',{class:'applications-original'},e('h3',{},_mgAdminText('Original submitted details')),facts);
  }
  function drawDetail(row){
   detail.replaceChildren();if(!row)return drawEmptyDetail();const status=statusOf(row);
@@ -136,9 +137,9 @@ export async function renderApplications(ctx,page={},options={}){
    announce(singular+' deleted.');draw();await reload();
   }),'danger');remove.classList.add('applications-delete');
   detail.append(e('header',{class:'applications-detail-heading'},title,remove));
-  const body=e('div',{class:'applications-detail-body'}),contacts=e('section',{class:'applications-contacts'},e('h3',{},'Contact details'),e('dl',{class:'applications-facts'},fact('Email address',contactLink('email',row.email)),enquiry?null:fact('WhatsApp number',contactLink('whatsapp',row.whatsapp_phone)),enquiry?null:fact('Preferred contact',methodOf(row.contact_method,row.contact_other)),row.time_zone||row.submitted?.timeZone?fact('Applicant’s time zone',row.time_zone||row.submitted.timeZone):null,row.referral_name?fact('Referred by',row.referral_name):null));
+  const body=e('div',{class:'applications-detail-body'}),contacts=e('section',{class:'applications-contacts'},e('h3',{},_mgAdminText('Contact details')),e('dl',{class:'applications-facts'},fact('Email address',contactLink('email',row.email)),enquiry?null:fact('WhatsApp number',contactLink('whatsapp',row.whatsapp_phone)),enquiry?null:fact('Preferred contact',methodOf(row.contact_method,row.contact_other)),row.time_zone||row.submitted?.timeZone?fact('Applicant’s time zone',row.time_zone||row.submitted.timeZone):null,row.referral_name?fact('Referred by',row.referral_name):null));
   body.append(contacts);
-  if(!enquiry&&row.linked_client_status){const stage=row.linked_client_status==='active'?'Active client':row.linked_client_status==='left'?'Former client':'In onboarding';body.append(e('section',{class:'applications-client-stage'},e('h3',{},stage),p('Linked when the contract invitation was sent.','muted'),action('Open client','open-client',()=>ctx.go({view:'client',id:row.client_id}),'quiet')));}
+  if(!enquiry&&row.linked_client_status){const stage=row.linked_client_status==='active'?'Active client':row.linked_client_status==='left'?'Former client':'In onboarding';body.append(e('section',{class:'applications-client-stage'},e('h3',{},stage),p(_mgAdminText('Linked when the contract invitation was sent.'),'muted'),action('Open client','open-client',()=>ctx.go({view:'client',id:row.client_id}),'quiet')));}
   const answers=e('div',{class:'applications-answers'});
   for(const [label,value]of[[enquiry?'Message':'Anything you’d like me to know?',row.message],['Your introduction',row.goals],['What has got in the way?',row.obstacles]])if(text(value))answers.append(messageSection(label,text(value)));
   if(!answers.childElementCount)answers.append(p(row.submission_available===false?'This older application did not retain its message.':'No introduction was provided.','applications-missing-message'));
@@ -146,12 +147,12 @@ export async function renderApplications(ctx,page={},options={}){
   const original=submittedDifferences(row);if(original)body.append(original);
   if(row.appointment_at||row.booking_state||row.meeting_url){
    const facts=e('dl',{class:'applications-facts'},row.appointment_at?fact('Date and time',when(row.appointment_at)+' · Europe/Berlin'):null,row.booking_state?fact('Booking status',text(row.booking_state).replaceAll('_',' ')):null),href=meetingHref(row.meeting_url);
-   if(row.meeting_url)facts.append(fact('Call link',href?e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'applications-contact-link'},'Open call link'):text(row.meeting_url)));
-   const booking=e('section',{class:'applications-booking'},e('h3',{},'Introduction booking'),facts);
+   if(row.meeting_url)facts.append(fact('Call link',href?e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'applications-contact-link'},_mgAdminText('Open call link')):text(row.meeting_url)));
+   const booking=e('section',{class:'applications-booking'},e('h3',{},_mgAdminText('Introduction booking')),facts);
    if(hasUpcomingCall(row))booking.append(action('Cancel call','cancel-call',()=>run(()=>cancelApplicantCall({...ctx,refresh:reload,error:fail},row)),'quiet'));
    body.append(booking);
   }
-  const note=e('textarea',{id:'applications-note',rows:3,maxlength:20000,'aria-label':'Private note',placeholder:'Anything to remember before you get in touch…'});note.value=own(state.drafts,row.id)?state.drafts[row.id]:row.note||'';
+  const note=e('textarea',{id:'applications-note',rows:3,maxlength:20000,'aria-label':_mgAdminText('Private note'),placeholder:_mgAdminText('Anything to remember before you get in touch…')});note.value=own(state.drafts,row.id)?state.drafts[row.id]:row.note||'';
   const noteStatus=p(note.value!==(row.note||'')?'Unsaved changes':'Only you can see these notes.','applications-note-status');
   note.addEventListener('input',()=>{state.drafts[row.id]=note.value;noteStatus.textContent=note.value!==(row.note||'')?'Unsaved changes':'Only you can see these notes.';});
   const saveNote=action('Save note','save-note',()=>run(async()=>{
@@ -159,7 +160,7 @@ export async function renderApplications(ctx,page={},options={}){
    try{await update(row.id,{note:value});}catch(problem){noteStatus.textContent='Unsaved changes';throw problem;}
    if(state.drafts[row.id]===value)delete state.drafts[row.id];announce('Private note saved.');await reload();
   }));
-  body.append(e('section',{class:'applications-notes'},e('div',{class:'applications-section-heading'},e('label',{for:'applications-note'},'Private notes'),e('span',{},'Only you')),note,e('div',{class:'applications-note-actions'},noteStatus,saveNote)));
+  body.append(e('section',{class:'applications-notes'},e('div',{class:'applications-section-heading'},e('label',{for:'applications-note'},_mgAdminText('Private notes')),e('span',{},_mgAdminText('Only you'))),note,e('div',{class:'applications-note-actions'},noteStatus,saveNote)));
   detail.append(body);
   const archive=status==='archived'?action('Restore','restore',()=>run(async()=>{const previous=row.archived_from===contacted?contacted:'new';await update(row.id,{status:previous});state.mobileDetail=false;announce(singular+' restored.');await reload();}),'quiet'):action('Archive','archive',()=>run(async()=>{
    const before=statusOf(row),previousFilter=state.filter;state.previousStatuses[row.id]=before;

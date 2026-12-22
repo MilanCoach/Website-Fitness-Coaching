@@ -5,19 +5,19 @@ export const checkinRows=[
   "Check-ins",
   "Check-ins",
   "Bilans",
-  "Izveštaji"
+  "Check-in"
  ],
  [
   "‹ Check-ins",
   "‹ Check-ins",
   "‹ Bilans",
-  "‹ Izveštaji"
+  "‹ Check-in"
  ],
  [
   "Your next check-in will appear here when it is ready.",
   "Dein nächster Check-in erscheint hier, sobald er bereit ist.",
-  "Votre prochain bilan apparaîtra ici dès qu’il sera prêt.",
-  "Tvoj sledeći izveštaj će se pojaviti ovde kada bude spreman."
+  "Ton prochain bilan apparaîtra ici dès qu’il sera prêt.",
+  "Tvoj sledeći check-in će se pojaviti ovde kada bude spreman."
  ],
  [
   "Overdue",
@@ -41,25 +41,25 @@ export const checkinRows=[
   "Fortnightly check-in",
   "Zweiwöchentlicher Check-in",
   "Bilan de quinzaine",
-  "Dvonedeljni izveštaj"
+  "Dvonedeljni check-in"
  ],
  [
   "Weekly check-in",
   "Wöchentlicher Check-in",
   "Bilan hebdomadaire",
-  "Nedeljni izveštaj"
+  "Nedeljni check-in"
  ],
  [
   "Continue check-in",
   "Check-in fortsetzen",
   "Continuer le bilan",
-  "Nastavi izveštaj"
+  "Nastavi check-in"
  ],
  [
   "Start check-in",
   "Check-in starten",
   "Commencer le bilan",
-  "Započni izveštaj"
+  "Započni check-in"
  ],
  [
   "Draft automatically saved",
@@ -71,7 +71,7 @@ export const checkinRows=[
   "Latest check-in",
   "Letzter Check-in",
   "Dernier bilan",
-  "Poslednji izveštaj"
+  "Poslednji check-in"
  ],
  [
   "Feedback available",
@@ -107,13 +107,13 @@ export const checkinRows=[
   "Previous check-ins",
   "Frühere Check-ins",
   "Bilans précédents",
-  "Prethodni izveštaji"
+  "Prethodni check-inovi"
  ],
  [
   "Check-in options",
   "Check-in-Optionen",
   "Options du bilan",
-  "Opcije izveštaja"
+  "Opcije check-ina"
  ],
  [
   "Draft saved",
@@ -125,7 +125,7 @@ export const checkinRows=[
   "Submit check-in",
   "Check-in absenden",
   "Envoyer le bilan",
-  "Pošalji izveštaj"
+  "Pošalji check-in"
  ],
  [
   "Saving…",
@@ -160,13 +160,13 @@ export const checkinRows=[
  [
   "This draft changed on another device. Your answers remain saved here. Reopen this check-in before submitting.",
   "Dieser Entwurf wurde auf einem anderen Gerät geändert. Deine Antworten bleiben hier gespeichert. Öffne diesen Check-in vor dem Absenden erneut.",
-  "Ce brouillon a été modifié sur un autre appareil. Vos réponses restent enregistrées ici. Rouvrez ce bilan avant de l’envoyer.",
-  "Ovaj nacrt je izmenjen na drugom uređaju. Tvoji odgovori su i dalje sačuvani ovde. Ponovo otvori ovaj izveštaj pre slanja."
+  "Ce brouillon a été modifié sur un autre appareil. Tes réponses restent enregistrées ici. Rouvre ce bilan avant de l’envoyer.",
+  "Ovaj nacrt je izmenjen na drugom uređaju. Tvoji odgovori su i dalje sačuvani ovde. Ponovo otvori ovaj check-in pre slanja."
  ],
  [
   "Finish or delete recordings before submitting.",
   "Beende oder lösche Aufnahmen vor dem Absenden.",
-  "Terminez ou supprimez les enregistrements avant l’envoi.",
+  "Terminez ou supprime les enregistrements avant l’envoi.",
   "Završi ili obriši snimke pre slanja."
  ],
  [
@@ -310,7 +310,7 @@ export const checkinRows=[
  [
   "Open this date in Nutrition in your client app.",
   "Öffne dieses Datum unter Ernährung in deiner App.",
-  "Ouvrez cette date dans la rubrique Nutrition de votre application.",
+  "Ouvre cette date dans la rubrique Nutrition de ton application.",
   "Otvori ovaj datum u odeljku Ishrana u svojoj aplikaciji."
  ],
  [
@@ -376,8 +376,8 @@ export const checkinRows=[
  [
   "How have you been feeling? Anything else you’d like your coach to know?",
   "Wie hast du dich gefühlt? Gibt es noch etwas, das dein Coach wissen sollte?",
-  "Comment vous êtes-vous senti ? Y a-t-il autre chose que vous aimeriez dire à votre coach ?",
-  "Kako si se osećao? Želiš li još nešto da kažeš treneru?"
+  "Comment tu te sens ces temps-ci ? Autre chose que tu aimerais dire à ton coach ?",
+  "Kako se osećaš ovih dana? Ima li još nešto što želiš da kažeš treneru?"
  ],
  [
   "Coach feedback",
@@ -388,8 +388,8 @@ export const checkinRows=[
  [
   "Your coach has reviewed this check-in.",
   "Dein Coach hat diesen Check-in geprüft.",
-  "Votre coach a consulté ce bilan.",
-  "Trener je pregledao ovaj izveštaj."
+  "Ton coach a regardé ce bilan.",
+  "Trener je pregledao ovaj check-in."
  ],
  [
   "Submitting…",
@@ -400,7 +400,7 @@ export const checkinRows=[
  [
   "Unable to submit. Your draft is saved.",
   "Absenden nicht möglich. Dein Entwurf ist gespeichert.",
-  "Envoi impossible. Votre brouillon est enregistré.",
+  "Envoi impossible. Ton brouillon est enregistré.",
   "Slanje nije uspelo. Nacrt je sačuvan."
  ],
  [
@@ -461,7 +461,7 @@ export const checkinRows=[
   "Removed from this check-in: {questions}.",
   "Aus diesem Check-in entfernt: {questions}.",
   "Retiré de ce bilan : {questions}.",
-  "Uklonjeno iz ovog izveštaja: {questions}."
+  "Uklonjeno iz ovog check-ina: {questions}."
  ],
  [
   "Bring back {question}",
@@ -533,7 +533,7 @@ export const checkinRows=[
   "Satisfaction with coaching",
   "Zufriedenheit mit dem Coaching",
   "Satisfaction du coaching",
-  "Zadovoljstvo treningom sa trenerom"
+  "Zadovoljstvo coachingom"
  ],
  [
   "Not enough comparable data",
@@ -556,26 +556,26 @@ export const checkinRows=[
  [
   "Use dates as YYYY-MM-DD or day.month.",
   "Verwende das Datumsformat JJJJ-MM-TT oder Tag.Monat.",
-  "Utilisez le format AAAA-MM-JJ ou jour.mois.",
+  "Utilise le format AAAA-MM-JJ ou jour.mois.",
   "Koristi datume u formatu GGGG-MM-DD ili dan.mesec."
  ],
  [
   "Every measurement must be dated within the check-in period shown above.",
   "Jede Messung muss im oben angezeigten Check-in-Zeitraum liegen.",
   "Chaque mesure doit être datée dans la période de bilan indiquée ci-dessus.",
-  "Svako merenje mora da bude iz perioda izveštaja prikazanog iznad."
+  "Svako merenje mora da bude iz perioda check-ina prikazanog iznad."
  ],
  [
   "Use only one measurement for each date. Remove any repeated day.",
   "Verwende nur eine Messung pro Datum. Entferne doppelte Tage.",
-  "Indiquez une seule mesure par date. Supprimez les jours répétés.",
+  "Indiquez une seule mesure par date. Supprime les jours répétés.",
   "Koristi samo jedno merenje po datumu. Ukloni ponovljene dane."
  ],
  [
   "Use one measurement per day within the displayed check-in period.",
   "Verwende eine Messung pro Tag innerhalb des angezeigten Zeitraums.",
   "Indiquez une mesure par jour dans la période affichée.",
-  "Koristi jedno merenje dnevno unutar prikazanog perioda izveštaja."
+  "Koristi jedno merenje dnevno unutar prikazanog perioda check-ina."
  ],
  [
   "Enter a valid weight in kg or lb.",
@@ -586,32 +586,32 @@ export const checkinRows=[
  [
   "Choose a score from 1 to 5, or leave it unanswered.",
   "Wähle eine Bewertung von 1 bis 5 oder lasse die Frage offen.",
-  "Choisissez une note de 1 à 5 ou laissez la question sans réponse.",
+  "Choisis une note de 1 à 5 ou laisse la question sans réponse.",
   "Izaberi ocenu od 1 do 5 ili ostavi bez odgovora."
  ],
  [
   "Use the private check-in link sent to you.",
   "Verwende deinen persönlichen Check-in-Link.",
-  "Utilisez le lien privé de bilan qui vous a été envoyé.",
-  "Koristi privatnu vezu za izveštaj koja ti je poslata."
+  "Utilise le lien privé de bilan qui t’a été envoyé.",
+  "Koristi privatnu vezu za check-in koja ti je poslata."
  ],
  [
   "Use the exact check-in link sent to you.",
   "Verwende genau den Check-in-Link, der dir geschickt wurde.",
-  "Utilisez le lien exact de bilan qui vous a été envoyé.",
-  "Koristi tačnu vezu za izveštaj koja ti je poslata."
+  "Utilise le lien exact de bilan qui t’a été envoyé.",
+  "Koristi tačnu vezu za check-in koja ti je poslata."
  ],
  [
   "Your check-in | Milan Grubor Coaching",
   "Dein Check-in | Milan Grubor Coaching",
-  "Votre bilan | Milan Grubor Coaching",
-  "Tvoj izveštaj | Milan Grubor Coaching"
+  "Ton bilan | Milan Grubor Coaching",
+  "Tvoj check-in | Milan Grubor Coaching"
  ],
  [
   "Your check-in",
   "Dein Check-in",
-  "Votre bilan",
-  "Tvoj izveštaj"
+  "Ton bilan",
+  "Tvoj check-in"
  ],
  [
   "A polished PDF version will be available to download after submission.",
@@ -621,9 +621,9 @@ export const checkinRows=[
  ],
  [
   "This is what it looks like. If you have any questions still, please message me on WhatsApp at +49 1520 4380224.",
-  "So sieht ein Hinweis aus. Wenn du noch Fragen hast, schreib mir auf WhatsApp unter +49 1520 4380224.",
-  "Voici à quoi cela ressemble. Si vous avez encore des questions, écrivez-moi sur WhatsApp au +49 1520 4380224.",
-  "Ovako izgleda savet. Ako i dalje imaš pitanja, piši mi na WhatsApp na +49 1520 4380224."
+  "So sieht das aus. Wenn du noch Fragen hast, kannst du mir auf WhatsApp unter +49 1520 4380224 schreiben.",
+  "Voilà à quoi ça ressemble. Si tu as encore des questions, écris-moi sur WhatsApp au +49 1520 4380224.",
+  "Ovako izgleda. Ako imaš još pitanja, slobodno mi piši na WhatsApp na +49 1520 4380224."
  ],
  [
   "Example tooltip",
@@ -634,25 +634,25 @@ export const checkinRows=[
  [
   "Throughout, you will see tooltips marked by ",
   "Im Fragebogen findest du Hinweise mit diesem Symbol: ",
-  "Tout au long du formulaire, vous verrez des infobulles signalées par ",
+  "Tout au long du formulaire, tu verras des infobulles signalées par ",
   "U obrascu ćeš videti savete označene simbolom "
  ],
  [
   " to help you. Simply click on them to reveal or close the tooltip.",
   " Klicke darauf, um den Hinweis zu öffnen oder zu schließen.",
-  " pour vous aider. Cliquez dessus pour ouvrir ou fermer l’infobulle.",
+  " pour t’aider. Clique dessus pour ouvrir ou fermer l’infobulle.",
   " koji ti pomažu. Dodirni ih da otvoriš ili zatvoriš savet."
  ],
  [
   "Before submission, your answers and selected files are saved only in this browser on this device. Drafts do not sync across devices.",
   "Vor dem Absenden werden deine Antworten und ausgewählten Dateien nur in diesem Browser auf diesem Gerät gespeichert. Entwürfe werden nicht zwischen Geräten synchronisiert.",
-  "Avant l’envoi, vos réponses et fichiers sélectionnés sont enregistrés uniquement dans ce navigateur sur cet appareil. Les brouillons ne sont pas synchronisés entre appareils.",
+  "Avant l’envoi, tes réponses et fichiers sélectionnés sont enregistrés uniquement dans ce navigateur sur cet appareil. Les brouillons ne sont pas synchronisés entre appareils.",
   "Pre slanja, tvoji odgovori i izabrane datoteke se čuvaju samo u ovom pregledaču na ovom uređaju. Nacrti se ne sinhronizuju između uređaja."
  ],
  [
   "After submission, your PDF and attachments are sent securely to Milan Grubor Coaching. This browser’s draft is deleted. This private invitation expires after seven days and stops working after submission.",
   "Nach dem Absenden werden deine PDF und Anhänge sicher an Milan Grubor Coaching übermittelt. Der Entwurf in diesem Browser wird gelöscht. Diese persönliche Einladung läuft nach sieben Tagen ab und funktioniert nach dem Absenden nicht mehr.",
-  "Après l’envoi, votre PDF et vos pièces jointes sont transmis de manière sécurisée à Milan Grubor Coaching. Le brouillon de ce navigateur est supprimé. Cette invitation privée expire après sept jours et cesse de fonctionner après l’envoi.",
+  "Après l’envoi, ton PDF et tes pièces jointes sont transmis de manière sécurisée à Milan Grubor Coaching. Le brouillon de ce navigateur est supprimé. Cette invitation privée expire après sept jours et cesse de fonctionner après l’envoi.",
   "Nakon slanja, PDF i prilozi se bezbedno šalju Milan Grubor Coaching-u. Nacrt iz ovog pregledača se briše. Ovaj privatni poziv ističe nakon sedam dana i prestaje da radi nakon slanja."
  ],
  [
@@ -664,7 +664,7 @@ export const checkinRows=[
  [
   "Draft storage is unavailable. Keep this page open until you submit.",
   "Entwurfsspeicher nicht verfügbar. Lass diese Seite bis zum Absenden geöffnet.",
-  "Le stockage du brouillon est indisponible. Gardez cette page ouverte jusqu’à l’envoi.",
+  "Le stockage du brouillon est indisponible. Garde cette page ouverte jusqu’à l’envoi.",
   "Čuvanje nacrta nije dostupno. Ostavi ovu stranicu otvorenu dok ne pošalješ izveštaj."
  ],
  [
@@ -694,7 +694,7 @@ export const checkinRows=[
  [
   "Paste your dated measurements",
   "Messungen mit Datum einfügen",
-  "Coller vos mesures datées",
+  "Coller tes mesures datées",
   "Nalepi merenja sa datumima"
  ],
  [
@@ -712,7 +712,7 @@ export const checkinRows=[
  [
   "Check the dates and measurements.",
   "Prüfe die Daten und Messungen.",
-  "Vérifiez les dates et les mesures.",
+  "Vérifie les dates et les mesures.",
   "Proveri datume i merenja."
  ],
  [
@@ -742,7 +742,7 @@ export const checkinRows=[
  [
   "You can attach up to ten files in total.",
   "Du kannst insgesamt bis zu zehn Dateien anhängen.",
-  "Vous pouvez joindre jusqu’à dix fichiers au total.",
+  "Tu peux joindre jusqu’à dix fichiers au total.",
   "Možeš da priložiš ukupno do deset datoteka."
  ],
  [
@@ -796,14 +796,14 @@ export const checkinRows=[
  [
   "Photo uploads are unavailable under your current media consent. Contact Milan if you would like to provide photos.",
   "Deine aktuelle Medieneinwilligung erlaubt keine Foto-Uploads. Kontaktiere Milan, wenn du Fotos bereitstellen möchtest.",
-  "Votre consentement média actuel ne permet pas l’envoi de photos. Contactez Milan si vous souhaitez en fournir.",
+  "Ton consentement média actuel ne permet pas l’envoi de photos. Contacte Milan si tu souhaites en fournir.",
   "Tvoja trenutna saglasnost za medije ne dozvoljava otpremanje fotografija. Kontaktiraj Milana ako želiš da ih pošalješ."
  ],
  [
   "You can submit your check-in without photos.",
   "Du kannst deinen Check-in ohne Fotos absenden.",
-  "Vous pouvez envoyer votre bilan sans photos.",
-  "Možeš da pošalješ izveštaj bez fotografija."
+  "Tu peux envoyer ton bilan sans photos.",
+  "Možeš da pošalješ check-in bez fotografija."
  ],
  [
   "Logged training",
@@ -814,8 +814,8 @@ export const checkinRows=[
  [
   "Your coach automatically receives your logged workouts and summaries for this check-in period.",
   "Dein Coach erhält automatisch deine erfassten Trainings und Zusammenfassungen für diesen Check-in-Zeitraum.",
-  "Votre coach reçoit automatiquement vos séances enregistrées et leurs résumés pour cette période de bilan.",
-  "Trener automatski dobija tvoje zabeležene treninge i preglede za ovaj period izveštaja."
+  "Ton coach reçoit automatiquement tes séances enregistrées et leurs résumés pour cette période de bilan.",
+  "Trener automatski dobija tvoje zabeležene treninge i preglede za ovaj period check-ina."
  ],
  [
   "No workouts were logged in this period. Missing logs do not mean zero performance.",
@@ -826,7 +826,7 @@ export const checkinRows=[
  [
   "Record your workouts in Training. Use the feedback below for anything else you want your coach to know.",
   "Erfasse deine Trainings unter Training. Alles Weitere kannst du deinem Coach unten mitteilen.",
-  "Enregistrez vos séances dans Entraînement. Utilisez les commentaires ci-dessous pour tout autre point à partager avec votre coach.",
+  "Enregistre tes séances dans Entraînement. Utilise les commentaires ci-dessous pour tout autre point à partager avec ton coach.",
   "Beleži treninge u odeljku Trening. U komentarima ispod napiši sve ostalo što želiš da trener zna."
  ],
  [
@@ -850,7 +850,7 @@ export const checkinRows=[
  [
   "Any questions, changes next week or anything you would like me to know.",
   "Fragen, Änderungen in der nächsten Woche oder alles, was du mir mitteilen möchtest.",
-  "Vos questions, les changements de la semaine prochaine ou tout ce que vous souhaitez me dire.",
+  "Tes questions, les changements de la semaine prochaine ou tout ce que tu souhaites me dire.",
   "Pitanja, promene sledeće nedelje ili bilo šta što želiš da mi kažeš."
  ],
  [
@@ -862,13 +862,13 @@ export const checkinRows=[
  [
   "You can upload anything else you’d like for me to know, such as progress photos, training plan, training history, etc.",
   "Hier kannst du weitere Informationen hochladen, zum Beispiel Fortschrittsfotos, deinen Trainingsplan oder deinen Trainingsverlauf.",
-  "Vous pouvez joindre tout autre élément utile, par exemple des photos de progression, votre programme ou votre historique d’entraînement.",
-  "Možeš da otpremiš sve ostalo što želiš da znam, na primer fotografije napretka, plan ili istoriju treninga."
+  "Tu peux joindre tout autre élément utile, par exemple des photos de progression, ton programme ou ton historique d’entraînement.",
+  "Možeš da dodaš sve ostalo što želiš da znam, kao slike napretka, plan treninga, prethodne treninge i slično."
  ],
  [
   "Drop files here, or choose files.",
   "Dateien hier ablegen oder auswählen.",
-  "Déposez des fichiers ici ou choisissez-les.",
+  "Déposez des fichiers ici ou choisis-les.",
   "Prevuci datoteke ovde ili ih izaberi."
  ],
  [
@@ -886,14 +886,14 @@ export const checkinRows=[
  [
   "File uploads require media consent. Contact Milan to arrange this.",
   "Datei-Uploads erfordern eine Medieneinwilligung. Kontaktiere Milan, um das zu klären.",
-  "L’envoi de fichiers nécessite un consentement média. Contactez Milan pour le mettre en place.",
+  "L’envoi de fichiers nécessite un consentement média. Contacte Milan pour le mettre en place.",
   "Za otpremanje datoteka je potrebna saglasnost za medije. Kontaktiraj Milana da to dogovorite."
  ],
  [
   "Send your check-in",
   "Deinen Check-in absenden",
-  "Envoyer votre bilan",
-  "Pošalji svoj izveštaj"
+  "Envoyer ton bilan",
+  "Pošalji svoj check-in"
  ],
  [
   "Preferred invitation delivery",
@@ -905,7 +905,7 @@ export const checkinRows=[
   "Email",
   "E-Mail",
   "E-mail",
-  "Imejl"
+  "Mejl"
  ],
  [
   "WhatsApp — not authorised",
@@ -916,20 +916,20 @@ export const checkinRows=[
  [
   "How would you like future check-in links?",
   "Wie möchtest du zukünftige Check-in-Links erhalten?",
-  "Comment souhaitez-vous recevoir les prochains liens de bilan ?",
-  "Kako želiš da dobijaš buduće veze za izveštaje?"
+  "Comment veux-tu recevoir les prochains liens de bilan ?",
+  "Kako želiš da dobijaš buduće veze za check-inove?"
  ],
  [
   "If any information is missing or I need it, don’t worry, I will reach out.",
-  "Wenn Angaben fehlen oder ich noch etwas brauche, melde ich mich bei dir.",
-  "S’il manque des informations ou si j’ai besoin d’un détail, ne vous inquiétez pas, je vous contacterai.",
-  "Ako neki podaci nedostaju ili mi nešto zatreba, ne brini, javiću ti se."
+  "Wenn etwas fehlt oder ich noch etwas brauche, keine Sorge, ich melde mich.",
+  "S’il manque quelque chose ou si j’ai besoin d’un détail, ne t’inquiète pas, je t’écrirai.",
+  "Ako nešto fali ili mi zatreba, bez brige, javiću ti se."
  ],
  [
   "I confirm this check-in is accurate to the best of my knowledge.",
   "Ich bestätige, dass dieser Check-in nach bestem Wissen korrekt ist.",
   "Je confirme que ce bilan est exact à ma connaissance.",
-  "Potvrđujem da je ovaj izveštaj tačan prema mom najboljem saznanju."
+  "Potvrđujem da je ovaj check-in tačan prema mom najboljem saznanju."
  ],
  [
   "Invitation unavailable",
@@ -940,13 +940,13 @@ export const checkinRows=[
  [
   "This link has expired, been revoked or already been submitted. Contact Milan for a new check-in link.",
   "Dieser Link ist abgelaufen, wurde widerrufen oder bereits verwendet. Kontaktiere Milan für einen neuen Check-in-Link.",
-  "Ce lien a expiré, a été révoqué ou a déjà été utilisé. Contactez Milan pour un nouveau lien de bilan.",
-  "Ova veza je istekla, opozvana ili već iskorišćena. Kontaktiraj Milana za novu vezu za izveštaj."
+  "Ce lien a expiré, a été révoqué ou a déjà été utilisé. Contacte Milan pour un nouveau lien de bilan.",
+  "Ova veza je istekla, opozvana ili već iskorišćena. Kontaktiraj Milana za novu vezu za check-in."
  ],
  [
   "Your encrypted draft stays on this installation. Reconnect to submit it and its attachments.",
   "Dein verschlüsselter Entwurf bleibt in dieser Installation gespeichert. Verbinde dich erneut, um ihn und seine Anhänge abzusenden.",
-  "Votre brouillon chiffré reste sur cette installation. Reconnectez-vous pour l’envoyer avec ses pièces jointes.",
+  "Ton brouillon chiffré reste sur cette installation. Reconnecte-toi pour l’envoyer avec ses pièces jointes.",
   "Šifrovani nacrt ostaje u ovoj instalaciji. Ponovo se poveži da ga pošalješ sa prilozima."
  ],
  [
@@ -958,7 +958,7 @@ export const checkinRows=[
  [
   "Please include this week’s photos where possible, using similar lighting, positioning and clothing.",
   "Füge möglichst Fotos von dieser Woche bei – mit ähnlichem Licht, gleicher Position und ähnlicher Kleidung.",
-  "Si possible, joignez des photos de cette semaine avec un éclairage, une position et une tenue similaires.",
+  "Si possible, joins des photos de cette semaine avec un éclairage, une position et une tenue similaires.",
   "Ako možeš, dodaj fotografije iz ove nedelje sa sličnim osvetljenjem, položajem i odećom."
  ],
  [
@@ -994,43 +994,43 @@ export const checkinRows=[
  [
   "Consider how closely you followed your planned sessions, exercises, working sets and intended effort. Include any adjustments we agreed on.",
   "Überlege, wie gut du deine geplanten Einheiten, Übungen, Arbeitssätze und die vorgesehene Anstrengung eingehalten hast. Berücksichtige vereinbarte Anpassungen.",
-  "Pensez au respect des séances prévues, des exercices, des séries de travail et de l’effort demandé, en tenant compte des ajustements convenus.",
-  "Razmisli koliko si pratio planirane treninge, vežbe, radne serije i predviđeni napor. Uključi izmene koje smo dogovorili."
+  "Pense au respect des séances prévues, des exercices, des séries de travail et de l’effort demandé, en tenant compte des ajustements convenus.",
+  "Razmisli koliko si se držao planiranih treninga, vežbi, radnih serija i toga koliko je trebalo da se potrudiš. Uračunaj i promene koje smo dogovorili."
  ],
  [
   "Consider how often you completed your cardio, for how long, and at the prescribed intensity.",
   "Überlege, wie oft, wie lange und mit welcher Intensität du das vereinbarte Cardio absolviert hast.",
-  "Pensez à la fréquence, à la durée et à l’intensité du cardio réalisé par rapport aux consignes.",
+  "Pense à la fréquence, à la durée et à l’intensité du cardio réalisé par rapport aux consignes.",
   "Razmisli koliko često si radio kardio, koliko dugo i da li je intenzitet bio propisan."
  ],
  [
   "Consider how consistently you met your agreed activity or step target throughout the week.",
   "Überlege, wie regelmäßig du dein vereinbartes Aktivitäts- oder Schrittziel in der Woche erreicht hast.",
-  "Pensez à la régularité avec laquelle vous avez atteint votre objectif d’activité ou de pas cette semaine.",
+  "Pense à la régularité avec laquelle tu as atteint ton objectif d’activité ou de pas cette semaine.",
   "Razmisli koliko dosledno si tokom nedelje ostvarivao dogovoreni cilj aktivnosti ili koraka."
  ],
  [
   "Consider the targets we agreed on—such as meals, portions, calories or protein—and how consistently you followed them throughout the week.",
   "Denke an unsere vereinbarten Ziele – etwa Mahlzeiten, Portionen, Kalorien oder Protein – und wie regelmäßig du sie in der Woche eingehalten hast.",
-  "Pensez aux objectifs convenus — repas, portions, calories ou protéines — et à la régularité de leur respect durant la semaine.",
-  "Razmisli o ciljevima koje smo dogovorili — obrocima, porcijama, kalorijama ili proteinima — i koliko dosledno si ih pratio tokom nedelje."
+  "Pense aux objectifs convenus — repas, portions, calories ou protéines — et à la régularité de leur respect durant la semaine.",
+  "Razmisli o ciljevima koje smo dogovorili, kao što su obroci, porcije, kalorije ili proteini, i koliko si ih se držao tokom nedelje."
  ],
  [
   "Consider how easily you fell asleep, interruptions during the night, and how rested you felt on waking across the week.",
   "Überlege, wie gut du eingeschlafen bist, wie oft du nachts wach wurdest und wie erholt du dich morgens in der Woche gefühlt hast.",
-  "Pensez à l’endormissement, aux réveils nocturnes et à votre niveau de repos au réveil au cours de la semaine.",
+  "Pense à l’endormissement, aux réveils nocturnes et à ton niveau de repos au réveil au cours de la semaine.",
   "Razmisli koliko lako si zaspao, koliko si se budio noću i koliko odmorno si se osećao ujutru tokom nedelje."
  ],
  [
   "Consider your general energy, mood and wellbeing throughout the week.",
   "Denke an deine Energie, Stimmung und dein allgemeines Wohlbefinden in der Woche.",
-  "Pensez à votre énergie, à votre humeur et à votre bien-être général au cours de la semaine.",
+  "Pense à ton énergie, à ton humeur et à ton bien-être général au cours de la semaine.",
   "Razmisli o opštoj energiji, raspoloženju i dobrobiti tokom nedelje."
  ],
  [
   " Check line {line}.",
   " Prüfe Zeile {line}.",
-  " Vérifiez la ligne {line}.",
+  " Vérifie la ligne {line}.",
   " Proveri red {line}."
  ],
  [
