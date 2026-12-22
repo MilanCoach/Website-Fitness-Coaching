@@ -11,18 +11,18 @@
 		"run_worker_first": true
 	},
 	"d1_databases": [
-    {
-      "binding": "ANALYTICS_DB",
-      "database_name": "milan-coaching-analytics",
-      "database_id": "39cf47f9-ee11-4a5f-b574-0e1d84086587"
-    },
-    {
-      "binding": "ONBOARDING_DB",
-      "database_name": "milan-coaching-clients",
-      "database_id": "b6ac8028-6331-49e8-ae5e-40badba56dee",
-      "migrations_dir": "migrations/onboarding"
-    }
-  ],
+		{
+			"binding": "ANALYTICS_DB",
+			"database_name": "milan-coaching-analytics",
+			"database_id": "39cf47f9-ee11-4a5f-b574-0e1d84086587"
+		},
+		{
+			"binding": "ONBOARDING_DB",
+			"database_name": "milan-coaching-clients",
+			"database_id": "b6ac8028-6331-49e8-ae5e-40badba56dee",
+			"migrations_dir": "migrations/onboarding"
+		}
+	],
 	"ratelimits": [
 		{
 			"name": "REQUEST_LIMITER",
@@ -47,21 +47,34 @@
 		"MAIL_TO": "info@milangrubor.com",
 		"NYLAS_API_REGION": "eu",
 		"NYLAS_CONFIGURATION_ID": "a735259b-f9ea-4244-87d9-6fa088156e00",
-    "NYLAS_GRANT_ID": "88501d7f-e483-4043-956a-c6e35a51236e",
-    "ONBOARDING_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
-    "CLIENT_PORTAL_ORIGIN": "https://app.milangrubor.com",
-    "DOMAIN_PUBLIC_ORIGIN": "https://milangrubor.com",
-    "DOMAIN_APP_ORIGIN": "https://app.milangrubor.com",
-    "ONBOARDING_REQUIRE_ACCESS": "true",
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn7l8rQ3RzoQCVz",
-    "TURNSTILE_HOSTNAME": "milan-grubor-test.gruborigor55.workers.dev",
-    "ONBOARDING_ACCESS_ISSUER": "https://tight-band-0ed1.cloudflareaccess.com",
-    "ONBOARDING_ACCESS_AUD": "982280fd5835c837d61c438827aa0a94c596319bc38d8041970ad348f9d183c3",
-    "ONBOARDING_ADMIN_EMAILS": "milan@milangrubor.com",
-    "PWA_OFFLINE_PUBLIC_JWK": "{\"key_ops\":[\"verify\"],\"ext\":true,\"kty\":\"EC\",\"x\":\"j4X0rij7aTELehmZSHYvo5HN2pIj0IVBBqHwJH3SS2k\",\"y\":\"ZwJgcE0rfBjxqpOFJlRGcRu_l5GD8yop0IC9oHwrEo0\",\"crv\":\"P-256\"}",
-    "DOMAIN_LEGACY_CLIENT_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
-    "DOMAIN_MIGRATION_STAGE": "pwa",
-    "ONBOARDING_PLUNK_TEMPLATES": "{\"contractInvitation\":\"1f26e6cf-d024-4be1-916c-1345ab9eef3d\",\"booking-confirmation\":\"ed02240f-5c72-4521-9e0b-a3d330f511b4\",\"paymentAction\":\"7ce87f69-355f-4113-97e0-f35dd0b94aa0\",\"pauseConfirmed\":\"07d51fc6-854e-47a5-97d1-8f80e6841b85\",\"manualMessageReady\":\"d7df244f-aa8c-499c-8614-027345c860d1\",\"cancellationProcessed\":\"979740ca-d7f3-491c-a381-f80b8245e6a7\",\"invoiceIssued\":\"dceaa315-fb32-48db-8fdb-d0c503732c0d\",\"cancellationReceived\":\"374da401-c1b7-44c0-8b0b-8d5ff41e8c1e\",\"guardianInvitation\":\"5bfe8e71-9bba-4f18-a655-04da799e25cf\",\"questionnaireInvitation\":\"b1fc3948-94ff-47b5-94f4-b9c7f6b7ddf2\",\"booking-cancellation confirmation\":\"67d2867e-cc4e-4f88-8f71-481a4c9a1477\",\"booking-rescheduled confirmation\":\"de8888ee-04ff-4c80-aa88-bcff53a8ffef\",\"booking-reminder\":\"da57f3d4-7431-414f-94cf-62517ea97088\",\"website-request received\":\"2f4c3477-1750-45be-88b9-e6fc5aa3a276\",\"newsletter-confirm subscription\":\"07f1801a-0512-44a6-a57a-c408315cc9a6\",\"contractComplete\":\"8586da68-57dc-4d84-86db-d2d285942b33\",\"questionnaireComplete\":\"a342a3ee-7a04-4238-a2b7-346fe185366f\"}"
+		"NYLAS_GRANT_ID": "88501d7f-e483-4043-956a-c6e35a51236e",
+		"ONBOARDING_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
+		"CLIENT_PORTAL_ORIGIN": "https://app.milangrubor.com",
+		"DOMAIN_PUBLIC_ORIGIN": "https://milangrubor.com",
+		"DOMAIN_APP_ORIGIN": "https://app.milangrubor.com",
+		"ONBOARDING_REQUIRE_ACCESS": "true",
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGn7l8rQ3RzoQCVz",
+		"TURNSTILE_HOSTNAME": "milan-grubor-test.gruborigor55.workers.dev",
+		"ONBOARDING_ACCESS_ISSUER": "https://tight-band-0ed1.cloudflareaccess.com",
+		"ONBOARDING_ACCESS_AUD": "982280fd5835c837d61c438827aa0a94c596319bc38d8041970ad348f9d183c3",
+		"ONBOARDING_ADMIN_EMAILS": "milan@milangrubor.com",
+		"PWA_OFFLINE_PUBLIC_JWK": "{\"key_ops\":[\"verify\"],\"ext\":true,\"kty\":\"EC\",\"x\":\"j4X0rij7aTELehmZSHYvo5HN2pIj0IVBBqHwJH3SS2k\",\"y\":\"ZwJgcE0rfBjxqpOFJlRGcRu_l5GD8yop0IC9oHwrEo0\",\"crv\":\"P-256\"}",
+		"DOMAIN_LEGACY_CLIENT_ORIGIN": "https://milan-grubor-test.gruborigor55.workers.dev",
+		"DOMAIN_MIGRATION_STAGE": "pwa",
+		"ONBOARDING_PLUNK_TEMPLATES": "{\"contractInvitation\":\"1f26e6cf-d024-4be1-916c-1345ab9eef3d\",\"booking-confirmation\":\"ed02240f-5c72-4521-9e0b-a3d330f511b4\",\"paymentAction\":\"7ce87f69-355f-4113-97e0-f35dd0b94aa0\",\"pauseConfirmed\":\"07d51fc6-854e-47a5-97d1-8f80e6841b85\",\"manualMessageReady\":\"d7df244f-aa8c-499c-8614-027345c860d1\",\"cancellationProcessed\":\"979740ca-d7f3-491c-a381-f80b8245e6a7\",\"invoiceIssued\":\"dceaa315-fb32-48db-8fdb-d0c503732c0d\",\"cancellationReceived\":\"374da401-c1b7-44c0-8b0b-8d5ff41e8c1e\",\"guardianInvitation\":\"5bfe8e71-9bba-4f18-a655-04da799e25cf\",\"questionnaireInvitation\":\"b1fc3948-94ff-47b5-94f4-b9c7f6b7ddf2\",\"booking-cancellation confirmation\":\"67d2867e-cc4e-4f88-8f71-481a4c9a1477\",\"booking-rescheduled confirmation\":\"de8888ee-04ff-4c80-aa88-bcff53a8ffef\",\"booking-reminder\":\"da57f3d4-7431-414f-94cf-62517ea97088\",\"website-request received\":\"2f4c3477-1750-45be-88b9-e6fc5aa3a276\",\"newsletter-confirm subscription\":\"07f1801a-0512-44a6-a57a-c408315cc9a6\",\"contractComplete\":\"8586da68-57dc-4d84-86db-d2d285942b33\",\"questionnaireComplete\":\"a342a3ee-7a04-4238-a2b7-346fe185366f\"}",
+		"COACH_BACKUP_POLICY": "Encrypted daily backups retained for 30 days; coaching records deleted 12 months after coaching ends.",
+		"COACH_INSURANCE_SCOPE": "Worldwide",
+		"COACH_INSURER": "Example Insurance AG",
+		"COACH_INSURER_ADDRESS": "Musterallee 5, 10115 Berlin, Germany",
+		"COACH_POSTCODE_CITY": "24103 Kiel",
+		"COACH_STREET": "Musterstraße 12",
+		"DOMAIN_ADMIN_ORIGIN": "https://admin.milangrubor.com",
+		"DOMAIN_WWW_ORIGIN": "https://www.milangrubor.com",
+		"SEPA_CREDITOR_ID": "DE00ZZZ00000000000",
+		"STRIPE_ASSESSMENT_PRICE_ID": "price_1UjcYTL8DGFHQXp9VCIhQTHh",
+		"STRIPE_FIRST_MONTH_PRICE_ID": "price_1UjcYSL8DGFHQXp9Z9XyxRwl",
+		"STRIPE_MONTHLY_PRICE_ID": "price_1UjcYRL8DGFHQXp9l3sdd1gq",
+		"TURNSTILE_HOSTNAMES": "admin.milangrubor.com,app.milangrubor.com,milan-grubor-test.gruborigor55.workers.dev,milangrubor.com,www.milangrubor.com"
 	},
 	"previews": {
 		"vars": {
@@ -104,10 +117,10 @@
 		]
 	},
 	"r2_buckets": [
-    {
-      "binding": "ONBOARDING_FILES",
-      "bucket_name": "milan-coaching-client-files",
-      "jurisdiction": "eu"
-    }
-  ]
+		{
+			"binding": "ONBOARDING_FILES",
+			"bucket_name": "milan-coaching-client-files",
+			"jurisdiction": "eu"
+		}
+	]
 }
