@@ -2,6 +2,7 @@
   'use strict';
   const setupTimeout = 15000, verificationTimeout = 45000, interactionTimeout = 180000;
   let configuration, scriptPromise, scriptLoadId = 0;
+  const unusedTokenLifetime = 240000, warmed = new Map();
   const aborted = () => new DOMException('Verification cancelled.', 'AbortError');
   function cancellable(promise, signal) {
     if (!signal) return promise;
@@ -70,7 +71,7 @@
     return [...document.querySelectorAll('main')].find(visible) || document.body;
   }
   async function prepare() { const config = await settings(); if (config.siteKey) await load(); }
-  async function challenge(action, target, {signal} = {}) {
+  async function challenge(action, target, {signal, onInteractive} = {}) {
     const config = await cancellable(settings(), signal);
     if (!config.siteKey) { configuration = null; throw new Error('The application is temporarily unavailable because its security check is not ready. Your details are kept here. Please contact info@milangrubor.com or try again later.'); }
     await cancellable(load(), signal);
@@ -78,7 +79,9 @@
     const parent = targetFor(target), slot = document.createElement('div'), started = Date.now();
     slot.className = 'turnstile-slot'; slot.setAttribute('aria-label', 'Security verification');
     slot.setAttribute('translate', 'no'); slot.setAttribute('data-preserve-language', '');
-    slot.style.marginBlock = '18px'; slot.style.minHeight = '65px'; parent.append(slot);
+    slot.style.marginBlock = '18px'; slot.style.minHeight = '65px';
+    if (parent.id === 'main-content' && parent.tagName !== 'MAIN') { slot.style.width = 'min(740px, calc(100% - 48px))'; slot.style.marginInline = 'auto'; }
+    parent.append(slot);
     return new Promise((resolve, reject) => {
       let widget, finished = false, timer;
       const remove = () => { if (widget !== undefined) { try { window.turnstile.remove(widget); } catch {} } slot.remove(); };
@@ -95,13 +98,13 @@
       if (signal?.aborted) { cancel(); return; }
       arm(verificationTimeout);
       try {
-        const width = parent.getBoundingClientRect().width;
+        const width = slot.getBoundingClientRect().width || parent.getBoundingClientRect().width;
         widget = window.turnstile.render(slot, {
           sitekey:config.siteKey, action, theme:document.documentElement.dataset.theme || 'auto',
           size:width > 0 && width < 300 ? 'compact' : 'normal', appearance:'execute', execution:'execute',
           retry:'never', 'refresh-expired':'manual', 'refresh-timeout':'manual',
           callback:token => finish(null, token),
-          'before-interactive-callback':() => { arm(interactionTimeout); slot.scrollIntoView?.({block:'center', behavior:'smooth'}); },
+          'before-interactive-callback':() => { arm(interactionTimeout); if (onInteractive) onInteractive(slot); else slot.scrollIntoView?.({block:'center', behavior:'smooth'}); },
           'error-callback':code => { failure('Security verification failed. Please try again.', code); return true; },
           'timeout-callback':() => failure('The security check timed out. Please try again.', 'interaction_timeout'),
           'expired-callback':() => failure('The security check expired. Please try again.', 'token_expired'),
@@ -112,10 +115,56 @@
       } catch (error) { finish(error); }
     });
   }
+  function discardWarm(action, record = warmed.get(action)) {
+    if (!record) return;
+    if (warmed.get(action) === record) warmed.delete(action);
+    clearTimeout(record.expiryTimer); record.controller.abort();
+  }
+  function warmRecord(action, target) {
+    let record = warmed.get(action);
+    if (record && (!record.issuedAt || Date.now() - record.issuedAt < unusedTokenLifetime)) return record;
+    discardWarm(action, record);
+    record = {controller:new AbortController(), issuedAt:0, expiryTimer:0, waiters:0, interactive:null};
+    warmed.set(action, record);
+    record.promise = challenge(action, target, {signal:record.controller.signal, onInteractive:slot => {
+      record.interactive = slot;
+      if (record.waiters) slot.scrollIntoView?.({block:'center', behavior:'smooth'});
+    }}).then(token => {
+      if (record.controller.signal.aborted) throw aborted();
+      record.issuedAt = Date.now();
+      record.expiryTimer = setTimeout(() => discardWarm(action, record), unusedTokenLifetime);
+      return token;
+    }, error => {
+      if (warmed.get(action) === record) warmed.delete(action);
+      throw error;
+    });
+    // A speculative check may finish before an action is requested.
+    record.promise.catch(() => {});
+    return record;
+  }
+  const warm = (action, target) => warmRecord(action, target).promise;
+  async function take(action, target, {signal} = {}) {
+    for (;;) {
+      if (signal?.aborted) throw aborted();
+      const record = warmRecord(action, target);
+      record.waiters++;
+      if (record.interactive) record.interactive.scrollIntoView?.({block:'center', behavior:'smooth'});
+      let token;
+      try { token = await cancellable(record.promise, signal); }
+      finally { record.waiters--; }
+      if (signal?.aborted) throw aborted();
+      if (warmed.get(action) !== record) continue;
+      if (Date.now() - record.issuedAt >= unusedTokenLifetime) { discardWarm(action, record); continue; }
+      // Claim once, before the caller can submit. Concurrent callers need fresh tokens.
+      warmed.delete(action); clearTimeout(record.expiryTimer);
+      return token;
+    }
+  }
   let prepared = false;
   document.addEventListener('focusin', event => {
     if (prepared || !event.target.closest?.('.application-card, #reschedule-editor')) return;
     prepared = true; prepare().catch(() => { prepared = false; });
   });
-  window.CoachingTurnstile = {challenge, prepare};
+  window.addEventListener('pagehide', () => { for (const action of [...warmed.keys()]) discardWarm(action); });
+  window.CoachingTurnstile = {challenge, prepare, warm, take, cancelWarm:discardWarm};
 })();

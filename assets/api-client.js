@@ -90,12 +90,17 @@
     const language = window.MGPublicI18n?.language || document.documentElement?.dataset.language || 'en';
     return request(path, {...data,language:['en','de','fr','sr'].includes(language) ? language : 'en'}, requestId);
   }
+  function bookingVerification(options) {
+    const security = window.CoachingTurnstile;
+    const target = document.querySelector('#main-content');
+    return security.take ? security.take('booking', target, options) : security.challenge('booking', target, options);
+  }
   window.CoachAPI = Object.freeze({
     preview: preview,
     getStatus: getStatus,
     subscribe: (data, id) => submit("/api/newsletter", data, id),
     contact: (data, id) => submit("/api/contact", data, id),
-    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking")}, id),
+    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await bookingVerification()}, id),
     availability: (start, end, timeZone, holdToken='') => request(`/api/availability?${new URLSearchParams({
       start: start,
       end: end,
@@ -103,14 +108,14 @@
       ...(holdToken?{holdToken}:{})
     })}`),
     hold: async (data, {signal} = {}) => {
-      const turnstileToken = await window.CoachingTurnstile.challenge('booking', undefined, {signal});
+      const turnstileToken = await bookingVerification({signal});
       if (signal?.aborted) throw new DOMException('Reservation cancelled.', 'AbortError');
       // Once sent, finish this request before replacing the owner's server hold.
       return submit('/api/booking/hold', {...data, turnstileToken});
     },
     releaseHold: data => submit('/api/booking/release-hold',data),
     retryBooking: token => request('/api/booking/retry',{token}),
-    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking")}, id),
+    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await bookingVerification()}, id),
     requestId: () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   });
 })();

@@ -1,0 +1,25 @@
+{
+  "requires": "MG-Coaching-Booking-Loader-Hotfix.zip",
+  "files": [
+    {
+      "path": "assets/turnstile.js",
+      "before_sha256": "1dda808739f63f242cc0b62785fa14c3f6f45e9f9d6acedfc992f508fc853827",
+      "after_sha256": "8e2d64b263b2387de97c5e868d22a5d4f9f9c579601e821d5f0ad5a3c82bd8d9"
+    },
+    {
+      "path": "assets/api-client.js",
+      "before_sha256": "9d932139db01e7ea7725457e15e220f2c4c59483bf2df72dfbc858a26da5a9be",
+      "after_sha256": "297cc89273b617a2d831401065bdd3d16d0e1108882010c3b1f6ce81149109f4"
+    },
+    {
+      "path": "assets/public/introduction.js",
+      "before_sha256": "ffdc49e43e28720a1b16b6f8edfc6085327e3832d2a3a660cc2a427d78bbfcc7",
+      "after_sha256": "d6a1ece56d8e2af289e82ece0a2d3f6ae51969d25b2280fba4e20a48a1a9312a"
+    },
+    {
+      "path": "tests/booking-reliability.test.mjs",
+      "before_sha256": "6a2bd656f3de59fe91e6c7f2c212cfeb99ff6514612f5394e0bd3386a7cb9e72",
+      "after_sha256": "3daa84f7cf66498278a8cd367882b9460b90e0e3e42f0bdd0b2433145bccf4da"
+    }
+  ]
+}

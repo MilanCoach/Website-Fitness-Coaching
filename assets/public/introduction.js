@@ -10,6 +10,9 @@
   detailsForm.noValidate = messageForm.noValidate = bookingForm.noValidate = true;
   const trap = document.createElement('input'); Object.assign(trap,{name:'website',className:'bot-field',tabIndex:-1,autocomplete:'off'}); trap.setAttribute('aria-hidden','true'); detailsForm.append(trap);
   function details() { return {name:detailsForm.elements.name.value.trim(),email:detailsForm.elements.email.value.trim(),message:detailsForm.elements.message.value.trim(),salutation:'',website:trap.value}; }
+  function warmSecurity() {
+    window.CoachingTurnstile.warm?.('booking', $('#main-content')).catch(() => {});
+  }
   function save() {
     if (step === 'complete') return;
     const data = {...details(),phone:messageForm.elements.phone.value,goals:messageForm.elements.goals.value,'audio-phone':audioPhone.value};
@@ -42,6 +45,8 @@
       calendar.load().then(() => calendar.revealSelectedDay()); updateBooking();
     }
     if (step !== 'booking') calendar.releaseSelection();
+    if (step === 'complete') window.CoachingTurnstile.cancelWarm?.('booking');
+    else warmSecurity();
   }
   function validate(data, kind = 'application') {
     const issue = V.validateDetails(data,kind); if (!issue) return true;
@@ -60,6 +65,7 @@
     bookingForm.querySelector('.inline-help').textContent = calendar.holding ? 'Reserving your time… Please wait.' : selected && calendar.holdToken ? 'Your selected time is reserved for 15 minutes. After submitting, confirm your email within one hour.' : 'Choose a time to reserve it for 15 minutes. After submitting, confirm your email within one hour.';
     $('[data-booking-context]').textContent = (format === 'audio' ? 'WhatsApp audio' : 'Video call') + ' · 25 minutes · ' + calendar.timeZone.replaceAll('_',' ');
     $('[data-appointment-label]').textContent = selected ? new Intl.DateTimeFormat((window.MGPublicI18n?.locale || 'en-GB'),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:calendar.timeZone}).format(new Date(selected.start)) : 'Choose a day and time';
+    if (step === 'booking' && !busy && (calendar.holding || selected && calendar.holdToken)) warmSecurity();
   }
   function setBusy(value, label) {
     busy = value; $('#main-content').setAttribute('aria-busy',String(value));
@@ -117,7 +123,7 @@
     if (f === detailsForm.elements.message) messageForm.elements.goals.value = f.value;
     requestId = null; feedback.hidden = true; expiresAt = Date.now()+age; save(); }));
   let securityPrepared = false;
-  $('#main-content').addEventListener('focusin', () => { if (!securityPrepared) { securityPrepared = true; window.CoachingTurnstile.prepare().catch(() => { securityPrepared = false; }); } });
+  $('#main-content').addEventListener('focusin', () => { if (!securityPrepared && step !== 'complete') { securityPrepared = true; warmSecurity(); window.CoachingTurnstile.prepare().catch(() => { securityPrepared = false; }); } });
   window.addEventListener('mg:languagechange', updateBooking);
   window.addEventListener('mg:publiclanguage-ready', updateBooking);
   window.addEventListener('popstate',e => { if (!busy) { format = e.state?.format || format; show(e.state?.introduction || 'details',false); } });

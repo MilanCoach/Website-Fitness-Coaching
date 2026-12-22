@@ -76,7 +76,7 @@ test('video booking uses the visible step for both security checks and reaches e
     f.loadApi(); await until(() => f.widgets.length === 1);
     const first = f.widgets[0];
     assert.equal(first.slot.closest('[hidden]'), null);
-    assert.equal(first.slot.closest('[data-introduction-stage]').dataset.introductionStage, 'booking');
+    assert.equal(first.slot.parentElement.id, 'main-content', 'The check lives outside changing or hidden steps');
     assert.equal(first.options.appearance, 'execute');
     first.options['before-interactive-callback']();
     assert.ok([...f.timers.values()].some(timer => timer.delay === 180000), 'A visible interactive check has time to be completed');
@@ -98,14 +98,14 @@ test('video booking uses the visible step for both security checks and reaches e
   } finally { f.close(); }
 });
 
-test('rapid selection cancels the running verification, skips superseded choices and submits only the latest hold', async () => {
+test('rapid selection cancels obsolete waiters, shares the useful running check and submits only the latest hold', async () => {
   const f = fixture(); try {
     await f.open(); f.select(0); await until(() => f.widgets.length === 1);
-    f.select(1); f.select(2); await until(() => f.widgets.length === 2);
-    assert.equal(f.widgets[0].removed, true); assert.equal(f.widgets.filter(w => !w.removed).length, 1);
-    f.complete(0); await tick();
-    assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 0, 'Late callbacks from removed checks cannot send a hold');
-    f.complete(1); await until(() => !f.book().disabled);
+    f.select(1); f.select(2); await tick();
+    assert.equal(f.widgets.length, 1, 'Changing times does not restart a check that can verify the latest choice');
+    assert.equal(f.widgets[0].removed, false); assert.equal(f.widgets.filter(w => !w.removed).length, 1);
+    assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 0);
+    f.complete(0); await until(() => !f.book().disabled); await until(() => f.widgets.length === 2);
     assert.deepEqual(f.posts.filter(p => p.path === '/api/booking/hold').map(p => p.data.start), [f.slots[2]]);
     assert.match(f.doc.querySelector('[data-appointment-label]').textContent, /12:50/);
     f.select(2); await tick(); assert.equal(f.widgets.length, 2, 'Clicking the held time again does not restart verification');
@@ -118,20 +118,24 @@ test('a hold already sent to the server finishes before its replacement, and a l
   try {
     await f.open(); f.select(0); await until(() => f.widgets.length === 1); f.complete(0);
     await until(() => f.posts.some(p => p.path === '/api/booking/hold'));
-    f.select(1); await tick(); assert.equal(f.widgets.length, 1, 'Server mutations stay serialized');
-    gate.resolve(); await until(() => f.widgets.length === 2);
-    assert.equal(f.book().disabled, true);
+    f.select(1); await until(() => f.widgets.length === 2);
+    assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 1, 'Server mutations stay serialized while verification overlaps the old request');
+    f.complete(1); await tick();
+    assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 1);
     const oldToken = f.posts.find(p => p.path === '/api/booking/hold').data.holdToken;
-    assert.ok(f.posts.some(p => p.path === '/api/booking/release-hold' && p.data.holdToken === oldToken));
-    f.complete(1); await until(() => !f.book().disabled);
+    gate.resolve(); await until(() => f.posts.some(p => p.path === '/api/booking/release-hold' && p.data.holdToken === oldToken));
+    await until(() => !f.book().disabled);
     assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').at(-1).data.start, f.slots[1]);
+    assert.match(f.doc.querySelector('[data-appointment-label]').textContent, /12:25/);
   } finally { f.close(); }
 });
 
-test('leaving the booking step removes its pending widget and prevents a late hold request', async () => {
+test('changing format cancels the old hold waiter; leaving the page removes the shared widget', async () => {
   const f = fixture(); try {
     await f.open(); f.select(0); await until(() => f.widgets.length === 1);
     f.doc.querySelector('[data-introduction-stage=booking] [data-intro-step=method]').click(); await tick();
+    assert.equal(f.widgets[0].slot.closest('[hidden]'), null, 'The same check remains reachable while changing format');
+    f.w.dispatchEvent(new f.w.Event('pagehide'));
     assert.equal(f.widgets[0].removed, true); assert.equal(f.doc.querySelectorAll('.turnstile-slot').length, 0);
     f.complete(0); await tick(); assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 0);
     assert.equal(f.doc.querySelector('[data-introduction-stage=method]').hidden, false);
@@ -239,10 +243,10 @@ test('an explicitly supplied hidden target also falls back to the visible step',
   const f = fixture(); try {
     await f.open();
     const challenge = f.w.CoachingTurnstile.challenge('booking', f.doc.querySelector('main'));
-    await until(() => f.widgets.length === 1);
-    assert.equal(f.widgets[0].slot.closest('[hidden]'), null);
-    assert.equal(f.widgets[0].slot.closest('[data-introduction-stage]').dataset.introductionStage, 'booking');
-    f.complete(0); assert.equal(await challenge, 'fixture-token-0');
+    await until(() => f.widgets.length === 2);
+    assert.equal(f.widgets[1].slot.closest('[hidden]'), null);
+    assert.equal(f.widgets[1].slot.closest('[data-introduction-stage]').dataset.introductionStage, 'booking');
+    f.complete(1); assert.equal(await challenge, 'fixture-token-1');
   } finally { f.close(); }
 });
 
@@ -252,16 +256,77 @@ test('WhatsApp audio and messaging both verify inside their visible stage', asyn
       if (format === 'audio') {
         await f.open('audio'); f.doc.querySelector('#introduction-audio-phone').value = '+4915204380224';
         f.select(0); await until(() => f.widgets.length === 1); f.complete(0); await until(() => !f.book().disabled); f.book().click();
-        await until(() => f.widgets.length === 2); assert.equal(f.widgets[1].slot.closest('[data-introduction-stage]').dataset.introductionStage, 'booking'); f.complete(1);
+        await until(() => f.widgets.length === 2); assert.equal(f.widgets[1].slot.parentElement.id, 'main-content'); f.complete(1);
       } else {
         f.doc.querySelector('[data-format-direct=messaging]').click();
         const form = f.doc.querySelector('[data-form=messaging]'); form.elements.phone.value = '+4915204380224';
         form.dispatchEvent(new f.w.Event('submit', {bubbles:true, cancelable:true}));
-        await until(() => f.widgets.length === 1); assert.equal(f.widgets[0].slot.closest('[data-introduction-stage]').dataset.introductionStage, 'messaging'); f.complete(0);
+        await until(() => f.widgets.length === 1); assert.equal(f.widgets[0].slot.parentElement.id, 'main-content'); f.complete(0);
       }
       await until(() => !f.doc.querySelector('[data-introduction-stage=complete]').hidden);
       const sent = f.posts.find(p => p.path === (format === 'audio' ? '/api/book' : '/api/application'));
       assert.equal(sent.data.phone, '+4915204380224'); assert.equal(f.widgets.some(widget => widget.slot.closest('[hidden]')), false);
     } finally { f.close(); }
   }
+});
+
+test('verification completed before the clicks makes holding and final submission proceed without another challenge', async () => {
+  const f = fixture(); try {
+    await until(() => f.widgets.length === 1);
+    assert.equal(f.doc.querySelector('[data-introduction-stage=method]').hidden, false);
+    assert.equal(f.posts.length, 0, 'Warming does not reserve anything or submit personal details');
+    f.complete(0); await tick();
+    await f.open(); f.select(0); await until(() => !f.book().disabled);
+    assert.equal(f.posts.find(p => p.path === '/api/booking/hold').data.turnstileToken, 'fixture-token-0');
+    await until(() => f.widgets.length === 2); f.complete(1); await tick();
+    f.book().click(); await until(() => !f.doc.querySelector('[data-introduction-stage=complete]').hidden);
+    assert.equal(f.widgets.length, 2, 'The final click uses an already completed fresh check');
+    assert.equal(f.posts.find(p => p.path === '/api/book').data.turnstileToken, 'fixture-token-1');
+  } finally { f.close(); }
+});
+
+test('an unused token older than four minutes is replaced rather than submitted', async () => {
+  const f = fixture(); try {
+    await f.open(); await until(() => f.widgets.length === 1); f.complete(0); await tick();
+    const now = f.w.Date.now(); f.w.Date.now = () => now + 240001;
+    f.select(0); await until(() => f.widgets.length === 2);
+    assert.equal(f.posts.filter(p => p.path === '/api/booking/hold').length, 0);
+    f.complete(1); await until(() => !f.book().disabled);
+    assert.equal(f.posts.find(p => p.path === '/api/booking/hold').data.turnstileToken, 'fixture-token-1');
+  } finally { f.close(); }
+});
+
+test('concurrent consumers cannot submit the same prepared token twice', async () => {
+  const f = fixture(); try {
+    const target = f.doc.getElementById('main-content');
+    const first = f.w.CoachingTurnstile.take('booking', target), second = f.w.CoachingTurnstile.take('booking', target);
+    await until(() => f.widgets.length === 1); f.complete(0);
+    await until(() => f.widgets.length === 2); f.complete(1);
+    const results = await Promise.all([first, second]);
+    assert.deepEqual(new Set(results), new Set(['fixture-token-0','fixture-token-1']));
+    assert.equal(f.posts.length, 0);
+  } finally { f.close(); }
+});
+
+test('speculative interaction does not interrupt typing; choosing a time reveals an outstanding interactive check', async () => {
+  const f = fixture(); try {
+    await until(() => f.widgets.length === 1);
+    let scrolls = 0; f.widgets[0].slot.scrollIntoView = () => { scrolls++; };
+    f.widgets[0].options['before-interactive-callback']();
+    assert.equal(scrolls, 0, 'Preparing a token does not pull the visitor away from entering details');
+    await f.open(); f.select(0); await tick();
+    assert.ok(scrolls > 0, 'An interaction that now blocks the chosen action is brought into view');
+    f.complete(0); await until(() => !f.book().disabled);
+  } finally { f.close(); }
+});
+
+test('an abandoned speculative failure does not block a later real action', async () => {
+  const f = fixture(); try {
+    await until(() => f.widgets.length === 1);
+    f.widgets[0].options['error-callback']('200500'); await tick();
+    assert.equal(f.posts.length, 0);
+    await f.open(); f.select(0); await until(() => f.widgets.length === 2);
+    f.complete(1); await until(() => !f.book().disabled);
+    assert.equal(f.posts.find(p => p.path === '/api/booking/hold').data.turnstileToken, 'fixture-token-1');
+  } finally { f.close(); }
 });
