@@ -1,3 +1,4 @@
+import {paymentExemptionCopy} from '../assets/coaching/payment-exemption.js';
 import {normaliseOffer,offerText,firstInvoiceParts} from '../assets/coaching/billing-rules.js';
 import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -107,8 +108,8 @@ export async function makePDF({env,origin,kind,snapshot,data,createdAt,concluded
   heading(pendingOffer?'Your coaching offer':'Fitness coaching contract',true);if(pendingOffer)text('PROVIDER ACCEPTANCE PENDING. Your offer can be withdrawn free before acceptance. It expires without charge if the provider does not accept by email within seven calendar days of receipt.',{font:bold});
   text(`Client: ${identity.name}`,{font:bold});text([identity.street,[identity.postcode,identity.city].join(' '),identity.country,identity.email,'Telephone: '+identity.phone,identity.whatsappSame===false?'WhatsApp: '+identity.whatsappPhone:'WhatsApp: same as telephone','Coaching language: '+(LANGUAGES.find(language=>language.code===(identity.coachingLanguage||'en'))?.name||'English')].join('\n'));
   text('Service provider: Milan Grubor Coaching\nLegal provider: Igor Grubor (sole trader)\n'+[snapshot.provider.street,snapshot.provider.postcodeCity,'Germany',snapshot.provider.email,snapshot.provider.phone,snapshot.provider.vatId?'VAT ID: '+snapshot.provider.vatId:null].filter(Boolean).join('\n'));
-  text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
-  text('Payment: '+(['stripe','stripe_only'].includes(snapshot.paymentSystem)?'Stripe Checkout: SEPA Direct Debit (recommended), or automatic card payments including Apple Pay and Google Pay where supported. All payments are in euros.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
+  text(`Coaching start: ${snapshot.startDate}\nPrice: ${offerText(offer)}. Initial total: ${money(snapshot.paymentExempt?0:parts.total)}. VAT exempt under § 19 UStG.`,{font:bold});
+  text('Payment: '+(snapshot.paymentExempt?paymentExemptionCopy('en').contractNotice:['stripe','stripe_only'].includes(snapshot.paymentSystem)?'Stripe Checkout: SEPA Direct Debit (recommended), or automatic card payments including Apple Pay and Google Pay where supported. All payments are in euros.':data.paymentRoute==='sepa'?'SEPA Core Direct Debit, subject to a separate AES-signed mandate.':'Stripe recurring card payments. Only for clients without an eligible SEPA account.'));
   if(snapshot.sepaExceptionReason)text('Provider-verified SEPA exception: '+snapshot.sepaExceptionReason);
   for(const section of snapshot.sections){
    const paragraphs=section.paragraphs.map(p=>contractText(p,snapshot,{...identity,concludedAt:snapshot.formation==='provider_acceptance_v1'?'[When the provider’s acceptance email reaches the Client]':data.minor?(concludedAt?new Date(concludedAt).toISOString():'[Pending guardian approval]'):new Date(createdAt).toISOString()}).replace(/\[Only possible on paper\]/g,'________________'));

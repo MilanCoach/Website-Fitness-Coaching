@@ -1,3 +1,4 @@
+import {paymentExemption} from './payment-exemptions.js';
 import {notifyClient} from './client-notifications.js';
 import {createReferrals} from './referrals.js';
 import {syncBillingContact} from './billing-contact.js';
@@ -10,7 +11,8 @@ import {fail} from './onboarding-core.js';
 const hosted=url=>typeof url==='string'&&/^https:\/\/(?:invoice|pay)\.stripe\.com\//.test(url);
 export function createBillingSync({now=()=>Date.now(),fetch=globalThis.fetch,mail,client=stripeClient}={}){
  const referrals=createReferrals({now,mail});
- async function reconcile(env,clientId,{stripe=client(env,fetch),notify=true,lock=true,lease}={}){
+ async function reconcile(env,clientId,{stripe,notify=true,lock=true,lease}={}){
+  if((await paymentExemption(env,clientId)).blocked)return accountFor(env,clientId);stripe||=client(env,fetch);
   let account=await accountFor(env,clientId);if(!account?.customer_id)return account;
   if(lock)return withBillingLock(env,clientId,now,guard=>reconcile(env,clientId,{stripe:fencedStripe(stripe,guard),notify,lock:false,lease:guard}));
   try{

@@ -1,3 +1,4 @@
+import {applyContractExemption} from './payment-exemption.js';
 import {getLanguage,localeFor} from '../i18n/core.js';
 import {bindOnboardingLanguage,onboardingText} from './i18n.js';
 import {normaliseOffer,feeForPeriod,firstInvoiceParts,offerText} from '../coaching/billing-rules.js';
@@ -172,5 +173,5 @@ return {form:$('#document-form'),submit:$('#accept-button'),errors:$('#form-erro
  bindOnboardingLanguage(document.getElementById('document-language'),{lifecycle,onChange:()=>controls.refresh()});
  for(const body of document.querySelectorAll('.legal-body'))body.lang='en';
  listen(window,'mg:languagechange',()=>controls.refresh());
- controls.cleanup=lifecycle.cleanup;controls.validate=()=>{controls.refresh();return true;};controls.refresh();return controls;
+ applyContractExemption(ctx,controls);controls.cleanup=lifecycle.cleanup;controls.validate=()=>{controls.refresh();return true;};controls.refresh();return controls;
 }

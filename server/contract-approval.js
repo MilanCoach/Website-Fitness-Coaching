@@ -1,3 +1,4 @@
+import {paymentExemption} from './payment-exemptions.js';
 import {DAY,fail,hashBytes} from './onboarding-core.js';
 import {recordEvent} from './onboarding-events.js';
 
@@ -17,6 +18,7 @@ export function createContractApproval({now,pdf,getJSON,putJSON,mail}){
   if(!row)fail('contract_required',404);
   const record=await getJSON(env,'submissions/'+row.id+'/record.json');
   if(!isOffer(record.snapshot))fail('existing_contract_already_concluded',409);
+  if(record.snapshot.paymentExempt&&!(await paymentExemption(env,row.client_id)).enabled)fail('payment_exemption_changed_reload',409);
   if(row.contract_state.startsWith('complete'))return {ok:true,alreadyAccepted:true};
   if(row.contract_state==='guardian_pending')fail('guardian_approval_pending',409);
   if(!['provider_pending','provider_acceptance_sending'].includes(row.contract_state)||row.offer_expires_at<=now())fail('offer_no_longer_available',410);

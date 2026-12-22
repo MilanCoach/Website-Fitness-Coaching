@@ -1,3 +1,5 @@
+import {createDownloads} from './onboarding-downloads.js';
+import {paymentExemption,assertBillingAllowed} from './payment-exemptions.js';
 import {stripeClient} from './billing-stripe.js';
 import {createReferrals} from './referrals.js';
 import {clientNotifications} from './client-notifications.js';
@@ -163,8 +165,9 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   if(action==='training-pdf')return trainingPDF(env,id,input,origin);
   if(action==='sync-diagnostic')return json(await diagnostic(env,id,input));
   if(action==='nutrition-pdf')return nutritionPDF(env,id,input,origin);
-  if(action==='billing-portal'){const account=await accountFor(env,id);if(!account?.customer_id)fail('payment_authorisation_required',409);if(!env.STRIPE_PORTAL_CONFIGURATION_ID)fail('stripe_portal_setup_required',503);const session=await stripeClient(env,fetch).billingPortal.sessions.create({customer:account.customer_id,configuration:env.STRIPE_PORTAL_CONFIGURATION_ID,return_url:origin+'/',locale:'auto'});return json({url:session.url});}
-  if(action==='account'){const account=await accountFor(env,id);return json({account:account?{status:account.status,paymentMethod:account.method_summary||account.payment_method,nextPaymentAt:account.next_payment_at,nextPaymentAmount:account.next_payment_amount,cancelAt:account.cancel_at}:null});}
+  if(action==='billing-setup'){await assertBillingAllowed(env,id);const row=await db(env).prepare("SELECT * FROM onboarding_submissions WHERE client_id=?1 AND kind='contract' AND current=1 AND contract_state LIKE 'complete%'").bind(id).first();if(!row)fail('contract_required',409);if(await db(env).prepare("SELECT id FROM coaching_cancellations WHERE contract_id=?1 AND status='processed' LIMIT 1").bind(row.id).first())fail('contract_cancelled',410);const access=createDownloads({now,fetch,getJSON:async(env,key)=>{const object=await env.ONBOARDING_FILES.get(key);if(!object)fail('document_not_available',404);return object.json();}});return json({url:origin+'/onboarding/payment#payment='+await access.paymentAccess(env,row)});}
+  if(action==='billing-portal'){await assertBillingAllowed(env,id);const account=await accountFor(env,id);if(!account?.customer_id)fail('payment_authorisation_required',409);if(!env.STRIPE_PORTAL_CONFIGURATION_ID)fail('stripe_portal_setup_required',503);const session=await stripeClient(env,fetch).billingPortal.sessions.create({customer:account.customer_id,configuration:env.STRIPE_PORTAL_CONFIGURATION_ID,return_url:origin+'/',locale:'auto'});return json({url:session.url});}
+  if(action==='account'){const exemption=await paymentExemption(env,id),account=await accountFor(env,id);return json({paymentExemption:exemption,paymentSetupRequired:exemption.version>0&&!exemption.blocked&&!account?.subscription_id&&!account?.schedule_id,account:account?{status:account.status,paymentMethod:account.method_summary||account.payment_method,nextPaymentAt:account.next_payment_at,nextPaymentAmount:account.next_payment_amount,cancelAt:account.cancel_at}:null});}
   if(action==='documents')return json(await documents.list(env,id,input));
   if(action==='document-file')return documents.file(env,id,input);
   if(action==='seen'){

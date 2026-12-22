@@ -1,3 +1,4 @@
+import {paymentExemptionCopy} from '../coaching/payment-exemption.js';
 import {getLanguage,setLanguage,localeFor,languageHref} from '../i18n/core.js';
 import {installOnboardingI18n,bindOnboardingLanguage,onboardingText as t} from './i18n.js';
 import {restoreDocumentHost} from './document-chrome.js';
@@ -234,6 +235,7 @@ function contractSections(){
  });return root;
 }
 function paymentSection(){
+ if(view.snapshot.paymentExempt){state.stripeRecurringConsent=false;state.paymentMethodPreference='none';const copy=paymentExemptionCopy(getLanguage()),sec=section(copy.label,'payment');sec.append(p(copy.enabled,'field-note'));return sec;}
  state.paymentMethodPreference||='sepa_debit';
  const sec=section('Payment method','payment'),choices=e('fieldset',{class:'payment-methods'});choices.append(e('legend',{class:'sr-only'},'Choose your payment method'));
  for(const [value,label]of [['sepa_debit','SEPA Direct Debit — recommended'],['card','Use card or wallet instead']]){const input=e('input',{type:'radio',name:'payment-preference',value,'data-path':'paymentMethodPreference',required:true});input.checked=state.paymentMethodPreference===value;choices.append(e('label',{class:'choice'},input,e('span',{},label,value==='bank_transfer'?null:e('small',{class:'powered-by-stripe'},'— Powered by Stripe'))));}
@@ -363,7 +365,7 @@ async function renderForm(){
  }else if(kind==='questionnaire')paper.append(clientDetails(false),questionnaireSections());
  else{state.identity=view.client;paper.append(contractSections(),guardianSections());}
  errors=e('div',{id:'form-error',class:'notice error',hidden:true,tabindex:'-1'}),status=p('','saved-status');status.id='save-status';
- submitText=kind==='contract'?'Accept contract — obligation to pay '+offerText(view.snapshot.offer||{}):kind==='guardian'?'Submit guardian approval':'Submit questionnaire';
+ submitText=kind==='contract'?(view.snapshot.paymentExempt?paymentExemptionCopy(getLanguage()).submit:'Accept contract — obligation to pay '+offerText(view.snapshot.offer||{})):kind==='guardian'?'Submit guardian approval':'Submit questionnaire';
  submit=e('button',{class:'button',type:'submit'},submitText);
  submitBlock=e('div',{class:'submit-section'},errors,status,kind==='contract'?agreementSummary():null,submit,p(kind==='contract'?'Download your completed contract after submission. Your questionnaire invitation follows separately.':'Your completed PDF will be available to download immediately after submitting.','field-note'));paper.append(submitBlock);
  const navItems=kind==='contract'?[['Overview','overview'],['Client details','client-details'],['Terms and Conditions','terms-conditions'],['Agreements to Processing','processing-agreements'],['Withdrawal form','withdrawal-form'],['Payment','payment'],['Acceptance','acceptance']]:kind==='questionnaire'?[['Client details','client-details'],...(view.snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS).map(s=>[s.title,s.id]),['Attachments','attachments'],['Confirmation','confirmation']]:[['Contract','clause-section-0'],['Your details','guardian-details'],['Approval','guardian-acceptance']];
@@ -389,7 +391,7 @@ async function renderForm(){
     }
    }
    submit.textContent='Creating your PDF…';
-   const payload={...collect(),token,attempt:attemptKey,proof:verification.proof,...(kind==='guardian'?state.guardian:{})};delete payload.files;
+   const payload={...collect(),paymentExemptionVersion:view.paymentExemption?.version||0,token,attempt:attemptKey,proof:verification.proof,...(kind==='guardian'?state.guardian:{})};delete payload.files;
    if(EXAMPLE)exampleSession.setFiles(files);
    let result;try{result=await api('submit',payload);}catch(error){try{result=await api('recover',{token,attempt:attemptKey});}catch{throw error;}}
    finished=true;clearTimeout(saveTimer);clearInterval(pollTimer);clearTimeout(expiryTimer);
@@ -421,8 +423,9 @@ async function renderReceipt(receipt,justSubmitted=false){
   if(!result.singleUse){const download=button('Download',async()=>{download.disabled=true;try{await downloadFile('file',{receipt,file:file.id},file.name);}catch(error){showError(error,errors);}finally{download.disabled=false;}});receiptButtons.push(download);row.append(download);}card.append(row);
  }
  const bundle=button('Download all documents as ZIP',async()=>{bundle.disabled=true;try{await downloadFile('bundle',{receipt},result.kind+'-documents.zip');for(const button of receiptButtons)button.disabled=true;bundle.textContent='Downloaded';card.append(p('This download link has been used. Contact Milan Grubor Coaching if you need another copy.','field-note'));}catch(error){showError(error,errors);bundle.disabled=false;}},'');receiptButtons.push(bundle);if(!result.portalOnly)card.append(e('div',{class:'actions'},bundle));else card.append(e('a',{href:'/client',class:'button secondary'},'Open the app'));
- if(result.paymentRoute==='bank_transfer'){card.append(notice(result.paymentStatus==='paid'?'Your bank transfer has been confirmed.':'Milan will send you the bank details and payment reference. Your payment will be confirmed after it reaches the account.'),p('Payment method: Bank Transfer','field-note'));}
- if(result.paymentRoute==='stripe'){
+ if(!result.paymentExemption?.blocked&&result.paymentRoute==='bank_transfer'){card.append(notice(result.paymentStatus==='paid'?'Your bank transfer has been confirmed.':'Milan will send you the bank details and payment reference. Your payment will be confirmed after it reaches the account.'),p('Payment method: Bank Transfer','field-note'));}
+ if(result.paymentExemption?.blocked){const copy=paymentExemptionCopy(getLanguage());card.append(notice(result.paymentExemption.pending?copy.pending:copy.enabled),e('a',{href:'/client',class:'button secondary'},copy.openApp));}
+ if(!result.paymentExemption?.blocked&&result.paymentRoute==='stripe'){
   card.append(button('Open payment setup',()=>{history.replaceState(null,'',intakePath('payment')+'#payment='+result.paymentToken);renderPayment(result.paymentToken);},''),p('Agreed price: '+offerText(result.offer||{})+'. First collection on '+dateText(result.startDate)+'.','field-note'),p('Payment status: '+result.paymentStatus.replace(/_/g,' '),'field-note'));
  }
  card.append(errors);app.replaceChildren(opening('Your copy, ready to keep',result.singleUse?'Your verified email link allows one ZIP download.':'Your completed invitation is closed. You can download your documents below.'),card);
@@ -432,6 +435,7 @@ let paymentRefresh=null;
 async function renderPayment(paymentToken){
  clearTimeout(paymentRefresh);
  const result=await api('payment-status',{paymentToken}),errors=e('div',{class:'notice error',hidden:true}),main=e('div',{class:'payment-main'}),summary=e('aside',{class:'payment-summary'}),card=e('div',{class:'result-card payment-layout'},main,summary),parts=firstInvoiceParts(result.offer||{});
+ if(result.paymentExemption?.blocked){const copy=paymentExemptionCopy(getLanguage());app.replaceChildren(opening(copy.label,result.paymentExemption.pending?copy.pending:copy.enabled),e('a',{href:'/client',class:'button'},copy.openApp));return;}
  const labels={not_started:'Payment setup',checkout_open:'Setup in progress',checkout_abandoned:'Setup unfinished',authorisation_failed:'Setup unfinished',scheduled:'Payment method saved',paid:'Payment received',pending:'Collection processing',authorisation_pending:'Authorisation processing',payment_failed:'Payment needs attention',authentication_required:'Confirmation needed',setup_needs_review:'Setup needs attention',disputed:'Payment under review',cancelled:'Payments ended',refunded:'Payment refunded',active:'Automatic payments active',outstanding:'Outstanding payment',uncollectible:'Payment needs attention'};
  main.append(e('span',{class:'payment-status-pill'},labels[result.paymentStatus]||result.paymentStatus.replaceAll('_',' ')),e('h2',{},'Set up your payments'),p('Choose how you’d like to pay. Renewals follow your agreed billing cycle automatically.','lead'));
  let referral=null;

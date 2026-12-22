@@ -1,3 +1,4 @@
+import {paymentExemptionCopy} from '../coaching/payment-exemption.js';
 import {languageHref} from '../i18n/core.js';
 import {notificationLabel} from '../coaching/notification-model.js';
 import {e,p,button,selectField,safe,showError,panel,askText,confirm} from './ui.js';
@@ -67,7 +68,9 @@ export function createSettings({getData,api,navigate,renderApp,setProfile,signOu
    content.append(preference('massUnit','foodUnits',[['g','g'],['oz','oz'],['lb','lb']]),preference('weightUnit','weightUnits',[['kg','kg'],['lb','lb']]),preference('nutritionDefault','nutritionDefault',[['auto',t('automatic')],['coach',t('coachPlan')],['diary',t('diary')],...(data.personalPlans||[]).map(row=>['personal:'+row.id,row.plan.title])]));
   }
   else if(screen==='billing'){
-   const {account}=await api('account');if(!content.isConnected)return;
+   const {account,paymentExemption,paymentSetupRequired}=await api('account');if(!content.isConnected)return;
+   if(paymentExemption?.blocked){const copy=paymentExemptionCopy(lang());content.append(e('h2',{},copy.label),p(paymentExemption.pending?copy.pending:copy.enabled,'home-secondary'),row('contact',()=>contactSelector(lang()),{name:'chat'}),row('invoices',()=>navigate('documents'),{name:'document'}),contractActions(lang()));return;}
+   if(paymentSetupRequired){const copy=paymentExemptionCopy(lang());content.append(p(copy.setupRequired,'home-secondary'),button(({en:'Set up payments',de:'Zahlungen einrichten',fr:'Configurer les paiements',sr:'Podesi plaćanja'})[lang()]||'Set up payments',safe(async()=>{const result=await api('billing-setup'),url=new URL(result.url,location.origin);if(url.origin!==location.origin||url.pathname!=='/onboarding/payment')throw new Error('Payment setup unavailable');location.assign(url.href);})),row('contact',()=>contactSelector(lang()),{name:'chat'}));return;}
    if(account){for(const [label,value]of [['status',account.status?.replaceAll('_',' ')],['paymentMethod',account.paymentMethod],['nextPayment',account.nextPaymentAt?[new Intl.DateTimeFormat(appLocale(lang()),{dateStyle:'long'}).format(new Date(account.nextPaymentAt*1000)),Number.isFinite(account.nextPaymentAmount)?new Intl.NumberFormat(appLocale(lang()),{style:'currency',currency:'EUR'}).format(account.nextPaymentAmount/100):''].filter(Boolean).join(' · '):'']])if(value)content.append(e('div',{class:'app-information-row'},e('span',{},t(label)),e('span',{},value)));}
    else content.append(p(t('noBilling'),'home-secondary'));
    content.append(button(({en:'Update payment details',de:'Zahlungsdaten ändern',fr:'Modifier le moyen de paiement',sr:'Promeni podatke plaćanja'})[lang()]||'Update payment details',safe(async()=>{const result=await api('billing-portal');if(!/^https:\/\/billing\.stripe\.com\//.test(result.url||''))throw new Error('Payment update unavailable');location.assign(result.url);})),p(t('billingHelp'),'home-secondary'),row('contact',()=>contactSelector(lang()),{name:'chat'}),row('invoices',()=>navigate('documents'),{name:'document'}),contractActions(lang()));

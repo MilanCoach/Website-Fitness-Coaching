@@ -1,3 +1,4 @@
+import {paymentExemption} from './payment-exemptions.js';
 import {stripeMode} from './billing-stripe.js';
 import {invoiceDocument} from './invoice-documents.js';
 import {clean,fail,json} from './onboarding-core.js';
@@ -12,7 +13,7 @@ export function notificationStatement(env,{id,clientId,type,titleKey=type,bodyKe
  VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11) ON CONFLICT(id) DO NOTHING`)
  .bind(id,clientId,type,titleKey,bodyKey,JSON.stringify(data),action,severity,entityId,at,requiresAction?1:0);
 }
-export async function notifyClient(env,event,at=Date.now()){await notificationStatement(env,event,at).run();}
+export async function notifyClient(env,event,at=Date.now()){if(event.type==='payment'&&(await paymentExemption(env,event.clientId)).blocked)return;await notificationStatement(env,event,at).run();}
 export const pushConfigured=env=>!!(env.PUSH_VAPID_PUBLIC_KEY&&env.PUSH_VAPID_PRIVATE_KEY);
 export async function notificationSettings(env,clientId){const row=await env.ONBOARDING_DB.prepare('SELECT * FROM client_notification_preferences WHERE client_id=?1').bind(clientId).first();return {preferences:{...notificationDefaults,...(row?JSON.parse(row.settings):{})},revision:row?.revision||0,updatedAt:row?.updated_at||null};}
 const parseNotice=row=>row?{...row,data:JSON.parse(row.data||'{}')}:null;

@@ -1,3 +1,4 @@
+import {paymentExemption} from './payment-exemptions.js';
 import {normalizeLanguage} from '../assets/i18n/core.js';
 import {followupStatement} from './cancellation-followups.js';
 import {createReferrals} from './referrals.js';
@@ -58,7 +59,7 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
    if(contract.id!==row.contract_id||contract.email.toLowerCase()!==row.email)fail('contract_not_found',404);
    const receivedDate=new Date(row.received_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),account=await env.ONBOARDING_DB.prepare('SELECT customer_id FROM billing_accounts WHERE client_id=?1 AND mode=?2 AND contract_id=?3').bind(row.client_id,stripeMode(env),contract.id).first();
    let endDate,operationId=row.operation_id;
-   if(account?.customer_id){
+   if(account?.customer_id&&!(await paymentExemption(env,row.client_id)).blocked){
     const actor='Verified client notice '+row.id,existing=operationId?await env.ONBOARDING_DB.prepare('SELECT state,preview FROM billing_operations WHERE id=?1 AND approved_by=?2').bind(operationId,actor).first():null;
     if(existing&&['committing','complete'].includes(existing.state)){const result=await payments.management.confirm(env,{id:operationId},actor);endDate=result.endDate||JSON.parse(existing.preview).cancellation.endDate;}
     else{
@@ -90,13 +91,13 @@ export function createCancellations({now=()=>Date.now(),mail,payments}){
   const request=await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_cancellations WHERE id=?1').bind(body.id||'').first();if(!request)fail('not_found',404);if(request.status==='reversed')fail('request_not_available',410);
   if(action==='preview'){
    if(request.status==='processed')fail('request_not_available',410);const {row,record}=await contractFor(env,request,body.clientId),receivedDate=new Date(request.received_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),input={receivedDate,endDate:body.endDate||request.requested_date||undefined,noResumption:request.no_resumption===1,extraordinary:request.type==='extraordinary'||request.type==='withdrawal',extraordinaryApproved:body.extraordinaryApproved===true||body.withdrawalApproved===true,assessmentSupplied:body.assessmentSupplied===true,...(request.type==='withdrawal'?{withdrawal:true,assessmentRetentionMinor:Math.round(Number(body.retentionAmount)*100),retentionReason:clean(body.retentionReason||'',2000)}:{}),reason:clean(body.note||request.reason||(request.type==='withdrawal'?'Client withdrawal':''),1000),cancellationRequestId:request.id};
-   const account=await env.ONBOARDING_DB.prepare('SELECT customer_id FROM billing_accounts WHERE client_id=?1 AND mode=?2').bind(row.client_id,stripeMode(env)).first();let result;
-   if(account?.customer_id)result=await payments.management.preview(env,{clientId:row.client_id,kind:'cancel',input},owner);
+   const account=await env.ONBOARDING_DB.prepare('SELECT customer_id FROM billing_accounts WHERE client_id=?1 AND mode=?2').bind(row.client_id,stripeMode(env)).first(),billing=!!account?.customer_id&&!(await paymentExemption(env,row.client_id)).blocked;let result;
+   if(billing)result=await payments.management.preview(env,{clientId:row.client_id,kind:'cancel',input},owner);
    else{
     const plan=cancellationPlan({offer:record.snapshot.offer||{},coachingStart:record.snapshot.startDate,receivedDate,requestedDate:input.endDate,extraordinary:input.extraordinary});if(plan.requiresReview){if(!input.extraordinaryApproved||!input.endDate||!input.reason)fail('extraordinary_review_required');plan.endDate=input.endDate;}
     result={token:random(),preview:{kind:'cancel',cancellation:plan,message:'No Stripe payment authorisation exists. This records the contract ending and blocks new authorisation for this contract.'}};
    }
-   await env.ONBOARDING_DB.prepare('UPDATE coaching_cancellations SET client_id=?1,contract_id=?2,approval=?3,approval_hash=?4,approval_expires_at=?5,approval_owner=?6 WHERE id=?7 AND status=?8').bind(row.client_id,row.id,JSON.stringify({billing:!!account?.customer_id,preview:result.preview}),await hash(result.token),now()+600000,owner,request.id,'received').run();return json(result);
+   await env.ONBOARDING_DB.prepare('UPDATE coaching_cancellations SET client_id=?1,contract_id=?2,approval=?3,approval_hash=?4,approval_expires_at=?5,approval_owner=?6 WHERE id=?7 AND status=?8').bind(row.client_id,row.id,JSON.stringify({billing,preview:result.preview}),await hash(result.token),now()+600000,owner,request.id,'received').run();return json(result);
   }
   if(action==='confirm'){
    if(!tokenOK(body.token)||request.approval_hash!==await hash(body.token)||request.approval_owner!==owner)fail('billing_preview_expired',410);if(request.status==='processed')return json({ok:true,endDate:request.calculated_end});if(request.approval_expires_at<=now())fail('billing_preview_expired',410);

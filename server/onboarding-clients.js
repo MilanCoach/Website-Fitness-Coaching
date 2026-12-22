@@ -9,6 +9,7 @@ export async function listClients(env,now){
  const metadata=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients').all()).results||[];
  const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT client_id,kind,MAX(published_at) AS published_at FROM planner_versions GROUP BY client_id,kind').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
+ const exemptions=(await env.ONBOARDING_DB.prepare('SELECT client_id,state,version,last_error FROM billing_payment_exemptions WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
  const applicants=(await env.ONBOARDING_DB.prepare("SELECT a.*,c.name AS referral_name FROM coaching_applicants a LEFT JOIN referral_pending r ON r.client_id=a.client_id AND r.expires_at>?1 LEFT JOIN referral_codes k ON k.code=r.code LEFT JOIN referral_people p ON p.id=k.person_id LEFT JOIN coaching_clients c ON c.id=p.client_id AND c.deleted_at IS NULL WHERE a.deleted_at IS NULL AND (a.status='applicant' OR (a.status='invited' AND a.booking_state='confirmed' AND a.appointment_at>?1)) AND a.expires_at>?1 ORDER BY a.created_at DESC").bind(now).all()).results||[];
  const portalSetups=(await env.ONBOARDING_DB.prepare('SELECT id,client_id,created_at,expires_at,code_requested_at,code_expires_at,used_at,revoked_at FROM planner_enrolments WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at>?1').bind(now).all()).results||[];
@@ -20,6 +21,7 @@ export async function listClients(env,now){
  for(const replacement of replacements)if(clients.has(replacement.client_id))clients.get(replacement.client_id).archivePending=true;
  for(const client of clients.values()){
   const meta=metadata.find(item=>item.id===client.id);if(meta)Object.assign(client,{...meta,id:client.id,name:client.name,email:client.email,lifecycle:meta.status});else client.lifecycle='onboarding';client.billing=billing.find(item=>item.client_id===client.id)||null;
+  const exemption=exemptions.find(item=>item.client_id===client.id);client.paymentExemption={enabled:exemption?.state==='enabled',pending:exemption?.state==='enabling',version:exemption?.version||0,error:exemption?.last_error||null};
   client.contract=client.submissions.findLast(row=>row.kind==='contract'&&row.current===1)||null;
   client.portalSetups=portalSetups.filter(row=>row.client_id===client.id);
   client.questionnaire=client.submissions.findLast(row=>row.kind==='questionnaire'&&row.current===1)||null;

@@ -91,13 +91,13 @@ export function validateIdentity(input,email,now){
  if(age<18&&(!validPersonName(result.guardianName)||!validEmail(result.guardianEmail)||result.guardianEmail.toLowerCase()===result.email))fail('guardian_details_required',400,'guardianEmail');
  return result;
 }
-export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason=''){
+export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason='',paymentExempt=false){
  const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
- const method=input.paymentMethodPreference;if(!['sepa_debit','card'].includes(method))fail('payment_method_required',400,'paymentMethodPreference');if(input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
+ const method=paymentExempt?'none':input.paymentMethodPreference;if(!paymentExempt&&!['sepa_debit','card'].includes(method))fail('payment_method_required',400,'paymentMethodPreference');if(!paymentExempt&&input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
  const berlinToday=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
  if(startDate<berlinToday)fail('start_date_passed',409);
  if(startDate<new Date(now+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})&&!consents.earlyStart)fail('early_start_or_later_date_required',400,'earlyStart');
- return {identity,consents,paymentRoute:method==='bank_transfer'?'bank_transfer':'stripe',paymentMethodPreference:method,stripeRecurringConsent:method!=='bank_transfer',minor:ageOn(identity.birthDate,now)<18};
+ return {identity,consents,paymentRoute:method==='bank_transfer'?'bank_transfer':'stripe',paymentMethodPreference:method,stripeRecurringConsent:!paymentExempt&&method!=='bank_transfer',minor:ageOn(identity.birthDate,now)<18};
 }
 export function validIBAN(value){
  if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value))return false;

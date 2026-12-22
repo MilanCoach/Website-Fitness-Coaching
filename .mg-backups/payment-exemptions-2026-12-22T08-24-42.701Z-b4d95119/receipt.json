@@ -1,0 +1,175 @@
+{
+  "package": "MG-Coaching-Payment-Exemption",
+  "baseCommit": "2caa9880e7a73cf4650196e2961a827bd3f8fd8e",
+  "createdAt": "2026-12-22T08:24:42.704Z",
+  "files": [
+    {
+      "path": "assets/admin/client.js",
+      "existed": true,
+      "before": "8afae79e0ca83c1bd088aebadd4123f6819b2160304c2561907b22f8c2faf02b",
+      "after": "df52c2fd08903c07f483a548ac35b2c9e29d6d9d51db24ce2757de468267042c"
+    },
+    {
+      "path": "assets/admin/clients.js",
+      "existed": true,
+      "before": "0c17187b0d608aa2020a457cc5dedf44c80d1b816fb049c87bd7407824a3d779",
+      "after": "041e6c8c2e6815cce717f823d71fd40987ef116903b9cf24a2092fd8ab54e3fb"
+    },
+    {
+      "path": "assets/admin/payment-exemption.js",
+      "existed": false,
+      "before": null,
+      "after": "1004451cd864056e7aa53d4c803c922ac6cef7879ba0e421c2faca3abcf37f26"
+    },
+    {
+      "path": "assets/admin/payments.js",
+      "existed": true,
+      "before": "fdf35575d8ca9091cfeea78a9c2d08abe8a6a7f428385c2b4641dc7b35327a8d",
+      "after": "ce5d00e9f06b8079817e28be350d1187743dba64ab1051f3653bac347f013f28"
+    },
+    {
+      "path": "assets/coaching/payment-exemption.js",
+      "existed": false,
+      "before": null,
+      "after": "23578020f43ff4c701852a24a1bc48e1b3c98f81ff021dd113e3450f2b38b8d4"
+    },
+    {
+      "path": "assets/onboarding/app.js",
+      "existed": true,
+      "before": "4ca9389f9acdb5e5b849ad56c84beecd095a25c4f9e9fd0fb23c13cfb482e20a",
+      "after": "8dc995b0c96bcfc636e506e3c9efeba60244027a52eb05e1772f2f901bbaeabe"
+    },
+    {
+      "path": "assets/onboarding/contract-design.js",
+      "existed": true,
+      "before": "8f1a76fac50c3cbed420c2e26d6c0b1dc3f8830e620925238eb0a61ab13a587c",
+      "after": "2bc38d00262913c7e8aa5e54897228621f92743125faa8bf6383c770e3184446"
+    },
+    {
+      "path": "assets/onboarding/payment-exemption.js",
+      "existed": false,
+      "before": null,
+      "after": "f0cee1617c81bd1f32f27cec2e67442cdfae1098556e5e757f68322b6fda454a"
+    },
+    {
+      "path": "assets/planner/settings.js",
+      "existed": true,
+      "before": "e373d0d786caf470973b75eb7de99d63f6062eebd28cc3ee5cd247f42e05c68e",
+      "after": "b27e3c60b6396fb9a004093a235c284321d1895f643f932210b28d2f16fee6cc"
+    },
+    {
+      "path": "migrations/onboarding/0035_payment_exemptions.sql",
+      "existed": false,
+      "before": null,
+      "after": "102fc2eac4df3b2a36e84e26664714ad30cfb672fa729628c217ffa5e29da514"
+    },
+    {
+      "path": "scripts/build.mjs",
+      "existed": true,
+      "before": "437da9cdb65c2721a33821be5085dd62090c92e3d6590174c4a076adb074d06c",
+      "after": "a02f9eb651fd08035427cf9f39ae8372ead7068a3d5b8ae25a28917a7e526ea5"
+    },
+    {
+      "path": "server/billing-management.js",
+      "existed": true,
+      "before": "cbd18202ecdecea64b85853a841fba501ab1aba5d575757ef48f9d4aaa78b7c4",
+      "after": "effda4019d9e03229ea07a110ce190933c3f4b016d7d4d1312dceced6fd00ea2"
+    },
+    {
+      "path": "server/billing-sync.js",
+      "existed": true,
+      "before": "4dd7fe65a9491ff89e854aee9b026e67959e4dba78fe45f6c2cfba8f5939b47d",
+      "after": "3a562b3e2d51023dedb50b3841b1ef989c292eaf16bdfec5f6b3d6177eaee09d"
+    },
+    {
+      "path": "server/client-lifecycle.js",
+      "existed": true,
+      "before": "49841d7b322e6037e0d164da8ae4549bb5a7964f611b988d8895d8eb05adaea2",
+      "after": "0af87c8aae09815757577d454b0b62caee829d4a9aaa1090446ff9c2600153b9"
+    },
+    {
+      "path": "server/client-notifications.js",
+      "existed": true,
+      "before": "a540056a4eb836bbff54c12cf52aa5ae3e4803d68b17b00a3b3106adf7996b6d",
+      "after": "9d3bda3e8cb2268ebb7b56465c76c792e8e6486e96d1227aa55f446ebcd17ae3"
+    },
+    {
+      "path": "server/coaching-bank-payments.js",
+      "existed": true,
+      "before": "6e9b6f63899ada7b7849722700e234fb29927b787d0feb6699b52c0fdd1f5691",
+      "after": "0cf9862046e18e684a61106218b3976627c9c0cba35b9e4e984045e48551403a"
+    },
+    {
+      "path": "server/coaching-cancellations.js",
+      "existed": true,
+      "before": "f2fdfdad102294a0f0dfbc518f2053a0941e698a953c5c689d587547382e9c11",
+      "after": "3c0e7528f876e318ef1713400baced2581a68b2544ee1d07b79d0df02c9f0c3f"
+    },
+    {
+      "path": "server/coaching-planner.js",
+      "existed": true,
+      "before": "d9e205f9c31c7f927cb0ef525c076f54635600235f435a5d35df71819b4a0770",
+      "after": "3a476f20aa237620e010f27e66026e64bcec0b57466de20b3a68a9101344cb51"
+    },
+    {
+      "path": "server/contract-approval.js",
+      "existed": true,
+      "before": "22e644b9bbbb1b8275d679bd794c02ea2c08584bccc08aa360e30f6da6663a78",
+      "after": "f760b1e8d66b8f4b1762eee9ed0e42149321958f5ef713503096e14dc98d153b"
+    },
+    {
+      "path": "server/onboarding-clients.js",
+      "existed": true,
+      "before": "d69e9da55f727f59a7d53c34661a3b7229e79141bc0892fddd0854f06679c285",
+      "after": "9480655c0ce2c9b11657587fff4bcfbcc80067c4de957c91d8a6a23bdb54f1ab"
+    },
+    {
+      "path": "server/onboarding-core.js",
+      "existed": true,
+      "before": "426bdb3d101f6c9855fbddbd33c3e4590d0f7968de9da0919a6a1bac284c1e17",
+      "after": "99cabbb98f6607704d6b760b4f06dea49bc7b247bce255af8877dee0bfdc4125"
+    },
+    {
+      "path": "server/onboarding-downloads.js",
+      "existed": true,
+      "before": "56172df3da410f35eb72e8c28e895cfd85dbe89cb0614ae51d5edbe7e48ce601",
+      "after": "e1bf0b2c8dd485d13ab134992cc6d526b2cff971b7461f9ec8357b8165d7d0eb"
+    },
+    {
+      "path": "server/onboarding-mail.js",
+      "existed": true,
+      "before": "f3a9eb78d454542a973f11e476adc8cca2184c61c0915dd6bdac036dbaa8e529",
+      "after": "b07f476261c1557763db32d3ebf2e90f5aa6991b430203da5f564fd0741307e5"
+    },
+    {
+      "path": "server/onboarding-payment.js",
+      "existed": true,
+      "before": "9fe1dbb2825a123651b0dbd2c7e640e862ecdfaf0e9bf10834bf4d7705f8821a",
+      "after": "3427ec935d3bc5768b8708efc48c62a6693822bf374fd6680f8b2646126275df"
+    },
+    {
+      "path": "server/onboarding-pdf-flow.js",
+      "existed": true,
+      "before": "0e36846e4fc09cfed75928587baa075ae36afa19df795eece296ee8d3ea262fb",
+      "after": "37e251d595cd6e3e3f736d9e73433ce8f7f52d08675a002476a37722f08976ee"
+    },
+    {
+      "path": "server/onboarding.js",
+      "existed": true,
+      "before": "7da4edbe6f15dbd86ced8ef6d6194c023b3447ac3fb76e11349761e82c4b68dd",
+      "after": "4158f655229d60f0cf957633a03a20da89bddec357e936f7160e6886c87453ce"
+    },
+    {
+      "path": "server/payment-exemptions.js",
+      "existed": false,
+      "before": null,
+      "after": "961100be666f790fff236563e88ae3001a0a66c9a4ba9b59ef6f3f773a28ee1c"
+    },
+    {
+      "path": "tests/payment-exemptions.test.mjs",
+      "existed": false,
+      "before": null,
+      "after": "4f837622a85c6c5bf97faa0774060dd34bd7551ba78df8e931c28cbff83b0029"
+    }
+  ]
+}

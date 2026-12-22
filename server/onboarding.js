@@ -1,3 +1,4 @@
+import {paymentExemption,exemptionSnapshot,restartBillingSnapshot} from './payment-exemptions.js';
 import {normalizeLanguage} from '../assets/i18n/core.js';
 import {createCoachingRetention} from './coaching-retention.js';
 import {createContractApproval,isOffer} from './contract-approval.js';
@@ -69,7 +70,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   if(!invite||!appAccess&&(invite.status!=='active'||invite.expires_at<=now())||(kind&&invite.kind!==kind))fail('invitation_unavailable',410);
   return {...invite,appAccess};
  }
- async function issue(env,{kind='contract',name,email,startDate,parent,approvedBy,origin,clientId,offer,snapshot:givenSnapshot,extra={},deliveryChannel='email',occurrenceKey=null,scheduleContext=null,personalMessage=''}){
+ async function issue(env,{kind='contract',name,email,startDate,parent,approvedBy,origin,clientId,offer,snapshot:givenSnapshot,extra={},deliveryChannel='email',occurrenceKey=null,scheduleContext=null,personalMessage='',paymentExempt=null}){
   await env.ONBOARDING_DB.prepare("UPDATE onboarding_invites SET status='expired',draft_key=NULL WHERE status='active' AND expires_at<=?1").bind(now()).run();
   if(!['email','whatsapp','whatsapp_manual'].includes(deliveryChannel)||kind!=='checkin'&&deliveryChannel!=='email')fail('invalid_delivery_channel');
   if(!validEmail(email))fail('invalid_email',400,'email');if(!allowedTestEmail(env,email))fail('test_recipient_not_allowed',400);name=clean(name||'',200);if(!name)fail('name_required');
@@ -79,6 +80,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   const invite={id,clientId:clientId||crypto.randomUUID(),kind,email:email.toLowerCase(),name,createdAt:previous?.created_at||now(),expiresAt:previous?.expires_at||now()+7*DAY};
   const stored={...snap,...extra,personalMessage:clean(personalMessage||'',4000)};
   if(kind==='contract')await env.ONBOARDING_DB.prepare("INSERT INTO coaching_clients (id,name,email,created_at,updated_at) VALUES (?1,?2,?3,?4,?4) ON CONFLICT(id) DO UPDATE SET name=excluded.name,email=excluded.email,updated_at=excluded.updated_at").bind(invite.clientId,name,invite.email,now()).run();
+  if(kind==='contract'&&typeof paymentExempt==='boolean'&&(paymentExempt||(await paymentExemption(env,invite.clientId)).blocked))await payments.exemptions.update(env,{clientId:invite.clientId,enabled:paymentExempt},approvedBy);
   if(!previous){const created=await env.ONBOARDING_DB.prepare('INSERT INTO onboarding_invites (id,client_id,kind,token_hash,draft_key,email,name,snapshot,created_at,expires_at,approved_by,parent_id,occurrence_key,delivery_channel,share_key) SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15 WHERE (?16 IS NULL OR EXISTS (SELECT 1 FROM coaching_clients WHERE id=?2 AND checkin_schedule_enabled=1 AND checkin_schedule_id=?16 AND checkin_schedule_lease_id=?17 AND checkin_schedule_lease_until>?9)) ON CONFLICT DO NOTHING RETURNING id').bind(id,invite.clientId,kind,await hash(token),random(),invite.email,name,JSON.stringify(stored),invite.createdAt,invite.expiresAt,approvedBy,parent||null,occurrenceKey,deliveryChannel,deliveryChannel==='whatsapp_manual'?'manual-v1':null,scheduleContext?.id||null,scheduleContext?.lease||null).first();if(!created){if(occurrenceKey&&await env.ONBOARDING_DB.prepare('SELECT id FROM onboarding_invites WHERE occurrence_key=?1').bind(occurrenceKey).first())return issue(env,{kind,name,email,startDate,parent,approvedBy,origin,clientId,offer,snapshot:givenSnapshot,extra,deliveryChannel,occurrenceKey,scheduleContext,personalMessage});if(scheduleContext)fail('checkin_schedule_changed',409);fail('invitation_already_active',409);}}else if(await hash(token)!==previous.token_hash)fail('invitation_needs_reissue',409);
   const actionUrl=origin+(kind==='checkin'?'/check-in':'/onboarding/'+kind)+'#token='+token;
   await env.ONBOARDING_DB.prepare('UPDATE onboarding_invites SET delivery_channel=?1,share_key=?2 WHERE id=?3').bind(deliveryChannel,deliveryChannel==='whatsapp_manual'?'manual-v1':null,id).run();
@@ -94,7 +96,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
  }
  async function currentContactRecord(env,clientId){const result=await contractRecord(env,clientId),client=await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients WHERE id=?1').bind(clientId).first();if(client?.contact_revision){result.record=structuredClone(result.record);Object.assign(result.record.data.identity,{name:client.name,email:client.email,phone:client.whatsapp_phone||'',whatsappPhone:client.whatsapp_phone||'',whatsappSame:true});}return result;}
  async function view(env,invite){
-  const snap=JSON.parse(invite.snapshot),result={kind:invite.kind,inviteId:invite.id,name:invite.name,email:invite.email,expiresAt:invite.expires_at,draftKey:invite.draft_key,snapshot:snap,serverNow:now()};
+  const snap=invite.kind==='contract'?await exemptionSnapshot(env,invite.client_id,JSON.parse(invite.snapshot)):JSON.parse(invite.snapshot),result={kind:invite.kind,inviteId:invite.id,name:invite.name,email:invite.email,expiresAt:invite.expires_at,draftKey:invite.draft_key,snapshot:snap,serverNow:now(),paymentExemption:await paymentExemption(env,invite.client_id)};
   if(invite.kind==='contract'&&snap.invitedPhone)result.identity={phone:snap.invitedPhone,whatsappPhone:snap.invitedPhone,whatsappSame:true};
   if(['questionnaire','checkin'].includes(invite.kind)){
    const {row,record}=await currentContactRecord(env,invite.client_id);
@@ -134,8 +136,10 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   const attempt=body.attempt;if(!tokenOK(attempt))fail('invalid_submission_key');
   const invite=await active(env,body.token),proof=await proofs.validate(env,{proof:body.proof,inviteId:invite.id,attempt,action:invite.kind==='checkin'?'checkin':'onboarding'});
   if(invite.kind==='guardian')return approveGuardian(env,invite,body,origin,proof);
-  const snap=JSON.parse(invite.snapshot);let data,attachments=[];
-  if(invite.kind==='contract'){if(body.paymentMethodPreference==='bank_transfer')fail('bank_transfer_not_available',409);if(isOffer(snap)&&await referrals.attribution(env,invite.client_id)&&body.referralConfirmed!==true)fail('referral_confirmation_required',400);data=validateContract(body,invite.email,now(),snap.startDate,snap.consents,snap.sepaExceptionReason);}
+  const snap=invite.kind==='contract'?await exemptionSnapshot(env,invite.client_id,JSON.parse(invite.snapshot)):JSON.parse(invite.snapshot);
+  if(invite.kind==='contract'){const exemption=await paymentExemption(env,invite.client_id);if((body.paymentExemptionVersion??0)!==exemption.version)fail('payment_exemption_changed_reload',409);}
+  let data,attachments=[];
+  if(invite.kind==='contract'){if(body.paymentMethodPreference==='bank_transfer')fail('bank_transfer_not_available',409);if(isOffer(snap)&&await referrals.attribution(env,invite.client_id)&&body.referralConfirmed!==true)fail('referral_confirmation_required',400);data=validateContract(body,invite.email,now(),snap.startDate,snap.consents,snap.sepaExceptionReason,snap.paymentExempt===true);}
   else{
    const {row,record}=await currentContactRecord(env,invite.client_id);
    if(!row.contract_state.startsWith('complete'))fail('guardian_approval_pending',409);
@@ -159,7 +163,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
   if(!lease)fail('submission_in_progress',409);
   const id=crypto.randomUUID(),receipt=random(),prefix=`submissions/${id}/`,createdAt=now();
   const interfaceLanguage=normalizeLanguage(body.language,data.identity.coachingLanguage);
-  const record={id,clientId:invite.client_id,interfaceLanguage,kind:invite.kind,snapshot:snap,data,createdAt,approvals:[],evidence:{invitationId:invite.id,invitedEmail:invite.email,providerApprovalAt:isOffer(snap)?null:snap.approvedAt,contractHash:snap.hash,acceptanceMethod:'unchecked boxes selected by client; final payment-obligation button',consentVersion:snap.version}};
+  const record={id,clientId:invite.client_id,interfaceLanguage,kind:invite.kind,snapshot:snap,data,createdAt,approvals:[],evidence:{invitationId:invite.id,invitedEmail:invite.email,providerApprovalAt:isOffer(snap)?null:snap.approvedAt,contractHash:snap.hash,acceptanceMethod:snap.paymentExempt?'unchecked boxes selected by client; payment-exempt coaching offer':'unchecked boxes selected by client; final payment-obligation button',consentVersion:snap.version}};
   const files=[];
   try{
    for(let i=0;i<attachments.length;i++){
@@ -196,6 +200,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     try{await planner.auth.ensureEnrolment(env,invite.client_id,origin);}catch{console.error('Portal setup invitation deferred');}
    }
    if(invite.kind==='contract')await env.ONBOARDING_DB.prepare('UPDATE onboarding_submissions SET payment_method=?1,offer_expires_at=?3 WHERE id=?2').bind(data.paymentMethodPreference,id,isOffer(snap)?createdAt+7*DAY:null).run();
+   if(invite.kind==='contract'&&snap.paymentExempt)await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='exempt' WHERE id=?1").bind(id).run();
    if(invite.kind==='contract'&&data.paymentRoute==='bank_transfer')await env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='bank_transfer_pending',payment_method='bank_transfer' WHERE id=?1").bind(id).run();
    if(body.language!==undefined)await env.ONBOARDING_DB.prepare("UPDATE planner_profiles SET preferences=json_set(preferences,'$.language',?1),updated_at=?2 WHERE client_id=?3").bind(interfaceLanguage,now(),invite.client_id).run();
    await activateReadyClients(env,now(),invite.client_id);
@@ -420,7 +425,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     return json(await payments.checkout(env,row,record.snapshot,url.origin,paymentToken,body.method||record.data.paymentMethodPreference||'sepa_debit',body.language));
    }
    if(path==='/api/onboarding/payment-status'){
-    const row=await downloads.paymentRow(env,body.paymentToken),record=await getJSON(env,`submissions/${row.id}/record.json`);const account=await accountFor(env,row.client_id);return json({paymentRoute:row.payment_route,paymentStatus:row.payment_status,startDate:record.snapshot.startDate,offer:record.snapshot.offer||{monthlyMinor:record.snapshot.monthlyFee},paymentMethod:row.payment_method||record.data.paymentMethodPreference||'sepa_debit',nextPaymentAmount:account?.contract_id===row.id?(account.next_payment_amount??null):null,nextPaymentAt:account?.contract_id===row.id&&account.next_payment_at?account.next_payment_at*1000:null});
+    const row=await downloads.paymentRow(env,body.paymentToken),record=await getJSON(env,`submissions/${row.id}/record.json`);const account=await accountFor(env,row.client_id),exemption=await paymentExemption(env,row.client_id),billingSnapshot=restartBillingSnapshot(record.snapshot,exemption,now());return json({paymentExemption:exemption,paymentRoute:row.payment_route,paymentStatus:row.payment_status,startDate:billingSnapshot.startDate,offer:billingSnapshot.offer||{monthlyMinor:billingSnapshot.monthlyFee},paymentMethod:row.payment_method==='none'?'sepa_debit':row.payment_method||record.data.paymentMethodPreference||'sepa_debit',nextPaymentAmount:account?.contract_id===row.id?(account.next_payment_amount??null):null,nextPaymentAt:account?.contract_id===row.id&&account.next_payment_at?account.next_payment_at*1000:null});
    }
    if(path==='/api/onboarding/admin/status')return json({owner,missing:readiness(env),whatsappReady:checkins.whatsappReady(env),whatsappMode:whatsappMode(env),version:(await snapshot(env,new Date(now()).toISOString().slice(0,10),owner,now())).version,sessionExpiresAt:sessionToken(request)?(await env.ONBOARDING_DB.prepare('SELECT expires_at FROM onboarding_admin_sessions WHERE token_hash=?1').bind(await hash(sessionToken(request))).first())?.expires_at:null,serverNow:now(),securityDiagnostic:JSON.parse((await env.ONBOARDING_DB.prepare("SELECT value FROM coaching_settings WHERE key='turnstile_last_error'").first())?.value||'null')});
    if(path==='/api/onboarding/admin/client'){const {row,record}=await contractRecord(env,body.clientId).catch(error=>{if(error.code==='contract_required')return {row:null,record:null};throw error;}),account=await accountFor(env,body.clientId),changes=(await env.ONBOARDING_DB.prepare("SELECT * FROM billing_price_changes WHERE client_id=?1 AND mode=?2 AND state<>'cancelled'").bind(body.clientId,stripeMode(env)).all()).results||[];const invite=!record?await env.ONBOARDING_DB.prepare("SELECT snapshot FROM onboarding_invites WHERE client_id=?1 AND kind='contract' AND status<>'revoked' ORDER BY created_at DESC LIMIT 1").bind(body.clientId).first():null;return json({identity:record?.data.identity||null,permissions:record?.data.consents||{},snapshot:record?.snapshot||(invite?JSON.parse(invite.snapshot):null),bank:row?.payment_route==='bank_transfer'?await bankPayments.detail(env,body.clientId):null,currentMonthlyFee:account?feeAt(account,changes,new Date(now()).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})):null});}
@@ -431,7 +436,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/admin/client-status'){const result=await changeClientStatus(env,body,owner,now());await notifyDepartures(env,mail,now(),url.origin);return json(result);}
    if(path==='/api/onboarding/admin/invite'){
     const missing=readiness(env);if(missing.length)return json({code:'setup_incomplete',missing},409);
-    if(body.approve!==true)fail('provider_approval_required');
+    if(body.approve!==true)fail('provider_approval_required');if(body.paymentExempt!==undefined&&typeof body.paymentExempt!=='boolean')fail('invalid_request');
     const applicant=await applicants.forInvitation(env,body);
     const duplicate=applicant?await env.ONBOARDING_DB.prepare('SELECT id FROM coaching_clients WHERE lower(email)=?1 AND id<>?2 LIMIT 1').bind(applicant.email,applicant.client_id).first():null;if(duplicate)fail('existing_client_use_profile',409);
     if(body.phone&&(!applicant||applicant.automaticLink)){const client=body.clientId?await whatsapp.target(env,body.clientId):null;if(!client?.verifiedAt||client.phone!==body.phone)fail('verified_whatsapp_required',409);}
