@@ -41,7 +41,7 @@
       $('[data-introduction-stage=booking] .eyebrow').textContent = '25-minute introduction · ' + (format === 'audio' ? 'WhatsApp audio' : 'Video call');
       calendar.load().then(() => calendar.revealSelectedDay()); updateBooking();
     }
-    if (step === 'messaging') calendar.releaseSelection();
+    if (step !== 'booking') calendar.releaseSelection();
   }
   function validate(data, kind = 'application') {
     const issue = V.validateDetails(data,kind); if (!issue) return true;
@@ -56,6 +56,8 @@
   }
   function updateBooking() {
     book.disabled = busy || !selected || calendar.holding || !calendar.holdToken;
+    if (!busy) book.textContent = calendar.holding ? 'Reserving your time…' : 'Book introduction';
+    bookingForm.querySelector('.inline-help').textContent = calendar.holding ? 'Reserving your time… Please wait.' : selected && calendar.holdToken ? 'Your selected time is reserved for 15 minutes. After submitting, confirm your email within one hour.' : 'Choose a time to reserve it for 15 minutes. After submitting, confirm your email within one hour.';
     $('[data-booking-context]').textContent = (format === 'audio' ? 'WhatsApp audio' : 'Video call') + ' · 25 minutes · ' + calendar.timeZone.replaceAll('_',' ');
     $('[data-appointment-label]').textContent = selected ? new Intl.DateTimeFormat((window.MGPublicI18n?.locale || 'en-GB'),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:calendar.timeZone}).format(new Date(selected.start)) : 'Choose a day and time';
   }

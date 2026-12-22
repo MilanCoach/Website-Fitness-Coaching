@@ -24,6 +24,7 @@
       this.holdTimer = 0;
       this.selectionGeneration = 0;
       this.holdQueue = Promise.resolve();
+      this.holdController = null;
       this.holding = false;
       const refreshLanguage = () => { if(this.host.isConnected && this.host.childElementCount) this.render(this.displayMessage || '', this.displayRetry || false); };
       window.addEventListener('mg:languagechange',refreshLanguage);
@@ -79,6 +80,7 @@
     }
     releaseSelection() {
       this.selectionGeneration++;
+      this.holdController?.abort(); this.holdController = null;
       clearTimeout(this.holdTimer);
       const token=this.holdToken;
       this.holdToken='';this.holdExpiresAt=0;this.selected=null;this.holding=false;
@@ -87,21 +89,28 @@
     }
     completeSelection() {
       this.selectionGeneration++;
+      this.holdController?.abort(); this.holdController = null;
       clearTimeout(this.holdTimer);
       this.holdToken='';this.holdExpiresAt=0;this.holding=false;
     }
     select(slot) {
+      if (slot === this.selected && (this.holding || this.holdToken && this.holdExpiresAt > Date.now())) return this.holdQueue;
+      const previousToken = !this.holding && this.holdToken;
+      this.holdController?.abort();
+      const controller = new AbortController(); this.holdController = controller;
       const generation=++this.selectionGeneration;
       const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
       this.selected=slot;this.holdToken=token;this.holding=true;
       clearTimeout(this.holdTimer);
       this.onSelect({start:slot,timeZone:this.timeZone,holdToken:token,ownerToken:this.ownerToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
       this.render();
+      if(previousToken)window.CoachAPI.releaseHold({holdToken:previousToken}).catch(()=>{});
       this.holdQueue=this.holdQueue.catch(()=>{}).then(async()=>{
-        if(generation!==this.selectionGeneration)return;
+        if(generation!==this.selectionGeneration || controller.signal.aborted)return;
         try{
-          const result=await window.CoachAPI.hold({start:slot,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd,ownerToken:this.ownerToken,holdToken:token});
+          const result=await window.CoachAPI.hold({start:slot,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd,ownerToken:this.ownerToken,holdToken:token},{signal:controller.signal});
           if(generation!==this.selectionGeneration){if(result.holdToken)window.CoachAPI.releaseHold({holdToken:result.holdToken}).catch(()=>{});return;}
+          if(!result.holdToken || !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now())throw new Error('This time could not be reserved. Please try again.');
           this.holdToken=result.holdToken;this.holdExpiresAt=result.expiresAt;this.holding=false;
           this.onSelect({start:slot,timeZone:this.timeZone,holdToken:this.holdToken,ownerToken:this.ownerToken,rangeStart:this.rangeStart,rangeEnd:this.rangeEnd});
           clearTimeout(this.holdTimer);
@@ -113,6 +122,12 @@
           this.releaseSelection();this.render(error.message||'This time could not be reserved. Please try again.',true);
         }
       });
+      return this.holdQueue;
+    }
+    renderHoldStatus(parent) {
+      if (!this.holding) return;
+      const status = document.createElement('p'); status.className = 'calendar-hold-status';
+      status.setAttribute('role','status'); status.textContent = 'Reserving your time…'; parent.append(status);
     }
     render(message = "", retry = false) {
       this.displayMessage = message; this.displayRetry = retry;
@@ -188,6 +203,7 @@
         heading.className = "calendar-times-title";
         heading.textContent = "Choose a time";
         times.append(heading);
+        this.renderHoldStatus(times);
         this.slots.filter(slot => this.dayKey(slot) === this.selectedDay).forEach(slot => {
           const button = document.createElement("button");
           button.type = "button";

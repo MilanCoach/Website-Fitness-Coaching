@@ -1,0 +1,40 @@
+{
+  "base_commit": "0bf8c0d0adbe1ee6ec6b4067623b771497922923",
+  "files": [
+    {
+      "path": "assets/api-client.js",
+      "before_sha256": "f89516825b2ee38e19346bac3664867fb259ca449f7f8fc2c79e971e92ed48cb",
+      "after_sha256": "9d932139db01e7ea7725457e15e220f2c4c59483bf2df72dfbc858a26da5a9be"
+    },
+    {
+      "path": "assets/calendar.js",
+      "before_sha256": "1bbc72bb6ca51ef4f79e615fd5a24944e93263214f610a650679d95c39610530",
+      "after_sha256": "615df58d0055a4a53e99bcd0872063bc40aeca4a848e18291f5ed957591f3df2"
+    },
+    {
+      "path": "assets/public/calendar-strip.js",
+      "before_sha256": "528f0c37b2e220a76bcaef3aff6a224719f7299ecd19522972077fdfe9e980f8",
+      "after_sha256": "9cdeef04bf22d257aca01b9ea4798b74be4da465d655fc9c2b6b585b5ade2297"
+    },
+    {
+      "path": "assets/public/flow-copy.js",
+      "before_sha256": "bd36ca242e05ff1609caef88a96003851d2fb67db34b09321c6052ae3f8279b2",
+      "after_sha256": "d350e65ffe824a8de611ff369b2351e4b618c947770d200715e8e72fa7a01a4a"
+    },
+    {
+      "path": "assets/public/introduction.js",
+      "before_sha256": "2f88e3e0ad461d8818863fcca8ae384791acfc95f8a5edea1b6dfeba338d6f82",
+      "after_sha256": "ffdc49e43e28720a1b16b6f8edfc6085327e3832d2a3a660cc2a427d78bbfcc7"
+    },
+    {
+      "path": "assets/turnstile.js",
+      "before_sha256": "ffb065418198ef887e0b6e088b28694dd3dadc21c7072a9a957d153c7ac75be0",
+      "after_sha256": "1e0c21cefe38a3393154776b47558ad084f959e944f3ca44588f65e543d3333e"
+    },
+    {
+      "path": "tests/booking-reliability.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "b45f33fa87415b913511642c7ded1b5798e83b04aa58d49c4e070ed59e29d0c9"
+    }
+  ]
+}

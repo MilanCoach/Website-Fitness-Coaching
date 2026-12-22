@@ -25,6 +25,7 @@
         const status = make('p','calendar-status',message || 'No available times this month. Try the next month.'); status.setAttribute('role','status'); times.append(status);
         if (retry) { const b = make('button','btn secondary','Try again'); b.type = 'button'; b.onclick = () => this.load(true); times.append(b); }
       } else {
+        this.renderHoldStatus(times);
         const grid = make('div','strip-times');
         for (const slot of this.slots.filter(s => this.dayKey(s) === this.selectedDay)) {
           const b = make('button','calendar-time-button',new Date(slot).toLocaleTimeString((window.MGPublicI18n?.locale || 'en-GB'),{hour:'2-digit',minute:'2-digit',timeZone:this.timeZone})); b.type = 'button'; b.setAttribute('aria-pressed',String(slot === this.selected)); b.classList.toggle('is-selected',slot === this.selected); b.onclick = () => this.select(slot); grid.append(b);

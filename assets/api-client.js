@@ -95,17 +95,22 @@
     getStatus: getStatus,
     subscribe: (data, id) => submit("/api/newsletter", data, id),
     contact: (data, id) => submit("/api/contact", data, id),
-    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
+    requestContact: async (data, id) => submit("/api/application", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking")}, id),
     availability: (start, end, timeZone, holdToken='') => request(`/api/availability?${new URLSearchParams({
       start: start,
       end: end,
       timeZone: timeZone,
       ...(holdToken?{holdToken}:{})
     })}`),
-    hold: async data => submit('/api/booking/hold',{...data,turnstileToken:await window.CoachingTurnstile.challenge('booking',document.querySelector('main'))}),
+    hold: async (data, {signal} = {}) => {
+      const turnstileToken = await window.CoachingTurnstile.challenge('booking', undefined, {signal});
+      if (signal?.aborted) throw new DOMException('Reservation cancelled.', 'AbortError');
+      // Once sent, finish this request before replacing the owner's server hold.
+      return submit('/api/booking/hold', {...data, turnstileToken});
+    },
     releaseHold: data => submit('/api/booking/release-hold',data),
     retryBooking: token => request('/api/booking/retry',{token}),
-    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking",document.querySelector("main"))}, id),
+    book: async (data, id) => submit("/api/book", {...data,turnstileToken:await window.CoachingTurnstile.challenge("booking")}, id),
     requestId: () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
   });
 })();
