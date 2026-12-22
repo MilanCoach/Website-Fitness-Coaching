@@ -1,0 +1,15 @@
+{
+  "requires": "MG-Coaching-Booking-Reliability.zip",
+  "files": [
+    {
+      "path": "assets/turnstile.js",
+      "before_sha256": "1e0c21cefe38a3393154776b47558ad084f959e944f3ca44588f65e543d3333e",
+      "after_sha256": "1dda808739f63f242cc0b62785fa14c3f6f45e9f9d6acedfc992f508fc853827"
+    },
+    {
+      "path": "tests/booking-reliability.test.mjs",
+      "before_sha256": "b45f33fa87415b913511642c7ded1b5798e83b04aa58d49c4e070ed59e29d0c9",
+      "after_sha256": "6a2bd656f3de59fe91e6c7f2c212cfeb99ff6514612f5394e0bd3386a7cb9e72"
+    }
+  ]
+}

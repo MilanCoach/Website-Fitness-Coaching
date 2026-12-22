@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const setupTimeout = 15000, verificationTimeout = 45000, interactionTimeout = 180000;
-  let configuration, scriptPromise;
+  let configuration, scriptPromise, scriptLoadId = 0;
   const aborted = () => new DOMException('Verification cancelled.', 'AbortError');
   function cancellable(promise, signal) {
     if (!signal) return promise;
@@ -29,21 +29,26 @@
     if (scriptPromise) return scriptPromise;
     scriptPromise = new Promise((resolve, reject) => {
       let script, finished = false;
+      const callbackName = '__mgTurnstileLoaded' + (++scriptLoadId);
+      const available = () => ['render','execute','remove'].every(method => typeof window.turnstile?.[method] === 'function');
       const finish = error => {
         if (finished) return;
         finished = true; clearTimeout(timer);
+        if (window[callbackName] === ready) delete window[callbackName];
         if (error) { script?.remove(); reject(error); } else resolve();
       };
       const ready = () => {
-        if (!window.turnstile) return finish(new Error('The security check could not load. Check your connection and try again.'));
-        if (typeof window.turnstile.ready === 'function') window.turnstile.ready(() => finish());
-        else finish();
+        if (!available()) return finish(new Error('The security check could not load. Check your connection and try again.'));
+        finish();
       };
       const timer = setTimeout(() => finish(new Error('The security check could not load. Check your connection and try again.')), setupTimeout);
-      if (window.turnstile) { ready(); return; }
+      if (available()) { finish(); return; }
+      // Async loading uses Cloudflare's documented onload callback. Calling
+      // turnstile.ready() with an async/defer script is explicitly unsupported.
+      window[callbackName] = ready;
       script = document.createElement('script');
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async = true; script.onload = ready;
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=' + callbackName;
+      script.async = true;
       script.onerror = () => finish(new Error('The security check could not load. Check your connection and try again.'));
       document.head.append(script);
     }).catch(error => { scriptPromise = null; throw error; });
