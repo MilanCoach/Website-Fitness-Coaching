@@ -1,0 +1,31 @@
+{
+  "baseline": "0438925f0b1fd0190268dd6df433736918b4c365",
+  "validation": {
+    "focused_tests": 25,
+    "passed": 25,
+    "failed": 0,
+    "build": "passed"
+  },
+  "files": [
+    {
+      "path": "assets/public/legal-copy.js",
+      "before_sha256": "3e8160cbe72432ab83c383f4801b6370ddfaead086131965a6bc6c21bd33a51c",
+      "after_sha256": "6fcda5b4696a1f3be6ad05cb794d48fc0c40b1344996250a48dc2e6526f1881a"
+    },
+    {
+      "path": "privacy-policy.html",
+      "before_sha256": "0d1a62476e311e314b3d4ecf3e97b5e6ab3c8e84cd15726d6d948665753fbf11",
+      "after_sha256": "6abeda177c89c2b1213f95c3190e3538ccd62b3d08c3ae3f6cb9942e493aa536"
+    },
+    {
+      "path": "scripts/setup-cloudflare-security.mjs",
+      "before_sha256": "8971c8963dae247e84ec7f84dbbd8f3cb21e8273be890fdc4618616d00016d31",
+      "after_sha256": "e2dd51722cd85065f235db6c6dc24b0402eb39e130adb8b6c15fd36a3b24d46e"
+    },
+    {
+      "path": "tests/platform-security.test.mjs",
+      "before_sha256": "971a66da1a77bc7d6bc5d937618a514bc4e58c629c19462b58230009333779b3",
+      "after_sha256": "bbe86a079b08a8b09c8029340405cefa64e52ff65cef2aae65a299bc18bd1948"
+    }
+  ]
+}
