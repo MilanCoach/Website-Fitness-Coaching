@@ -1,0 +1,34 @@
+{
+  "baseline": "ec728d85aad4fb0f49d1b6df780e9f87a0cb892f",
+  "validation": {
+    "tests": 733,
+    "passed": 730,
+    "skipped": 3,
+    "failed": 0,
+    "live_sandbox": "passed",
+    "available_slots_during_validation": 11,
+    "email_mutation": "detected"
+  },
+  "files": [
+    {
+      "path": "tests/booking-deployed.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "6dc74be16ed8a5fa72a3bcb629f258bea43f062eab0b5de5e577bea70060216a"
+    },
+    {
+      "path": "tests/booking-smoke-helpers.mjs",
+      "before_sha256": null,
+      "after_sha256": "60c098d5dc7882973daf9b351903803fea2a47de8ca8fa91b155bdf5d15d6f33"
+    },
+    {
+      "path": "tests/booking-smoke.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "2cac88030dfb69124eb2980ea0362cfb5547334002452c7dd4c602a249d9d928"
+    },
+    {
+      "path": "tests/booking-submission.test.mjs",
+      "before_sha256": null,
+      "after_sha256": "2c361f98511c179e078509cb5efcf906791508bd519e1ac101b1e5b03a78fbd3"
+    }
+  ]
+}
