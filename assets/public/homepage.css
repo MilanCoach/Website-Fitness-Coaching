@@ -54,6 +54,7 @@
 .coming-dialog p{font-size:17px;line-height:1.7;color:#aaa}
 .close-dialog{position:absolute;right:16px;top:12px;background:transparent;border:0;min-height:40px;padding:8px;color:#ccc;font-size:14px}
 .hero.running{height:max(800px,100svh)}.app-copy{font-size:22px}.app-label{font-size:19px}.app-primary{min-height:70px;font-size:22px}.app-small{font-size:18px}
+.hero-coming-soon{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font:400 clamp(30px,5vw,64px)/1.2 StudySans,sans-serif;letter-spacing:-.04em;text-transform:uppercase;outline:none}
 @media(max-width:1050px){:root{--gutter:34px}.site-header{padding-inline:32px}.offer-inner{padding-block:72px 64px}.offer-heading{margin-bottom:47px}.offer-heading h2{font-size:106px}.offer-introduction{column-gap:55px;grid-template-columns:1.4fr 1fr;margin-bottom:49px}.offer-lead{font-size:1.5rem}.offer-price{padding-left:29px}.offer-details{column-gap:27px}.offer-detail+.offer-detail{padding-left:26px}.offer-detail h3{font-size:1.625rem}.offer-detail p{font-size:1rem}.about-inner{gap:60px;padding-block:70px}.about-identity h2{font-size:85px}.about-lead{font-size:1.625rem}.about-story>p:not(.about-lead){font-size:1.0625rem}.experience-copy h2{font-size:48px}}
 @media(max-width:760px){
  :root{--gutter:26px}.site-header{height:72px;padding-inline:23px;gap:20px}.brand{gap:12px}.brand img{width:43px;height:30px}.brand span{font-size:14px}.site-header nav{gap:21px}.site-header nav a{font-size:14px}

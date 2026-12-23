@@ -21,6 +21,7 @@ export const publicCopy = [
  ['Experience the coaching','Erlebe das Coaching','Découvre le coaching',"Probaj kako izgleda coaching"],['1-1 Fitness Coaching','Persönliches Fitnesscoaching','Coaching fitness individuel',"Individualni fitness coaching"],
  ['Want to see what','Möchtest du sehen, wie','Tu veux voir à quoi','Želiš da vidiš kako'],['coaching looks like?','Coaching aussieht?','ressemble le coaching ?',"izgleda coaching?"],
  ['Begin','Los geht’s','Commencer','Počni'],['Read more below','Unten weiterlesen','En savoir plus ci-dessous','Pročitaj više ispod'],
+ ['Coming soon','Demnächst verfügbar','Bientôt disponible','Uskoro'],
  ['A first-person view of a hand holding a phone.','Eine Hand mit einem Smartphone aus der Ich-Perspektive.','Une main tenant un téléphone, vue à la première personne.','Ruka koja drži telefon, viđena iz prvog lica.'],
  ['Sample coaching app','Beispiel der Coaching-App','Exemple de l’application de coaching',"Primer coaching aplikacije"],
  ['Video coming soon','Video folgt bald','Vidéo à venir','Video stiže uskoro'],['Video coming soon.','Video folgt bald.','Vidéo à venir.','Video stiže uskoro.'],
