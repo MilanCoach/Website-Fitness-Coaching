@@ -1,0 +1,17 @@
+{
+  "files": [
+    "assets/admin/address.js",
+    "assets/admin/app.js",
+    "assets/onboarding/app.js",
+    "scripts/complete-domain-migration.mjs",
+    "server/admin-address.js",
+    "server/admin-routing.js",
+    "server/application-inbox.js",
+    "server/cloudflare-worker.js",
+    "server/email-policy.js",
+    "server/enquiry-inbox.js",
+    "tests/admin-domain-root.test.mjs",
+    "tests/complete-domain-migration.test.mjs"
+  ],
+  "installedAt": "2026-12-23T14:37:42.147Z"
+}
