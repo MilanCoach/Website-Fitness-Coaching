@@ -1,0 +1,9 @@
+{
+  "file": "/Users/igor/Downloads/Website-Fitness-Coaching/wrangler.test.jsonc",
+  "sha256Before": "27bba34a7de2c963719085c90964c5d29d39347c64631879f2a83604dd99d49f",
+  "sha256After": "1215b4b0b2663e5fa5447d13f84b1354907b3e75f5303b9e92eab605e2f55dcc",
+  "changed": [
+    "vars.TURNSTILE_HOSTNAMES",
+    "workers_dev"
+  ]
+}
