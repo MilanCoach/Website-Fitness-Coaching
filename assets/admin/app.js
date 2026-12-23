@@ -1,3 +1,4 @@
+import {administratorPath} from './address.js';
 import {adminText as _mgAdminText} from './text.js';
 import {getLanguage} from '../i18n/core.js';
 import {adminText as t} from './text.js';
@@ -84,7 +85,7 @@ export async function startAdmin({app,api,downloadFile}){
  async function go(next){
   if(!signedIn)return;shell.dataset.menuOpen='false';menu.setAttribute('aria-expanded','false');
   if(content.firstChild?.dataset.routeKey&&content.querySelector('[data-planner-editing=true],.checkin-detail textarea,.applicant-review'))viewCache.set(content.firstChild.dataset.routeKey,content.firstChild);
-  page={...next};if(['applications','applicant'].includes(page.view))page={...page,view:'inbox',tab:'applications'};if(page.view==='client'){page.tab||='overview';if(page.tab==='plans'){page.kind||='nutrition';page.planTab||='editor';}}workspace.remember(page);const params=new URLSearchParams(Object.entries(page).filter(([,value])=>value!==undefined));history.replaceState(null,'','/admin#'+params);
+  page={...next};if(['applications','applicant'].includes(page.view))page={...page,view:'inbox',tab:'applications'};if(page.view==='client'){page.tab||='overview';if(page.tab==='plans'){page.kind||='nutrition';page.planTab||='editor';}}workspace.remember(page);const params=new URLSearchParams(Object.entries(page).filter(([,value])=>value!==undefined));history.replaceState(null,'',administratorPath(location,document)+'#'+params);
   await refresh({fresh:true});
  }
  async function refresh({renderView=true,fresh=false}={}){

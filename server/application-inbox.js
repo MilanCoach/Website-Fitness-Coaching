@@ -1,10 +1,10 @@
+import {administratorURL} from './admin-address.js';
 import {fail} from './onboarding-core.js';
 
 export const APPLICATION_STATUSES = Object.freeze(['new','contacted','archived']);
 export function applicationDashboardURL(env,id) {
   if(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
-  const origin=new URL(env.ONBOARDING_ORIGIN||env.DOMAIN_PUBLIC_ORIGIN||'https://milangrubor.com').origin;
-  return origin+'/admin#view=applications&id='+encodeURIComponent(id);
+  return administratorURL(env)+'#view=applications&id='+encodeURIComponent(id);
 }
 // Store the latest public submission separately from contact details edited during onboarding.
 export function applicationSubmission(body) {

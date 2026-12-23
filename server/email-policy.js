@@ -1,3 +1,4 @@
+import {administratorURL} from './admin-address.js';
 import {normalizeLanguage} from '../assets/i18n/core.js';
 import {invoicePDF,invoiceFilename} from './invoice-documents.js';
 import {REVIEWED_EMAILS,reviewedEmail} from './email-copy.js';
@@ -17,7 +18,7 @@ export function recipientWords(data={}){
  return{...data,firstName,greeting:data.greeting||clientGreeting({firstName,lastName,salutation:title,language:data.language||data.coachingLanguage})};
 }
 export function safeOwnerVariables(env,taskKind,variables={}){
- const dashboardUrl=origin(env)+'/admin',known=Number.isSafeInteger(variables.urgentTaskCount)&&variables.urgentTaskCount>=0;
+ const dashboardUrl=administratorURL(env),known=Number.isSafeInteger(variables.urgentTaskCount)&&variables.urgentTaskCount>=0;
  return ownerTemplateData({dashboardUrl,taskKind:taskKind||'whatsapp_code',...(known?{urgentTaskCount:variables.urgentTaskCount}:{})});
 }
 export function emailLanguageLinks(values,env={}){

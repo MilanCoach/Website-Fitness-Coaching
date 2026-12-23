@@ -1,0 +1,50 @@
+[
+  {
+    "path": "server/cloudflare-worker.js",
+    "existed": true
+  },
+  {
+    "path": "server/email-policy.js",
+    "existed": true
+  },
+  {
+    "path": "server/application-inbox.js",
+    "existed": true
+  },
+  {
+    "path": "server/enquiry-inbox.js",
+    "existed": true
+  },
+  {
+    "path": "assets/admin/app.js",
+    "existed": true
+  },
+  {
+    "path": "assets/onboarding/app.js",
+    "existed": true
+  },
+  {
+    "path": "server/admin-routing.js",
+    "existed": false
+  },
+  {
+    "path": "server/admin-address.js",
+    "existed": false
+  },
+  {
+    "path": "assets/admin/address.js",
+    "existed": false
+  },
+  {
+    "path": "tests/admin-domain-root.test.mjs",
+    "existed": false
+  },
+  {
+    "path": "wrangler.jsonc",
+    "existed": true
+  },
+  {
+    "path": "wrangler.test.jsonc",
+    "existed": true
+  }
+]

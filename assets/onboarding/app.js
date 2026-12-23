@@ -1,3 +1,4 @@
+import {isAdministratorPage,administratorPath} from '../admin/address.js';
 import {paymentExemptionCopy} from '../coaching/payment-exemption.js';
 import {getLanguage,setLanguage,localeFor,languageHref} from '../i18n/core.js';
 import {installOnboardingI18n,bindOnboardingLanguage,onboardingText as t} from './i18n.js';
@@ -16,7 +17,7 @@ import { contractText,pricedClauseHint } from './text.js';
 import { draftStore, invitationHash, clearDraft, sweepExpired } from './drafts.js';
 
 const app=document.querySelector('#app');
-if(!/^\/(?:admin(?:\/|$)|onboarding\/admin(?:\/|$))/.test(location.pathname)){setLanguage(getLanguage(),{notify:false});bindOnboardingLanguage(document.querySelector('#language'));if(!/^\/check-in(?:\/|$)/.test(location.pathname))installOnboardingI18n(document.body);}
+if(!isAdministratorPage(document,location)){setLanguage(getLanguage(),{notify:false});bindOnboardingLanguage(document.querySelector('#language'));if(!/^\/check-in(?:\/|$)/.test(location.pathname))installOnboardingI18n(document.body);}
 const EXAMPLE=location.pathname.startsWith('/onboarding/example/');
 let exampleSession=null;
 const intakePath=name=>languageHref('/onboarding/'+(EXAMPLE?'example/':'')+name);
@@ -489,8 +490,8 @@ async function init(){
  await sweepExpired().catch(()=>{});
  let path=location.pathname.replace(/\/$/,'');
  if(EXAMPLE){const {createExampleSession}=await import('./example-session.js');exampleSession=createExampleSession(path.split('/').at(-1));path=path.replace('/example','');}
- if(path==='/onboarding/signed-out'){document.body.classList.add('management-body');const reason=new URLSearchParams(location.search).get('reason');app.replaceChildren(e('div',{class:'admin-login-screen'},e('h1',{},'Administrator sign in'),p(reason==='inactivity'?'Logged out due to inactivity.':'You are logged out.','session-information'),e('a',{href:'/admin?sign_in='+Date.now(),class:'button'},'Sign in')));return;}
- if(path==='/admin'||path==='/onboarding/admin')return admin();
+ if(path==='/onboarding/signed-out'){document.body.classList.add('management-body');const reason=new URLSearchParams(location.search).get('reason');app.replaceChildren(e('div',{class:'admin-login-screen'},e('h1',{},'Administrator sign in'),p(reason==='inactivity'?'Logged out due to inactivity.':'You are logged out.','session-information'),e('a',{href:administratorPath(location,document)+'?sign_in='+Date.now(),class:'button'},'Sign in')));return;}
+ if(isAdministratorPage(document,location))return admin();
  if(path==='/terms')return (await import('../coaching/terms.js')).startTerms({app,api});
  if(path==='/cancel')return (await import('../coaching/cancellation.js')).startCancellation({app,api});
  if(path==='/billing')return (await import('../coaching/billing-portal.js')).startPortal({app,api});

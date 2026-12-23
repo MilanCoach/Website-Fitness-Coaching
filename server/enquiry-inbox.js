@@ -1,9 +1,10 @@
+import {administratorURL} from './admin-address.js';
 import {clean,fail as intakeFail,hash} from './onboarding-core.js';
 
 const STATUSES = ['new','replied','archived'];
 export function enquiryDashboardURL(env,id) {
  if(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
- return new URL(env.ONBOARDING_ORIGIN||env.DOMAIN_PUBLIC_ORIGIN||'https://milangrubor.com').origin+'/admin#view=inbox&tab=enquiries&id='+encodeURIComponent(id);
+ return administratorURL(env)+'#view=inbox&tab=enquiries&id='+encodeURIComponent(id);
 }
 export function createEnquiryInbox({now=()=>Date.now(),fail=intakeFail}={}) {
  const database=env=>{if(!env.ONBOARDING_DB)fail('service_unavailable',503);return env.ONBOARDING_DB;};
