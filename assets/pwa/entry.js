@@ -1,8 +1,8 @@
-import {isPhone,phoneLanding} from './phone.js';
-const allowed=isPhone(navigator.userAgent,{mobile:navigator.userAgentData?.mobile,maxTouchPoints:navigator.maxTouchPoints});
-if(allowed)await import('../planner/client.js');
+import {isPhone} from './phone.js';
+import {desktopFrameParent,mountDesktopApp,connectDesktopFrame} from './desktop.js';
+const phone=isPhone(navigator.userAgent,{mobile:navigator.userAgentData?.mobile,maxTouchPoints:navigator.maxTouchPoints});
+if(!phone&&!desktopFrameParent())mountDesktopApp();
 else{
- let website=location.hostname.includes('sandbox')?'https://sandbox.milangrubor.com':'https://milangrubor.com';
- try{const response=await fetch('/pwa-config.json',{cache:'no-store'});if(response.ok)website=(await response.json()).websiteOrigin;}catch{}
- phoneLanding(website);
+ connectDesktopFrame();
+ await import('../planner/client.js');
 }

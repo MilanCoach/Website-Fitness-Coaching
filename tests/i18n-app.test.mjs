@@ -62,15 +62,16 @@ test('check-in language changes preserve answers and custom questions in saved d
  }finally{dom.window.close();}
 });
 
-test('mobile-only entry honors the URL language and passes it to contract pages',async()=>{
+test('the desktop app frame preserves the language and complete setup link',async()=>{
  const dom=environment('en','?lang=fr');
  try{
-  const {phoneLanding}=await import('../assets/pwa/phone.js');
-  phoneLanding('https://milangrubor.com');
-  assert.equal(document.querySelector('h1').textContent,'Disponible uniquement sur mobile');
-  const links=[...document.querySelectorAll('nav a')].map(link=>new URL(link.href));
-  assert.equal(links.length,2);assert.ok(links.every(url=>url.searchParams.get('lang')==='fr'));
-  assert.equal(links[1].hash,'#withdraw');
+  const {mountDesktopApp}=await import('../assets/pwa/desktop.js');
+  dom.window.history.replaceState(null,'','?lang=fr#setup=test-invitation');
+  const frame=mountDesktopApp();
+  assert.equal(frame.src,dom.window.location.href);
+  assert.equal(new URL(frame.src).searchParams.get('lang'),'fr');
+  assert.equal(new URL(frame.src).hash,'#setup=test-invitation');
+  assert.equal(frame.title,'MG Coaching');
  }finally{dom.window.close();}
 });
 

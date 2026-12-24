@@ -306,7 +306,8 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     const allowed=['/client','/terms','/cancel','/billing','/check-in','/onboarding/contract','/onboarding/questionnaire','/onboarding/guardian','/admin','/onboarding/download','/onboarding/payment','/onboarding/signed-out','/onboarding/verify-whatsapp','/onboarding/example/contract','/onboarding/example/questionnaire','/onboarding/example/payment','/onboarding/example/download'];
     if(!allowed.includes(path))fail('not_found',404);
     const source=await env.ASSETS.fetch(new Request(new URL(path==='/client'?'/client.html':'/onboarding.html',url.origin)));
-    return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers:pageHeaders});
+    const headers=path==='/client'?{...pageHeaders,'Content-Security-Policy':pageHeaders['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'")}:pageHeaders;
+    return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers});
    }
    services(env);
    env=await defaultsEnvironment(env);

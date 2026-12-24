@@ -9,7 +9,6 @@ import {planTemplates,planDay} from '../assets/planner/nutrition/day-templates.j
 import {accountFor} from './billing-store.js';
 import {createTraining} from './training-store.js';
 import {makeTrainingPDF} from './training-pdf.js';
-import {phoneRequest} from './phone-access.js';
 import {makePlanPDF} from './planner-exports.js';
 import {createInstallations} from './pwa-installations.js';
 import {createPortalDocuments} from './portal-documents.js';
@@ -140,7 +139,6 @@ export function createCoachingPlanner({now=()=>Date.now(),mail,pdf,webauthn,fetc
   const checkins=await checkinService.list(env,id);return {active:checkins.active,previous:checkins.previous,nextDue:schedule?.checkin_schedule_enabled?schedule.checkin_next_date:null,intervalDays:schedule?.checkin_interval_days||7,last:last?{periodStart:last.week_start,periodEnd:last.week_end,submittedAt:last.created_at,reviewedAt:last.reviewed_at}:null};
  }
  async function client(request,env,action,input,origin){
-  if(env.DOMAIN_MIGRATION_STAGE==='pwa'&&!phoneRequest(request))fail('mobile_device_required',403);
   if(action==='setup-context')return json(await auth.setupContext(env,input.setupToken));
   if(action==='request-setup-code')return json(await auth.requestSetupCode(env,input.setupToken,origin));
   if(action==='auth-options')return json(await auth.authenticationOptions(env,origin));

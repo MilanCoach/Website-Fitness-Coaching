@@ -34,5 +34,6 @@ qa-artifacts/
 
 # Combined implementation and original package backups
 .mg-backups/qa-fixes/
+.mg-backups/desktop-app/
 .mg-inbox-backups/
 .mg-combined-backups/

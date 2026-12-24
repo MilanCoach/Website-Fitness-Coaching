@@ -47,11 +47,12 @@ test('diagnostics whitelist operational data and expose it only in the administr
  const dashboard=await (await f.planner.admin(f.env,'sync-diagnostics',{},'Coach',origin)).json();assert.equal(dashboard.syncDiagnostics.length,1);assert.deepEqual(Object.keys(dashboard.syncDiagnostics[0].detail).sort(),['code','correlationId','operation','timestamp']);assert.ok(!JSON.stringify(dashboard).includes('secret'));assert.ok(!JSON.stringify(dashboard).includes('privateNutrition'));
  const boot=await (await f.planner.client(clientRequest(),f.env,'bootstrap',{},origin)).json();assert.equal(boot.syncDiagnostics,undefined);
 });
-test('phone policy blocks desktops and tablets without blocking cancellation, withdrawal or the public site',async()=>{
+test('desktops and tablets can open the app without changing cancellation or public routes',async()=>{
  const env={DOMAIN_MIGRATION_STAGE:'pwa',DOMAIN_APP_ORIGIN:origin,DOMAIN_PUBLIC_ORIGIN:'https://coaching.example',CLIENT_PORTAL_ORIGIN:origin,ASSETS:{fetch:async()=>new Response(await readFile(new URL('../client.html',import.meta.url)))}};
  for(const ua of ['Mozilla/5.0 (Windows NT 10.0)','Mozilla/5.0 (Macintosh; Intel Mac OS X)','Mozilla/5.0 (iPad) Mobile Safari','Mozilla/5.0 (Android 15; SM-X700) Chrome']){
-  const page=await pwaRoute(new Request(origin+'/',{headers:{'User-Agent':ua}}),env),html=await page.text();assert.match(html,/Available only on mobile devices/);assert.match(html,/https:\/\/coaching.example\/cancel#withdraw/);assert.ok(!html.includes('/planner/client.js'));assert.ok(!html.includes('passkey'));
-  assert.equal((await pwaRoute(new Request(origin+'/api/onboarding/client/bootstrap',{method:'POST',headers:{'User-Agent':ua}}),env)).status,403);
+  const page=await pwaRoute(new Request(origin+'/',{headers:{'User-Agent':ua}}),env),html=await page.text();assert.match(html,/data-mg-app="true"/);assert.match(html,/\/assets\/pwa\/entry.js/);assert.doesNotMatch(html,/Available only on mobile devices/);
+  assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'self'/);
+  assert.equal(await pwaRoute(new Request(origin+'/api/onboarding/client/bootstrap',{method:'POST',headers:{'User-Agent':ua}}),env),null);
  }
  assert.equal(isPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X)',{maxTouchPoints:5}),false);assert.equal(isPhone('Mozilla/5.0 (iPhone) Mobile Safari'),true);assert.equal(isPhone('Mozilla/5.0 (Linux; Android) Mobile Chrome'),true);
  for(const path of ['/cancel','/cancel?verify=example'])assert.equal((await pwaRoute(new Request(origin+path),env)).headers.get('Location'),'https://coaching.example'+path);
