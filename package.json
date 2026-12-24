@@ -51,7 +51,7 @@
     "test:reminders": "node --test tests/admin-reminders.test.mjs",
     "test:reminders-browser": "npm run build && node tests/admin-reminders-browser.mjs",
     "setup:reviewed-emails": "node scripts/setup-reviewed-emails.mjs",
-    "qa:supervised": "node scripts/qa/supervised.mjs",
+    "qa:supervised": "node scripts/qa/mobile-passkeys/supervised.mjs",
     "audit:translations": "node scripts/audit-translations.mjs",
     "test:i18n": "node --test tests/i18n-*.test.mjs",
     "test:i18n-browser": "npm run build && node tests/i18n-browser.mjs",
