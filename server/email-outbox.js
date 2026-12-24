@@ -19,11 +19,14 @@ export function createEmailOutbox({now: now = () => Date.now(), deliver: deliver
     const db = await database(env);
     const timestamp = now();
     for (const job of jobs) {
-      if (typeof job.id !== "string" || !job.id || !Number.isSafeInteger(job.expiresAt) || job.expiresAt <= timestamp) {
+      if (typeof job.id !== "string" || !job.id || !Number.isSafeInteger(job.expiresAt) || job.expiresAt <= timestamp || job.notBefore !== undefined && (!Number.isSafeInteger(job.notBefore) || job.notBefore >= job.expiresAt)) {
         throw new TypeError("Invalid booking email job");
       }
     }
-    await db.batch(jobs.map(job => db.prepare("INSERT INTO email_outbox (id, payload, created_at, expires_at, next_attempt_at) VALUES (?1, ?2, ?3, ?4, ?3) ON CONFLICT(id) DO NOTHING").bind(job.id, JSON.stringify(job.payload), timestamp, Math.min(job.expiresAt, timestamp + EMAIL_RETRY_WINDOW))));
+    await db.batch(jobs.map(job => {
+      const due = Math.max(timestamp, job.notBefore ?? timestamp);
+      return db.prepare("INSERT INTO email_outbox (id, payload, created_at, expires_at, next_attempt_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(id) DO NOTHING").bind(job.id, JSON.stringify(job.payload), timestamp, Math.min(job.expiresAt, due + EMAIL_RETRY_WINDOW), due);
+    }));
   }
   async function status(env, id) {
     return env.ANALYTICS_DB.prepare("SELECT status, payload FROM email_outbox WHERE id = ?1").bind(id).first();

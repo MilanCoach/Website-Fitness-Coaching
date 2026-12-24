@@ -1,6 +1,7 @@
 import test from "node:test";
 
 import assert from "node:assert/strict";
+import {createHash} from 'node:crypto';
 
 import { createScheduler } from "../server/nylas.js";
 
@@ -50,6 +51,7 @@ test("upcoming lookup follows pagination and respects iCloud's query window limi
     const parsed = new URL(url);
     calls.push(parsed);
     assert.equal(options.headers.Authorization, "Bearer test-only");
+    if(parsed.searchParams.has('metadata_pair'))return result({data:[]});
     assert.equal(parsed.searchParams.get("attendees"), "client@example.com");
     assert.equal(parsed.searchParams.get("calendar_id"), config.calendarId);
     const start = Number(parsed.searchParams.get("start")), end = Number(parsed.searchParams.get("end"));
@@ -67,7 +69,7 @@ test("upcoming lookup follows pagination and respects iCloud's query window limi
     });
   }, fail);
   assert.deepEqual(await scheduler.upcoming(env, config, "  Client@Example.com  ", now), match);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 4);
 });
 
 test("past, cancelled and other attendees' events do not consume a booking", async () => {
@@ -112,4 +114,22 @@ test("a repeated pagination cursor cannot allow a partial calendar scan", async 
   await assert.rejects(scheduler.upcoming(env, config, "client@example.com", now), {
     code: "service_unavailable"
   });
+});
+
+test('private events without attendees are found after a lost response, including later metadata pages',async()=>{
+  const marker='mg-coaching-'+createHash('sha256').update('client@example.com').digest('hex');
+  const privateEvent={...match,participants:[],metadata:{key1:marker}};
+  const calls=[];
+  const scheduler=createScheduler(async url=>{
+    const query=new URL(url).searchParams;
+    if(!query.has('metadata_pair'))return result({data:[]});
+    calls.push(query);
+    assert.equal(query.get('metadata_pair'),'key1:'+marker);
+    assert.equal(query.has('attendees'),false);
+    assert.equal(query.has('start'),false);
+    assert.equal(query.has('end'),false);
+    return query.has('page_token')?result({data:[privateEvent]}):result({data:[{...privateEvent,status:'cancelled'},{...privateEvent,when:{end_time:now}}],next_cursor:'private-next'});
+  },fail);
+  assert.deepEqual(await scheduler.upcoming(env,config,' CLIENT@example.com ',now),privateEvent);
+  assert.equal(calls.length,2);
 });

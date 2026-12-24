@@ -8,6 +8,8 @@ const apiHosts = {
 const durationSeconds = BOOKING_MINUTES * 60;
 
 const id = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,160}$/.test(value);
+const fingerprint = async value => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), byte => byte.toString(16).padStart(2, "0")).join("");
+const guestKey = async email => "mg-coaching-" + await fingerprint(email.trim().toLowerCase());
 
 export function nylasConfigured(env) {
   return !!env.NYLAS_API_KEY && Object.hasOwn(apiHosts, env.NYLAS_API_REGION) && id(env.NYLAS_GRANT_ID) && id(env.NYLAS_CONFIGURATION_ID);
@@ -69,7 +71,7 @@ export function createScheduler(provider, fail) {
       fail("service_unavailable", 503);
     }
     if (booking.conferencing.autocreate.conf_settings?.settings?.use_pmi === true) fail("service_unavailable", 503);
-    return { calendarId: organizer.booking.calendar_id };
+    return { calendarId: organizer.booking.calendar_id, conferencing: booking.conferencing };
   }
   async function slots(env, token, start, end) {
     const query = new URLSearchParams({
@@ -103,27 +105,29 @@ export function createScheduler(provider, fail) {
     const {calendarId: calendarId} = config;
     if (beforeCreate) await measure("booking_limit", () => beforeCreate(config));
     const end = start + durationSeconds;
-    if(channel==='whatsapp_audio'){
-      // Reuse the same availability and organizer calendar, with no conferencing request.
-      const available=await slots(env,token,availabilityRange?.start??start,availabilityRange?.end??end);
-      if(!available.includes(start))fail('slot_unavailable',409);
-      let created;
-      try{created=await request(env,`/grants/${env.NYLAS_GRANT_ID}/events?${new URLSearchParams({calendar_id:calendarId,notify_participants:'false'})}`,{body:{title:'WhatsApp audio call · '+guest.name,description:'Milan calls '+phone+' on WhatsApp.',location:'WhatsApp',busy:true,participants:[{name:guest.name,email:guest.email}],when:{start_time:start,end_time:end}},timeout:12000});}
-      catch{fail('booking_uncertain',503);}
-      if(created.response.status===409)fail('slot_unavailable',409);
-      if(created.response.status>=500||created.response.ok&&!id(created.data?.data?.id))fail('booking_uncertain',503);
-      if(!created.response.ok)fail('service_unavailable',503);
-      return {booking:{booking_id:'wa_'+crypto.randomUUID().replaceAll('-',''),event_id:created.data.data.id,status:'booked'},calendarId};
-    }
+    const available = await measure("nylas_availability", () => slots(env, token, availabilityRange?.start ?? start, availabilityRange?.end ?? end));
+    if (!available.includes(start)) fail("slot_unavailable", 409);
+    const audio = channel === "whatsapp_audio";
+    // Scheduler bookings always invite the guest. Create an organizer-only event
+    // instead: iCloud ignores notify_participants=false when attendees are present.
+    const body = {
+      title: (audio ? "WhatsApp audio call · " : "Coaching call · ") + guest.name,
+      description: audio ? "Milan calls " + phone + " on WhatsApp." : "Coaching introduction with " + guest.name + ".",
+      ...(audio ? {location: "WhatsApp"} : {conferencing: {
+        ...config.conferencing,
+        autocreate: {...config.conferencing.autocreate, conf_settings: {
+          ...config.conferencing.autocreate.conf_settings,
+          settings: {...config.conferencing.autocreate.conf_settings?.settings, use_pmi: false}
+        }}
+      }}),
+      busy: true,
+      metadata: {key1: await guestKey(guest.email), key5: env.NYLAS_CONFIGURATION_ID},
+      when: {start_time: start, end_time: end}
+    };
     let result;
     try {
-      result = await measure("nylas_booking", () => request(env, "/scheduling/bookings", {
-        token: token,
-        body: {
-          start_time: start,
-          end_time: end,
-          guest: guest
-        },
+      result = await measure("nylas_booking", () => request(env, `/grants/${env.NYLAS_GRANT_ID}/events?${new URLSearchParams({calendar_id: calendarId, notify_participants: "false"})}`, {
+        body,
         timeout: 12e3
       }));
     } catch {
@@ -131,33 +135,42 @@ export function createScheduler(provider, fail) {
     }
     const {response: response, data: data} = result;
     if (response.status === 409) fail("slot_unavailable", 409);
-    if (response.status >= 500 || response.ok && data?.data?.status === "pending") fail("booking_uncertain", 503);
-    const booking = data?.data;
-    if (response.ok && (booking?.status !== "booked" || !id(booking?.booking_id))) fail("booking_uncertain", 503);
+    const created = data?.data;
+    if (response.status >= 500 || response.ok && (created?.status === "pending" || created?.status === "cancelled" || typeof created?.id !== "string" || !created.id || created.id.length > 1024)) fail("booking_uncertain", 503);
     if (!response.ok) fail("service_unavailable", 503);
     return {
-      booking: booking,
+      booking: {
+        booking_id: "call_" + await fingerprint(calendarId + "\n" + created.id),
+        event_id: created.id,
+        status: "booked",
+        conferencing: created.conferencing,
+        location: created.location,
+        description: created.description
+      },
       calendarId: calendarId
     };
   }
   async function upcoming(env, config, email, now) {
     const day = 86400;
     const normalized = email.trim().toLowerCase();
-    async function search(start, end) {
+    const taggedGuest = await guestKey(normalized);
+    async function search(start, end, tagged = false) {
       let cursor = "";
       for (let page = 0; page < 10; page++) {
         const query = new URLSearchParams({
           calendar_id: config.calendarId,
-          attendees: normalized,
-          start: String(start),
-          end: String(end),
           limit: "200",
-          select: "id,status,when,participants"
+          ...(tagged ? {metadata_pair: "key1:" + taggedGuest} : {
+            attendees: normalized,
+            start: String(start),
+            end: String(end),
+            select: "id,status,when,participants"
+          })
         });
         if (cursor) query.set("page_token", cursor);
         const {response: response, data: data} = await request(env, `/grants/${env.NYLAS_GRANT_ID}/events?${query}`);
         if (!response.ok || !Array.isArray(data?.data)) fail("service_unavailable", 503);
-        const match = data.data.find(event => event?.status !== "cancelled" && (!Number.isSafeInteger(event.when?.end_time) || event.when.end_time > now) && event.participants?.some(person => person.email?.trim().toLowerCase() === normalized));
+        const match = data.data.find(event => event?.status !== "cancelled" && (!Number.isSafeInteger(event.when?.end_time) || event.when.end_time > now) && (tagged ? event.metadata?.key1 === taggedGuest : event.participants?.some(person => person.email?.trim().toLowerCase() === normalized)));
         if (match) return match;
         const next = data.next_cursor;
         if (!next) return null;
@@ -166,7 +179,9 @@ export function createScheduler(provider, fail) {
       }
       fail("service_unavailable", 503);
     }
-    const matches = await Promise.all([ search(now, now + 365 * day), search(now + 365 * day, now + 367 * day) ]);
+    // Keep finding older Scheduler bookings as well as private events, including
+    // an event whose creation succeeded but whose response was lost.
+    const matches = await Promise.all([ search(now, now + 365 * day), search(now + 365 * day, now + 367 * day), search(null, null, true) ]);
     return matches.find(Boolean) || null;
   }
   async function event(env, eventId, calendarId, timeout) {
@@ -184,9 +199,15 @@ export function createScheduler(provider, fail) {
   }
   async function cancel(env, bookingId, reason, eventId, calendarId) {
     if (!id(bookingId)) fail("invalid_request", 400);
-    if(bookingId.startsWith('wa_')){
-      const response=await request(env,`/grants/${env.NYLAS_GRANT_ID}/events/${encodeURIComponent(eventId)}?${new URLSearchParams({calendar_id:calendarId,notify_participants:'false'})}`,{method:'DELETE'});
-      if(!response.response.ok&&![404,410].includes(response.response.status))fail('calendar_cleanup_pending',503);
+    if (bookingId.startsWith("wa_") || bookingId.startsWith("call_")) {
+      if (!eventId || !calendarId) fail("invalid_request", 400);
+      try {
+        await request(env, `/grants/${env.NYLAS_GRANT_ID}/events/${encodeURIComponent(eventId)}?${new URLSearchParams({calendar_id: calendarId, notify_participants: "false"})}`, {method: "DELETE"});
+      } catch {
+        // Verify a lost DELETE acknowledgement before retrying cleanup.
+      }
+      const current = await event(env, eventId, calendarId);
+      if (current && current.status !== "cancelled") fail("calendar_cleanup_pending", 503);
       return;
     }
     const token = await session(env);

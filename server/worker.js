@@ -339,7 +339,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       if (payload.managed && !await management.current(env, payload.managed)) return "discarded";
       const reference = payload.event;
       let event;
-      if (reference?.id && now() - job.created_at >= 6e4) {
+      if (reference?.id && (payload.kind === "reminder" || now() - job.created_at >= 6e4)) {
         event = await scheduler.event(env, reference.id, reference.calendarId);
         if (!event || event.status === "cancelled" || event.when?.start_time !== reference.startSeconds) return "discarded";
       }
@@ -369,9 +369,10 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
             zoomUrl = zoomJoinUrl(event?.conferencing?.details?.url, event?.location, event?.description);
           } catch {}
         }
+        if (kind === "reminder" && !zoomUrl) fail("service_unavailable", 503);
         await management.rememberZoom(env, payload.managed, zoomMeetingId(booking,event));
         if(zoomUrl&&env.ONBOARDING_DB)try{await env.ONBOARDING_DB.prepare('UPDATE coaching_applicants SET meeting_url=?1 WHERE booking_reference=?2').bind(zoomUrl,booking.booking_id).run();}catch{}
-        const message = kind === "confirmation" ? videoMessage(env, {
+        const message = kind === "confirmation" || kind === "reminder" ? videoMessage(env, {
           language:normalizeLanguage(details.language),
           email: details.email,
           name: details.name,salutation:details.salutation||"",
@@ -380,8 +381,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
           zoomUrl: zoomUrl,
           clientCancelUrl: payload.managementLinks?.clientCancelUrl || "",
           rescheduleUrl: payload.managementLinks?.rescheduleUrl || ""
-        }) : ownerMessage(env, details, start, booking, zoomUrl, payload.managementLinks?.cancelUrl || "");
-        const wire = await preparePlunk(env, message, booking.booking_id, kind === "confirmation" ? "booking-confirmation" : "booking-owner");
+        }, kind === "reminder") : ownerMessage(env, details, start, booking, zoomUrl, payload.managementLinks?.cancelUrl || "");
+        const wire = await preparePlunk(env, message, kind === "reminder" ? `${booking.booking_id}-${start}` : booking.booking_id, kind === "reminder" ? "booking-reminder" : kind === "confirmation" ? "booking-confirmation" : "booking-owner");
         payload = {
           kind: kind,
           wire: wire,
@@ -413,7 +414,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
       hasCancelUrl: !cancelled, cancelUrl: cancelled ? "" : links.cancelUrl
     };
     const event = cancelled ? null : {id:next.event_id,calendarId:next.calendar_id,startSeconds:next.start_seconds};
-    return ["guest", "owner"].map(role => ({
+    const jobs = ["guest", "owner"].map(role => ({
       id: `booking-change:${operation.id}:${role}`,
       expiresAt: cancelled ? now() + EMAIL_RETRY_WINDOW : Math.min(now() + EMAIL_RETRY_WINDOW, next.end_seconds * 1000),
       payload: {
@@ -422,6 +423,8 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         message: {template:cancelled ? role === "guest" ? "bookingCancelledGuest" : "bookingCancelledOwner" : role === "guest" ? "bookingRescheduledGuest" : "bookingRescheduledOwner", to:role === "guest" ? source.email : env.MAIL_TO, ...(role === "owner" ? {reply:source.email} : {}), data: {...data,...(role === "guest" ? {hasCancelUrl:false,cancelUrl:""} : {})}}
       }
     }));
+    if (!cancelled) jobs.push(...privateReminderJobs({name:source.name,email:source.email,timeZone:next.time_zone,language:source.language}, next.start_seconds * 1000, {booking:replacement.booking,calendarId:next.calendar_id}, {id:source.id,version:next.version,...links}));
+    return jobs;
   }
   function resumeEmails(env, context) {
     if (env.ANALYTICS_DB && typeof context?.waitUntil === "function") {
@@ -449,7 +452,7 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         {id:'booking-confirmation:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioGuest',data:{language:normalizeLanguage(body.language),guestName:guest.name,bookingTime:time,phone},to:guest.email,subject:'Your WhatsApp audio call is booked',text:'Hello '+guest.name+',\nYour 25-minute call is confirmed for '+time+'. Milan will call you on WhatsApp at '+phone+'.',url:managed?.rescheduleUrl,action:'Reschedule my call'}}},
         {id:'booking-owner:'+result.booking.booking_id,expiresAt:start+BOOKING_MINUTES*60000,payload:{kind:'service',serviceMessage:{templateKey:'whatsappAudioOwner',data:{applicationId:applicant?.deleted_at?null:applicant?.id,guestName:guest.name,applicantEmail:guest.email,bookingTime:time,phone,message:body.message||'',hasMessage:!!body.message},to:env.MAIL_TO,subject:'WhatsApp audio call booked',text:guest.name+' ('+guest.email+')\n'+time+'\nCall them on WhatsApp: '+phone+(body.message?'\n'+body.message:''),url:managed?.cancelUrl,action:'Manage this call'}}}
       ];
-    }else jobs=bookingEmailJobs({...body,applicationId:applicant?.deleted_at?null:applicant?.id},start,result,managed);
+    }else jobs=[...bookingEmailJobs({...body,applicationId:applicant?.deleted_at?null:applicant?.id},start,result,managed),...privateReminderJobs(body,start,result,managed)];
     if(body.contactMethod==='whatsapp_audio'&&managed)jobs=jobs.map(job=>({...job,payload:{...job.payload,managed:{id:managed.id,version:managed.version},event:{id:result.booking.event_id,calendarId:result.calendarId,startSeconds:start/1000}}}));
     try{
       if(checkpoint.saveNotifications)await checkpoint.saveNotifications(jobs);
@@ -517,6 +520,18 @@ export function createHandler({fetch: providerFetch = globalThis.fetch, now: now
         }
       }
     } ];
+  }
+  function privateReminderJobs(body, start, result, managed) {
+    const notBefore = start - 24 * 60 * 60 * 1000;
+    if (!result.booking.booking_id.startsWith("call_") || notBefore <= now()) return [];
+    const confirmation = bookingEmailJobs(body, start, result, managed)[0];
+    return [{
+      ...confirmation,
+      id: `booking-reminder:${result.booking.booking_id}-${start}`,
+      notBefore,
+      expiresAt: start,
+      payload: {...confirmation.payload, kind: "reminder"}
+    }];
   }
   async function bookingEmails(env, body, start, {booking: booking, calendarId: calendarId}, managed) {
     let zoomUrl = zoomJoinUrl(booking.location, booking.description);

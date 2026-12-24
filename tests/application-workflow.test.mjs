@@ -85,7 +85,7 @@ test('booking submission reserves one hour, sends verification first, and create
   const token=f.verifyToken(),confirmed=await f.api('/api/booking/verify',{token});
   assert.equal(confirmed.status,201,JSON.stringify(confirmed));assert.equal(confirmed.body.timeZone,'America/New_York');assert.equal(f.events.size,1);
   assert.equal((await f.api('/api/booking/verify',{token})).status,201);assert.equal(f.events.size,1);
-  assert.equal(f.calls.filter(call=>call.path==='/v3/scheduling/bookings').length,1);
+  assert.equal(f.calls.filter(call=>call.path==='/v3/grants/calendar-grant/events'&&call.method==='POST').length,1);
   const applicant=await f.env.ONBOARDING_DB.prepare('SELECT * FROM coaching_applicants').first();assert.equal(applicant.booking_state,'confirmed');assert.ok(applicant.email_verified_at);assert.match(applicant.meeting_url,/zoom\.us/);
   const saved=await f.env.ANALYTICS_DB.prepare('SELECT * FROM public_slot_holds').first();assert.equal(saved.payload,null);assert.notEqual(saved.verify_hash,token);
 });
@@ -190,7 +190,7 @@ test('holding and confirming audio preserve the calendar availability range',asy
 test('an uncertain provider write cannot create another meeting and is visible in the applicant dashboard',async()=>{
   const f=fixture(),held=await f.hold();await f.submit(held);f.options.uncertainCreate=true;
   const token=f.verifyToken(),first=await f.api('/api/booking/verify',{token});assert.equal(first.body.code,'booking_uncertain');assert.equal(f.events.size,1);
-  assert.equal((await f.api('/api/booking/verify',{token})).body.code,'booking_uncertain');assert.equal(f.calls.filter(call=>call.path==='/v3/scheduling/bookings').length,1);
+  assert.equal((await f.api('/api/booking/verify',{token})).body.code,'booking_uncertain');assert.equal(f.calls.filter(call=>call.path==='/v3/grants/calendar-grant/events'&&call.method==='POST').length,1);
   assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT booking_state FROM coaching_applicants').first()).booking_state,'uncertain');
 });
 test('setup codes expire after ten minutes and changing the registered email invalidates its setup invitation',async()=>{

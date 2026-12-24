@@ -7,7 +7,7 @@ import { EMAIL_TEMPLATES } from "../server/email-templates.js";
 const guestPath="/api/booking/reschedule",ownerPath="/api/booking/cancel";
 const ownerBody=(fixture,token,extra={})=>({token,password:fixture.env.BOOKING_ADMIN_PASSWORD,inviteToReschedule:true,reason:"I need to move the call, I’m sorry about that.",...extra});
 const count=f=>f.env.ANALYTICS_DB.sqlite.prepare("SELECT reschedules FROM booking_reschedule_counts").get().reschedules;
-const bookingsCreated=f=>f.calls.filter(c=>c.path==="/v3/scheduling/bookings" && c.method==="POST").length;
+const bookingsCreated=f=>f.calls.filter(c=>c.path==="/v3/grants/calendar-grant/events" && c.method==="POST").length;
 
 test("booking management pages are standalone and a GET cannot change a booking",async()=>{
   const f=bookingFixture();
@@ -49,10 +49,10 @@ test("rescheduling secures a replacement then deletes and verifies the old Zoom 
   const result=await f.api(guestPath,{token:seed.guestToken,...f.future(),email:"attacker@example.com"},{"Idempotency-Key":"reschedule-request-1"});
   assert.equal(result.status,200);assert.equal(result.body.pending,undefined);assert.equal(count(f),1);
   assert.equal(f.events.size,1);assert.equal(f.rooms.size,1);assert.equal(f.events.has("event-1"),false);assert.equal(f.rooms.has("90000000001"),false);
-  assert.equal(f.events.get("event-2").participants[0].email,"client@example.com");
-  const creates=f.calls.map((c,i)=>[c,i]).filter(([c])=>c.path==="/v3/scheduling/bookings" && c.method==="POST");
+  assert.deepEqual(f.events.get("event-2").participants,[]);
+  const creates=f.calls.map((c,i)=>[c,i]).filter(([c])=>c.path==="/v3/grants/calendar-grant/events" && c.method==="POST");
   const zoomDelete=f.calls.findIndex(c=>c.method==="DELETE" && c.path==="/v2/meetings/90000000001");
-  const calendarDelete=f.calls.findIndex(c=>c.method==="DELETE" && c.path==="/v3/scheduling/bookings/booking-1");
+  const calendarDelete=f.calls.findIndex(c=>c.method==="DELETE" && c.path==="/v3/grants/calendar-grant/events/event-1");
   assert.ok(creates[1][1]<zoomDelete && zoomDelete<calendarDelete);
   const guest=f.emails.find(e=>isBookingMail(e,EMAIL_TEMPLATES.bookingRescheduledGuest));
   assert.equal(guest.to,"client@example.com");assert.equal(guest.body.includes("call/cancel"),false);

@@ -248,3 +248,24 @@ test("a lost completion write retries the saved message without rebuilding it", 
   assert.deepEqual(submissions, [ submissions[0], submissions[0] ]);
   assert.equal(row(env).payload, null);
 });
+
+test('a future reminder survives the ordinary retry window and is claimed only when due',async()=>{
+  const env={ANALYTICS_DB:memoryD1()},due=initialTime+20*86400000;
+  let clock=initialTime,sends=0;
+  const processor=()=>createEmailOutbox({now:()=>clock,deliver:async()=>{sends++;}});
+  await processor().enqueue(env,[{...job(),notBefore:due,expiresAt:due+EMAIL_RETRY_WINDOW}]);
+  assert.equal((await processor().drain(env)).accepted,0);
+  clock=due-1;
+  assert.equal((await processor().drain(env)).expired,0);
+  assert.equal(sends,0);
+  clock=due;
+  assert.equal((await processor().drain(env)).accepted,1);
+  assert.equal((await processor().drain(env)).accepted,0);
+  assert.equal(sends,1);
+});
+
+test('invalid reminder dates cannot enqueue mail that can never be delivered',async()=>{
+  const env={ANALYTICS_DB:memoryD1()},outbox=createEmailOutbox({now:()=>initialTime,deliver:async()=>{}});
+  for(const notBefore of [NaN,Infinity,'later',initialTime+EMAIL_RETRY_WINDOW])await assert.rejects(outbox.enqueue(env,[{...job(),notBefore}]),TypeError);
+  assert.equal((await env.ANALYTICS_DB.prepare('SELECT COUNT(*) AS n FROM email_outbox').first()).n,0);
+});

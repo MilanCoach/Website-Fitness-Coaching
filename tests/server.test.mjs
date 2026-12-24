@@ -3,6 +3,7 @@ import {verifiedBookingHandler} from './verified-booking-fixture.mjs';
 import test from "node:test";
 
 import assert from "node:assert/strict";
+import {createHash} from 'node:crypto';
 
 import worker, { createHandler } from "../server/worker.js";
 
@@ -19,6 +20,8 @@ const start = "2026-11-09T10:00:00.000Z";
 const startSeconds = Date.parse(start) / 1e3;
 
 const endSeconds = startSeconds + 25 * 60;
+const privateBookingId = 'call_' + createHash('sha256').update('icloud-calendar\nevent-123').digest('hex');
+const calendarWrite = ({path,options}) => path === '/v3/grants/icloud-grant/events' && options.method === 'POST';
 
 const details = {
   name: "Milan Grubor",
@@ -119,9 +122,7 @@ function mockScheduler({slots: slots = [ {
     id: "event-123",
     title: "Coaching call",
     status: "confirmed",
-    participants: [ {
-      email: details.email
-    } ],
+    participants: [],
     conferencing: {
       details: {
         url: joinUrl
@@ -197,26 +198,24 @@ function mockScheduler({slots: slots = [ {
         }
       });
     }
-    if (path === "/v3/grants/icloud-grant/events") {
+    if (path === "/v3/grants/icloud-grant/events" && options.method === "GET") {
       assert.equal(options.headers.Authorization, "Bearer nylas-test");
+      if (new URL(url).searchParams.has('metadata_pair')) return okay({data:[]});
       assert.equal(new URL(url).searchParams.get("attendees"), details.email);
       return okay({
         data: upcomingEvents
       });
     }
-    if (path === "/v3/scheduling/bookings") {
+    if (path === "/v3/grants/icloud-grant/events" && options.method === "POST") {
       if (bookingGate) await bookingGate.wait();
       if (bookingConnectionFails) throw new TypeError("Test connection failure");
-      assert.equal(options.headers.Authorization, "Bearer private-session");
-      assert.deepEqual(payload, {
-        start_time: startSeconds,
-        end_time: endSeconds,
-        guest: {
-          name: details.name,
-          email: details.email,
-          timezone: "Europe/Berlin"
-        }
-      });
+      assert.equal(options.headers.Authorization, "Bearer nylas-test");
+      assert.equal(new URL(url).searchParams.get('calendar_id'),'icloud-calendar');
+      assert.equal(new URL(url).searchParams.get('notify_participants'),'false');
+      assert.deepEqual(payload.when,{start_time:startSeconds,end_time:endSeconds});
+      assert.equal(payload.participants,undefined);
+      assert.equal(payload.busy,true);
+      assert.equal(payload.conferencing.autocreate.conf_grant_id,'zoom-grant');
       if (bookingResponseStatus !== 200) return okay({
         error: {
           type: "test_booking_error"
@@ -229,9 +228,8 @@ function mockScheduler({slots: slots = [ {
       };
       return okay({
         data: {
-          booking_id: "booking-123",
-          status: bookingStatus,
-          event_id: "event-123"
+          id: "event-123",
+          status: bookingStatus === 'booked' ? 'confirmed' : bookingStatus
         }
       });
     }
@@ -515,11 +513,11 @@ test("booking accepts an advertised slot when a different availability window wo
   })}`), env());
   assert.equal(availability.status, 200);
   assert.deepEqual((await availability.json()).slots, [ start ]);
-  const response = await handle(request("book", bookingDetails), env());
+  const response = await handle(request("book", {...bookingDetails,availabilityRange:{start:Date.parse(availabilityStart)/1000,end:Date.parse("2026-11-10T00:00:00.000Z")/1000}}), env());
   assert.equal(response.status, 201);
   assert.equal((await response.json()).confirmationEmail, true);
-  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
-  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/availability").length, 1);
+  assert.equal(calls.filter(calendarWrite).length, 1);
+  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/availability").length, 2);
   assert.equal(sends.length, 2);
 });
 
@@ -555,7 +553,7 @@ test("booking responds after Nylas confirms without waiting for the Zoom lookup 
     assert.equal(result.response.status, 201);
     assert.deepEqual(await result.response.json(), {
       ok: true,
-      bookingUid: "booking-123",
+      bookingUid: privateBookingId,
       start, timeZone: "Europe/Berlin", contactMethod: "video",
       summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
       confirmationEmailPending: true
@@ -575,7 +573,7 @@ test("booking responds after Nylas confirms without waiting for the Zoom lookup 
     assert.equal(backgroundFinished, true);
     assert.equal(sends.length, 2);
     assert.equal(sends.find(({to: to}) => to === details.email).data.zoomUrl.value, joinUrl);
-    assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
+    assert.equal(calls.filter(calendarWrite).length, 1);
   } finally {
     bookingGate.release();
     eventGate.release();
@@ -597,16 +595,16 @@ test("booking emails and analytics follow a provider-confirmed booking", async (
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), {
     ok: true,
-    bookingUid: "booking-123",
+    bookingUid: privateBookingId,
       start, timeZone: "Europe/Berlin", contactMethod: "video",
       summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmailPending: true
   });
   await analytics.flush();
-  const bookedAt = calls.findIndex(({path: path}) => path === "/v3/scheduling/bookings");
+  const bookedAt = calls.findIndex(calendarWrite);
   const detailsAt = calls.findIndex(({path: path}) => path === "/v3/grants/icloud-grant/events/event-123");
   assert.ok(bookedAt >= 2 && detailsAt > bookedAt);
-  assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), false);
+  assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), true);
   assert.match(response.headers.get("Server-Timing"), /booking_total;dur=\d+(?:\.\d+)?/);
   const confirmation = sends.find(({to: to}) => to === details.email);
   assert.equal(confirmation.template, EMAIL_TEMPLATES.bookingConfirmation);
@@ -634,19 +632,19 @@ test("a background confirmation failure is persisted without changing the confir
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), {
     ok: true,
-    bookingUid: "booking-123",
+    bookingUid: privateBookingId,
       start, timeZone: "Europe/Berlin", contactMethod: "video",
       summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmailPending: true
   });
   await Promise.all(background);
   assert.ok(background.length > 0);
-  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
+  assert.equal(calls.filter(calendarWrite).length, 1);
   assert.equal(sends.length, 2);
   assert.ok(errorLog.mock.calls.some(({arguments: args}) => args[0] === "Booking email submission deferred for retry"));
   const pending = settings.ANALYTICS_DB.sqlite.prepare("SELECT * FROM email_outbox WHERE status = 'pending'").all();
   assert.equal(pending.length, 1);
-  assert.equal(JSON.parse(pending[0].payload).wire.key, "booking-confirmation-booking-123");
+  assert.equal(JSON.parse(pending[0].payload).wire.key, "booking-confirmation-" + privateBookingId);
 });
 
 test("confirmed booking survives confirmation email failure and returns private fallback details to the applicant", async () => {
@@ -657,7 +655,7 @@ test("confirmed booking survives confirmation email failure and returns private 
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), {
     ok: true,
-    bookingUid: "booking-123",
+    bookingUid: privateBookingId,
       start, timeZone: "Europe/Berlin", contactMethod: "video",
       summary: {name: details.name, email: details.email, phone: null, start, timeZone: "Europe/Berlin", contactMethod: "video", durationMinutes: 25},
     confirmationEmail: false,
@@ -680,26 +678,25 @@ test("pending, taken or misconfigured bookings produce no confirmation email or 
     const analytics = mockCounters();
     const response = await handle(request("book", bookingDetails), analytics.settings, analytics.context);
     assert.equal(response.status, status);
-    assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/bookings"), created);
+    assert.equal(calls.some(calendarWrite), created);
     assert.equal(sends.length, 0);
     await analytics.flush();
     assert.deepEqual(analytics.writes, []);
   }
 });
 
-test("booking errors do not trigger a different availability query or confirmation emails", async () => {
+test("booking creation errors are not retried or followed by confirmation emails", async () => {
   for (const bookingResponseStatus of [ 400, 401, 403, 422, 429 ]) {
     const {handle: handle, calls: calls, sends: sends} = mockScheduler({
-      bookingResponseStatus: bookingResponseStatus,
-      slots: null
+      bookingResponseStatus: bookingResponseStatus
     });
     const response = await handle(request("book", bookingDetails), env());
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), {
       code: "service_unavailable"
     });
-    assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
-    assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), false);
+    assert.equal(calls.filter(calendarWrite).length, 1);
+    assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/availability"), true);
     assert.equal(sends.length, 0);
   }
 });
@@ -716,7 +713,7 @@ test("an uncertain booking write is not retried or followed by confirmation emai
     assert.deepEqual(await response.json(), {
       code: "booking_uncertain"
     });
-    assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
+    assert.equal(calls.filter(calendarWrite).length, 1);
     assert.equal(sends.length, 0);
   }
 });
@@ -733,7 +730,7 @@ test("the same email cannot book a second upcoming call, including case and whit
   assert.deepEqual(await again.json(), {
     code: "booking_exists"
   });
-  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
+  assert.equal(calls.filter(calendarWrite).length, 1);
   assert.equal(sends.length, 2);
   const row = settings.ANALYTICS_DB.sqlite.prepare("SELECT * FROM booking_guards").get();
   assert.match(row.email_hash, /^[a-f0-9]{64}$/);
@@ -746,7 +743,7 @@ test("booking limits survive a new handler instance", async () => {
   assert.equal((await first.handle(request("book", bookingDetails), settings)).status, 201);
   const again = await second.handle(request("book", bookingDetails), settings);
   assert.equal(again.status, 409);
-  assert.equal(second.calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+  assert.equal(second.calls.some(calendarWrite), false);
 });
 
 test("simultaneous requests for the same email create at most one booking", async () => {
@@ -765,7 +762,7 @@ test("simultaneous requests for the same email create at most one booking", asyn
     assert.deepEqual(await again.json(), {
       code: "booking_in_progress"
     });
-    assert.equal(second.calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+    assert.equal(second.calls.some(calendarWrite), false);
   } finally {
     bookingGate.release();
     assert.equal((await pending).status, 201);
@@ -778,7 +775,7 @@ test("a cancelled call allows the same email to book again", async () => {
   assert.equal((await handle(request("book", bookingDetails), settings)).status, 201);
   eventRecord.status = "cancelled";
   assert.equal((await handle(request("book", bookingDetails), settings)).status, 201);
-  assert.equal(calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 2);
+  assert.equal(calls.filter(calendarWrite).length, 2);
 });
 
 test("a definite booking failure releases the reservation for a retry", async () => {
@@ -807,7 +804,7 @@ test("an uncertain booking blocks another create attempt without extending its h
   assert.deepEqual(await response.json(), {
     code: "booking_uncertain"
   });
-  assert.equal(retry.calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+  assert.equal(retry.calls.some(calendarWrite), false);
   assert.equal(settings.ANALYTICS_DB.sqlite.prepare("SELECT uncertain_until FROM booking_guards").get().uncertain_until, previous);
 });
 
@@ -832,7 +829,7 @@ test("bookings made before the guard was installed are included in the email lim
   assert.deepEqual(await response.json(), {
     code: "booking_exists"
   });
-  assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+  assert.equal(calls.some(calendarWrite), false);
   assert.equal(sends.length, 0);
 });
 
@@ -842,7 +839,7 @@ test("booking is unavailable when the persistent guard cannot be used", async ()
   const {handle: handle, calls: calls} = mockScheduler();
   const response = await handle(request("book", bookingDetails), settings);
   assert.equal(response.status, 503);
-  assert.equal(calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+  assert.equal(calls.some(calendarWrite), false);
 });
 
 test("page counters use the actual HTML responses and retain weekly totals only", async () => {
@@ -975,7 +972,7 @@ test("failed booking mail resumes in a fresh handler without recreating the call
   assert.equal(sends.length, 1);
   assert.equal(sends[0].options.body, saved.body);
   assert.equal(sends[0].options.headers["Idempotency-Key"], saved.key);
-  assert.equal(second.calls.some(({path: path}) => path === "/v3/scheduling/bookings"), false);
+  assert.equal(second.calls.some(calendarWrite), false);
   assert.equal(settings.ANALYTICS_DB.sqlite.prepare("SELECT COUNT(*) AS total FROM email_outbox WHERE status = 'accepted' AND payload IS NULL").get().total, 2);
   assert.equal(typeof worker.scheduled, "function");
 });
@@ -1143,7 +1140,7 @@ test("a confirmed call survives an outbox storage failure before or after commit
     clock += 6e4;
     await fixture.handle.retryEmails(settings);
     assert.equal(deliveries, 2);
-    assert.equal(fixture.calls.filter(({path: path}) => path === "/v3/scheduling/bookings").length, 1);
+    assert.equal(fixture.calls.filter(calendarWrite).length, 1);
   }
 });
 

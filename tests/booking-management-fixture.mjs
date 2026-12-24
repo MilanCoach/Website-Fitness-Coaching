@@ -80,16 +80,30 @@ export function bookingFixture(initialNow=Date.parse("2026-11-30T12:00:00Z"),ori
     }
     if(path==="/v3/grants/calendar-grant/events") {
       if(method==='POST'){
+        options.onCreate?.();
+        if(options.createGate)await options.createGate;
         if(options.failCreate||[...events.values()].some(e=>e.when.start_time===payload.when.start_time))return json({},409);
-        const event={...payload,id:'audio-event-'+(++sequence),status:'confirmed'};events.set(event.id,event);
+        const n=++sequence,video=!!payload.conferencing,roomId=String(90000000000+n);
+        const event={...payload,id:(video?'event-':'audio-event-')+n,status:'confirmed',participants:payload.participants||[]};
+        if(video){
+          const zoomUrl=`https://zoom.us/j/${roomId}?pwd=fake-test-passcode`;
+          event.conferencing={provider:'Zoom Meeting',details:{url:zoomUrl,meeting_code:roomId}};
+          rooms.set(roomId,{id:Number(roomId),type:2,settings:{use_pmi:false}});
+        }
+        events.set(event.id,event);
         return options.uncertainCreate?json({},503):json({data:event});
+      }
+      const metadata=parsed.searchParams.get('metadata_pair');
+      if(metadata){
+        const [key,...value]=metadata.split(':');
+        return json({data:[...events.values()].filter(e=>e.metadata?.[key]===value.join(':'))});
       }
       const email=parsed.searchParams.get("attendees"),start=Number(parsed.searchParams.get("start")),end=Number(parsed.searchParams.get("end"));
       return json({data:[...events.values()].filter(e=>e.when.end_time>start && e.when.start_time<end && e.participants.some(p=>p.email.toLowerCase()===email))});
     }
     if(path.startsWith("/v3/grants/calendar-grant/events/")) {
       const id=path.split('/').at(-1);
-      if(method==='DELETE'){if(options.failCalendarDelete)return json({},503);events.delete(id);return new Response(null,{status:204});}
+      if(method==='DELETE'){if(options.failCalendarDelete)return json({},503);events.delete(id);return options.lostCalendarDelete?json({},503):new Response(null,{status:204});}
       return events.has(id) ? json({data:events.get(id)}) : json({},404);
     }
     throw new Error(`Unexpected mock request ${method} ${url}`);
