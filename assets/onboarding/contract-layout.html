@@ -23,7 +23,7 @@
           <a href="#withdrawal"><span>06</span> Withdrawal</a>
           <a href="#acceptance"><span>07</span>Your order</a>
         </nav>
-        <div class="sidebar-note">If you have any questions:<a class="sidebar-whatsapp" href="https://wa.me/4915204380224" target="_blank" rel="noopener noreferrer">+49 1520 4380224</a><span id="save-status" class="save-state" role="status" aria-live="polite">Your draft stays in this browser.</span></div>
+        <div class="sidebar-note">If you have any questions:<a class="sidebar-whatsapp" href="https://wa.me/4915204380224" target="_blank" rel="noopener noreferrer">+49 1520 4380224</a><span id="save-status" class="save-state" role="status" aria-live="polite" hidden></span></div>
       </aside>
       <div class="reader">
         <div class="info-introduction"><div><strong>A little explanation, whenever you need it.</strong><p>Tap the ⓘ beside a clause for a plain-language explanation. Tap again to close it. Try the button here.</p><div id="info-demo" class="info-panel intro-explanation" hidden="">This is what an explanation looks like. If you have any questions, <a href="https://wa.me/4915204380224" target="_blank" rel="noopener noreferrer">message me on WhatsApp</a>.</div></div><button type="button" id="info-demo-button" class="info-button" aria-label="Show an example explanation" aria-expanded="false" aria-controls="info-demo">i</button></div>
@@ -32,7 +32,7 @@
             <p class="section-kicker">1 / The essentials</p>
             <h2>At a glance</h2>
             <p class="section-intro">The main points summarised</p><div id="quick-summary"></div>
-            <dl class="agreement-facts"><div><dt>Agreed start</dt><dd data-start-date=""></dd></div><div><dt>Price per 30 days</dt><dd>€180.00 · VAT exempt</dd></div></dl>
+            <dl class="agreement-facts approved-summary"><div><dt>Price</dt><dd id="summary-price"></dd><small>VAT exempt</small></div><div><dt>Reply deadline</dt><dd id="summary-response"></dd><small>Usually sooner</small></div><div><dt>Billing cycle</dt><dd id="summary-cycle"></dd><small>Ongoing</small></div></dl>
             <p class="provider-line"><strong>Milan Grubor — Igor Grubor</strong><br>Correspondence and service address:<br>c/o Online-Impressum 14160<br>Europaring 90 · 53757 Sankt Augustin · Germany<br>VAT ID: DE466754868<br><a href="mailto:milan@milangrubor.com">milan@milangrubor.com</a> · +49 1520 4380224</p><details class="referral" id="referral-details"><summary>Have a referral code?</summary><div class="referral-row"><label class="sr-only" for="referral-code">Referral code</label><input id="referral-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="MG-XXXX-XXXX-XXXX"><button id="apply-referral" type="button" class="quiet-button">Apply</button></div><p id="referral-error" class="referral-error" role="alert"></p></details>
             <div class="referral-result" id="referral-result" hidden=""><label><input type="checkbox" id="referral-confirmation"><span>Referral saved. I confirm this is a genuine recommendation.</span></label></div>
           </section>
@@ -40,7 +40,7 @@
             <p class="section-kicker">2 / About you</p>
             <h2>Your details</h2>
             <p class="section-intro">These details will appear on your contract. Please use your full legal name and residential address.</p>
-            <div class="field-grid" id="identity-fields"></div>
+            <p class="client-start-date">Agreed coaching start: <strong data-start-date=""></strong></p><div class="field-grid" id="identity-fields"></div>
             <div class="guardian-box" id="guardian-fields" hidden=""><h3>Guardian details</h3><p>Because you are under 18, a separate approval link will be sent to your guardian. Every required approval and authority check must be complete before Milan accepts your offer.</p><div class="field-grid"><div class="field wide"><div class="label-row"><label class="field-label" for="guardianName">Guardian full name</label></div><input id="guardianName" name="guardianName" autocomplete="off"></div><div class="field wide"><div class="label-row"><label class="field-label" for="guardianEmail">Guardian email</label></div><input id="guardianEmail" name="guardianEmail" type="email" autocomplete="off"></div></div></div>
           </section>
           <section class="document-section" id="coaching-terms">
@@ -72,10 +72,10 @@
             <p class="section-kicker">7 / Ready when you are</p>
             <h2>Review &amp; place your order</h2>
             <p class="section-intro">Check the terms below, then make your confirmations. Your contract starts only when my acceptance email reaches you.</p>
-            <div class="order-summary"><h3>Your proposed agreement</h3><p>Individual training and nutrition plans, weekly check-ins, adjustments, and technique feedback.</p><dl><div><dt>Agreed price</dt><dd>€180.00 / 30 days</dd></div><div><dt>First cycle’s coaching</dt><dd>€130.00</dd></div><div><dt>Included onboarding</dt><dd>€50.00</dd></div><div><dt>Agreed start</dt><dd data-start-date=""></dd></div><div><dt>Initial commitment</dt><dd>One 30-day cycle</dd></div><div><dt>Afterwards</dt><dd>Continues every 30 days</dd></div></dl></div>
+            <div class="order-summary approved-order-summary"><div class="order-price"><span>Individual coaching</span><strong id="order-price"></strong><small id="order-cycle"></small></div><dl><div><dt>Agreed start</dt><dd data-start-date=""></dd></div><div><dt>First payment</dt><dd id="order-first-payment"></dd><small id="order-first-parts"></small></div><div><dt>Afterwards</dt><dd id="order-continuation"></dd></div></dl></div>
             <div id="acceptance-choices"></div>
             
-            <label class="choice"><input type="checkbox" id="stripe-recurring" data-path="stripeRecurringConsent" required><span class="choice-label">If my offer is accepted, I agree to authorise recurring payments through Stripe at the agreed price and billing dates. I can choose SEPA or card / wallet during payment setup.</span></label><div id="form-error" class="form-error" hidden="" role="alert"></div>
+            <div id="form-error" class="form-error" hidden="" role="alert"></div>
             <button type="submit" class="primary-button accept-button" id="accept-button">Order with obligation to pay — €180 / 30 days</button>
             <p class="submit-note">Payment is due only if I accept, from the agreed coaching start date. You can withdraw your offer free before acceptance. Your offer copy is ready to download immediately; the accepted contract follows as an email attachment.</p>
           </section>

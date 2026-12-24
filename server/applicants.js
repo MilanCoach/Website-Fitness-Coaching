@@ -49,7 +49,7 @@ export function createApplicants({now = () => Date.now()} = {}) {
     let url=clean(input.meetingUrl||'',1000);if(url){try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw 0;}catch{fail('invalid_meeting_url');}}
     const phoneChanged=phone!==row.whatsapp_phone;
     await db(env).prepare(`UPDATE coaching_applicants SET name=?1,email=?2,whatsapp_phone=?3,contact_method=?4,contact_other=?5,appointment_at=?6,meeting_url=?7,
-      name_checked=?8,email_checked=?9,contact_outcome=?10,whatsapp_checked=?11,
+      name_checked=?8,email_checked=?9,contact_outcome=?10,review_status=CASE WHEN ?10='happened' AND review_status='new' THEN 'contacted' ELSE review_status END,whatsapp_checked=?11,
       whatsapp_verified_at=CASE WHEN whatsapp_phone IS ?3 THEN whatsapp_verified_at ELSE NULL END,
       updated_at=?12,reviewed_by=?13 WHERE id=?14`)
       .bind(name,email,phone,method,other,appointment,url,input.nameChecked===true?1:0,input.emailChecked===true?1:0,input.contactOutcome,input.whatsappChecked===true&&!phoneChanged?1:0,now(),owner,row.id).run();
@@ -64,7 +64,7 @@ export function createApplicants({now = () => Date.now()} = {}) {
     }
     const row=await db(env).prepare("SELECT * FROM coaching_applicants WHERE id=?1 AND status='applicant'").bind(input.applicantId).first();
     if(!row)fail('applicant_not_found',404);
-    if(!row.name_checked||!row.email_checked||row.contact_outcome!=='happened'||row.contact_method==='other'&&!row.contact_other)fail('applicant_checks_required',409);
+    if(row.decision==='declined'||!row.name_checked||!row.email_checked||row.contact_outcome!=='happened'||row.contact_method==='other'&&!row.contact_other)fail('applicant_checks_required',409);
     const phone=input.phone?parsePhoneNumberFromString(clean(input.phone,50),{extract:false}):null;
     if(input.phone&&(!phone?.isValid()||phone.number!==row.whatsapp_phone||!row.whatsapp_verified_at||!row.whatsapp_checked))fail('verified_whatsapp_required',409);
     if(input.name!==row.name||input.email?.trim().toLowerCase()!==row.email)fail('applicant_details_changed',409);

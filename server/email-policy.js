@@ -1,3 +1,4 @@
+import {normaliseClientMailLink,clientWebsiteOrigin} from './client-address.js';
 import {administratorURL} from './admin-address.js';
 import {normalizeLanguage} from '../assets/i18n/core.js';
 import {invoicePDF,invoiceFilename} from './invoice-documents.js';
@@ -8,7 +9,7 @@ import {enquiryDashboardURL} from './enquiry-inbox.js';
 export const RETIRED_MAIL_KINDS=new Set(['checkinInvitation','billingPortal','invitationRevoked','mandateReady','mandateSigned','paymentOwner']);
 export const OWNER_MAIL_KINDS=Object.freeze({manualMessageReady:'whatsapp_code',deliveryProblem:'delivery_problem',paymentProblemOwner:'billing_problem',cancellationOwner:'cancellation_review',billingRequestOwner:'pause_review',submissionOwner:'document_review'});
 export const PUBLIC_MAIL_ALIASES=Object.freeze({enquiryOwner:'manualMessageReady',enquiryReceipt:'website-request received',bookingOwner:'manualMessageReady',bookingConfirmation:'booking-confirmation',bookingReminder:'booking-reminder',bookingRescheduledGuest:'booking-rescheduled confirmation',bookingRescheduledOwner:'manualMessageReady',bookingCancelledGuest:'booking-cancellation confirmation',bookingCancelledOwner:null,newsletterConfirmation:'newsletter-confirm subscription'});
-const origin=env=>new URL(env.ONBOARDING_ORIGIN||'https://milangrubor.com').origin;
+const origin=env=>clientWebsiteOrigin(env);
 export const monogramURL=env=>origin(env)+'/assets/email/mg-monogram.png';
 export function recipientWords(data={}){
  const name=String(data.recipientName||data.clientName||data.name||data.firstName||'').trim();
@@ -22,8 +23,9 @@ export function safeOwnerVariables(env,taskKind,variables={}){
  return ownerTemplateData({dashboardUrl,taskKind:taskKind||'whatsapp_code',...(known?{urgentTaskCount:variables.urgentTaskCount}:{})});
 }
 export function emailLanguageLinks(values,env={}){
- const language=normalizeLanguage(values.language);if(language==='en')return values;
- const result={...values};
+ const language=normalizeLanguage(values.language),result={...values};
+ for(const field of ['actionUrl','rescheduleUrl','clientCancelUrl','feedbackUrl','confirmationUrl'])if(result[field])result[field]=normaliseClientMailLink(result[field],env);
+ if(language==='en')return result;
  for(const field of ['actionUrl','rescheduleUrl','clientCancelUrl','feedbackUrl','confirmationUrl']){
   if(!result[field])continue;
   try{const url=new URL(result[field]);if(url.origin===origin(env)){url.searchParams.set('lang',language);result[field]=url.href;}}catch{}

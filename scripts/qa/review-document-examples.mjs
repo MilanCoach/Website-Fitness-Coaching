@@ -1,0 +1,23 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {makePDF} from '../../server/onboarding-pdf.js';
+import {snapshot} from '../../server/onboarding-core.js';
+import {intakeFixture} from '../../tests/onboarding-fixture.mjs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),out=path.resolve(process.argv[2]||path.join(root,'output/pdf'));
+await fs.mkdir(out,{recursive:true});const f=intakeFixture(),now=Date.parse('2026-12-24T18:00:00Z');
+f.env.ASSETS={fetch:async request=>{try{return new Response(await fs.readFile(path.join(root,new URL(request.url).pathname)));}catch{return new Response('Not found',{status:404});}}};
+const identity={name:'Camille Ćirić',birthDate:'1998-06-15',street:'Example Street 12',postcode:'24103',city:'Kiel',country:'DE',email:'camille@example.com',phone:'+4915123456789',whatsappSame:true,coachingLanguage:'fr'};
+const standard=await snapshot(f.env,'2027-01-04','Milan Grubor',now,{monthlyMinor:20000,billingCycleDays:30}),discount=await snapshot(f.env,'2027-01-04','Milan Grubor',now,{monthlyMinor:20000,promotionalMinor:18000,promotionalMonths:3,billingCycleDays:30});
+const common={env:f.env,origin:'https://coaching.example',createdAt:now,submissionId:'example-review-submission',data:{identity,consents:{accept:true,privacy:true,health:true,media:false,whatsapp:true,whatsappHealth:false,earlyStart:false},stripeRecurringConsent:false,paymentRoute:'stripe',paymentMethodPreference:'sepa_debit'}};
+const written=[];
+async function write(name,input){const bytes=await makePDF(input);await fs.writeFile(path.join(out,name),bytes);written.push({name,bytes:bytes.length});}
+await write('MG-Contract-Standard-Example.pdf',{...common,kind:'contract',snapshot:standard,providerApproval:{by:'Milan Grubor',at:now+60000}});
+await write('MG-Contract-Discounted-Offer-Example.pdf',{...common,kind:'contract',snapshot:discount});
+await write('MG-Withdrawal-Example.pdf',{...common,kind:'withdrawal',snapshot:standard});
+await write('MG-Questionnaire-Unanswered-Example.pdf',{...common,kind:'questionnaire',snapshot:standard,data:{identity,answers:{},accurate:true}});
+const answers={goals:'Reprendre régulièrement, gagner en force et mieux organiser mes repas.',experience:'3to4',sex:'M',heightCm:191,weightKg:81,conditionsYes:'no',conditions:'STALE INJURY DETAIL MUST NOT APPEAR',allergiesYes:'yes',allergies:'Légère intolérance au lactose.',medicationsYes:'no',medications:'STALE MEDICATION MUST NOT APPEAR',trainingLocation:['gym','home'],gym:'Salle près du travail',trainingEquipment:'Barre, haltères et élastiques.',sessions:99,noSessionPreference:true,sessionMinutes:99,unlimitedTime:true,availabilityRestrictions:'Horaires variables.',routine:('Entraînement adapté aux horaires, avec une progression régulière et du repos. ').repeat(85),exercisePreferences:'Éviter les exercices qui provoquent une douleur.',activity:'Marche quotidienne et vélo.',diet:'vegetarian',otherDiet:'STALE OTHER DIET MUST NOT APPEAR',mealPlan:['meals','swaps'],includeFoods:'Riz, œufs, légumes et yaourt sans lactose.',avoidFoods:'Oignon cru.',eating:'Repas simples, préparés à la maison.',equipment:['stove','microwave'],calories:2400,foodBudget:'250 EUR',weightTrend:'stable',anythingElse:'Merci !'};
+const files=[{name:'training-plan.pdf',original_name:'Programme été.pdf',group:'training',size:1024},{name:'notes.txt',original_name:'Notes personnelles.txt',group:'other',size:500}];
+await write('MG-Questionnaire-Completed-Example.pdf',{...common,kind:'questionnaire',snapshot:standard,data:{identity,answers,accurate:true},attachments:files});
+await write('MG-Questionnaire-Private-Health-Example.pdf',{...common,kind:'questionnaire',snapshot:standard,data:{identity,answers:{...answers,discussHealth:true,conditionsYes:'yes',conditions:'PRIVATE STALE HEALTH MUST NOT APPEAR'},accurate:true},attachments:files});
+console.log(JSON.stringify({output:out,files:written}));

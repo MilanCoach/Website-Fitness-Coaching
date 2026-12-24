@@ -1,3 +1,4 @@
+import {normaliseQuestionnaireAnswers} from '../assets/onboarding/questionnaire-state.js';
 import {normaliseOffer,offerText} from '../assets/coaching/billing-rules.js';
 import {BUSINESS} from '../assets/business-details.js';
 import {COUNTRY_CODES} from '../assets/onboarding/countries.js';
@@ -72,7 +73,7 @@ export function readiness(env){
 export async function snapshot(env,startDate,approvedBy,now,offerInput={}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate||'')||!Number.isFinite(Date.parse(startDate))||new Date(startDate).toISOString().slice(0,10)!==startDate)fail('invalid_start_date');
  const offer=normaliseOffer({monthlyMinor:env.WORKSPACE_DEFAULTS?.monthlyMinor??20000,assessmentMinor:env.WORKSPACE_DEFAULTS?.assessmentMinor??5000,...(offerInput&&typeof offerInput==='object'?offerInput:{}),billingCycleDays:30});if(offer.monthlyMinor>25000&&!provider(env).taxNumber&&!provider(env).vatId)fail('business_tax_number_required',409);const consents=CONSENTS.map(consent=>consent.id==='accept'?{...consent,label:'I have read the proposed coaching contract and confidentiality terms and offer to enter into them. If Milan accepts by email, I agree to pay '+offerText(offer)+' from the agreed coaching start date, with coaching continuing until cancelled.'}:consent);
- const result={version:CONTENT_VERSION,formation:'provider_acceptance_v1',offerValidityDays:7,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe_only',responseHours:env.WORKSPACE_DEFAULTS?.responseHours||48,sections:env.WORKSPACE_DEFAULTS?.responseHours?JSON.parse(JSON.stringify(CONTRACT_SECTIONS).replaceAll('48-hour',env.WORKSPACE_DEFAULTS.responseHours+'-hour').replaceAll('within 48 hours','within '+env.WORKSPACE_DEFAULTS.responseHours+' hours')):CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,preparedBy:approvedBy,preparedAt:now};
+ const result={version:CONTENT_VERSION,documentLayoutVersion:'master-2026-12-24',formation:'provider_acceptance_v1',offerValidityDays:7,provider:provider(env),startDate,offer,monthlyFee:offer.monthlyMinor,currency:'eur',paymentSystem:'stripe_only',responseHours:env.WORKSPACE_DEFAULTS?.responseHours||48,sections:env.WORKSPACE_DEFAULTS?.responseHours?JSON.parse(JSON.stringify(CONTRACT_SECTIONS).replaceAll('48-hour',env.WORKSPACE_DEFAULTS.responseHours+'-hour').replaceAll('within 48 hours','within '+env.WORKSPACE_DEFAULTS.responseHours+' hours')):CONTRACT_SECTIONS,consents,questionnaireSections:QUESTIONNAIRE_SECTIONS,preparedBy:approvedBy,preparedAt:now};
  return {...result,hash:await hash(JSON.stringify(result))};
 }
 export function validateIdentity(input,email,now){
@@ -93,11 +94,11 @@ export function validateIdentity(input,email,now){
 }
 export function validateContract(input,email,now,startDate,definitions=CONSENTS,sepaExceptionReason='',paymentExempt=false){
  const identity=validateIdentity(input.identity,email,now),consents={};for(const c of definitions){consents[c.id]=input.consents?.[c.id]===true;if(c.required&&!consents[c.id])fail('acceptance_required',400,c.id);}
- const method=paymentExempt?'none':input.paymentMethodPreference;if(!paymentExempt&&!['sepa_debit','card'].includes(method))fail('payment_method_required',400,'paymentMethodPreference');if(!paymentExempt&&input.stripeRecurringConsent!==true)fail('stripe_recurring_consent_required',400,'stripeRecurringConsent');
+ const method=paymentExempt?'none':input.paymentMethodPreference;if(!paymentExempt&&!['sepa_debit','card'].includes(method))fail('payment_method_required',400,'paymentMethodPreference');
  const berlinToday=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
  if(startDate<berlinToday)fail('start_date_passed',409);
  if(startDate<new Date(now+14*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})&&!consents.earlyStart)fail('early_start_or_later_date_required',400,'earlyStart');
- return {identity,consents,paymentRoute:method==='bank_transfer'?'bank_transfer':'stripe',paymentMethodPreference:method,stripeRecurringConsent:!paymentExempt&&method!=='bank_transfer',minor:ageOn(identity.birthDate,now)<18};
+ return {identity,consents,paymentRoute:method==='bank_transfer'?'bank_transfer':'stripe',paymentMethodPreference:method,stripeRecurringConsent:!paymentExempt&&input.stripeRecurringConsent===true,minor:ageOn(identity.birthDate,now)<18};
 }
 export function validIBAN(value){
  if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(value))return false;
@@ -107,7 +108,7 @@ export function validIBAN(value){
 }
 export function validateAnswers(input,permissions,definitions=QUESTIONNAIRE_SECTIONS){
  const result={};if(!input||typeof input!=='object')fail('invalid_answers');
- input={...input};
+ input=normaliseQuestionnaireAnswers(input);
  if(definitions.some(section=>section.id==='starting')){
   const defer=input.discussHealth===true;
   for(const section of definitions)for(const field of section.fields){

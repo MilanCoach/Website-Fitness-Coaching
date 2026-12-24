@@ -1,5 +1,6 @@
 import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
+import {inviteApplication,declineApplication,applicationDecision} from './application-actions.js';
 import {cancelApplicantCall} from './cancellation-emails.js';
 
 const methods={video:'Video call',whatsapp_audio:'WhatsApp audio call',whatsapp_messaging:'WhatsApp messages',other:'Other'};
@@ -35,7 +36,7 @@ function action(label,name,fn,style='secondary'){
 
 export async function renderApplications(ctx,page={},options={}){
  const enquiry=options.enquiry===true,plural=enquiry?'Enquiries':'Applications',singular=enquiry?'Enquiry':'Application',noun=singular.toLowerCase(),nouns=plural.toLowerCase(),contacted=enquiry?'replied':'contacted',apiPath='admin/'+nouns+'/',resultKey=enquiry?'enquiry':'application';
- const statuses={all:'All',new:'New',[contacted]:enquiry?'Replied':'Contacted',archived:'Archived'},statusOf=row=>Object.hasOwn(statuses,row.review_status)&&row.review_status!=='all'?row.review_status:'new';
+ const statuses={all:'All',new:'New',[contacted]:enquiry?'Replied':'Contacted',...(!enquiry?{declined:'Not invited'}:{}),archived:'Archived'},statusOf=row=>Object.hasOwn(statuses,row.review_status)&&row.review_status!=='all'?row.review_status:'new';
  ctx.workspaceState??={};
  const state=ctx.workspaceState[nouns]??={filter:'all',query:'',selected:null,drafts:Object.create(null),previousStatuses:Object.create(null)};
  state.drafts??=Object.create(null);state.previousStatuses??=Object.create(null);
@@ -85,14 +86,14 @@ export async function renderApplications(ctx,page={},options={}){
  }
  function visibleRows(){
   const query=(state.query||'').trim().toLowerCase();
-  return state.rows.filter(row=>(state.filter==='all'?statusOf(row)!=='archived':statusOf(row)===state.filter)&&(!query||[row.name,row.email,row.submitted?.name,row.submitted?.email].some(value=>text(value).toLowerCase().includes(query))));
+  return state.rows.filter(row=>(state.filter==='all'?!['archived','declined'].includes(statusOf(row)):statusOf(row)===state.filter)&&(!query||[row.name,row.email,row.submitted?.name,row.submitted?.email].some(value=>text(value).toLowerCase().includes(query))));
  }
  function drawFilters(){
   filters.replaceChildren();for(const [id,label]of Object.entries(statuses)){
-   const count=state.rows.filter(row=>id==='all'?statusOf(row)!=='archived':statusOf(row)===id).length,node=button([label,e('span',{class:'applications-filter-count'},count)],()=>{state.filter=id;state.mobileDetail=false;draw();},'quiet');
+   const count=state.rows.filter(row=>id==='all'?!['archived','declined'].includes(statusOf(row)):statusOf(row)===id).length,node=button([label,e('span',{class:'applications-filter-count'},count)],()=>{state.filter=id;state.mobileDetail=false;draw();},'quiet');
    node.classList.add('applications-filter');node.dataset.applicationFilter=id;node.setAttribute('aria-pressed',String(state.filter===id));filters.append(node);
   }
-  const count=state.rows.filter(row=>statusOf(row)!=='archived').length;total.textContent=count+' active '+(count===1?noun:nouns);
+  const count=state.rows.filter(row=>!['archived','declined'].includes(statusOf(row))).length;total.textContent=count+' active '+(count===1?noun:nouns);
  }
  function draw(){
   drawFilters();drawFeedback();list.replaceChildren();const visible=visibleRows();
@@ -168,8 +169,10 @@ export async function renderApplications(ctx,page={},options={}){
    announce(singular+' archived.',{id:row.id,status:before,filter:previousFilter});await reload();
   }),'quiet');
   const actions=e('footer',{class:'applications-detail-actions'},archive);
-  if(status==='new')actions.append(action(enquiry?'Mark replied':'Mark contacted',contacted,()=>run(async()=>{await update(row.id,{status:contacted});announce(singular+(enquiry?' marked replied.':' marked contacted.'));await reload();}),''));
+  if(status==='new')actions.append(action(enquiry?'Mark replied':'Mark contacted',contacted,()=>run(async()=>{await update(row.id,{status:contacted});announce(singular+(enquiry?' marked replied.':' marked contacted.'));await reload();if(!enquiry)await applicationDecision(ctx,{...row,review_status:'contacted',note:state.drafts[row.id]??row.note});}),''));
   else if(status===contacted)actions.append(e('span',{class:'applications-action-hint'},statuses[contacted]));
+  if(!enquiry&&!row.linked_client_status&&row.status!=='invited'&&status!=='declined'){actions.append(action('Invite to coaching','invite',()=>run(()=>inviteApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),''),action('Do not invite','decline',()=>run(()=>declineApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),'quiet'));}
+  if(!enquiry&&status==='declined')actions.append(action('Reconsider','reconsider',()=>run(async()=>{await update(row.id,{status:'contacted'});await reload();}),'quiet'));
   detail.append(actions);
   for(const control of detail.querySelectorAll('button'))control.disabled=busy;
  }

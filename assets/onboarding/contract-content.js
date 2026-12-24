@@ -2,7 +2,7 @@ export const CONTRACT_SECTIONS = [
   {
     "title": "Purpose of the contract",
     "paragraphs": [
-      "This proposed agreement sets out your individual online fitness coaching with Milan Grubor Coaching, the provider identified below. Your plans and support are based on your goals, capabilities and constraints. The contract is concluded only when my acceptance email reaches you, as explained in section 2.1.",
+      "This proposed agreement sets out your individual online fitness coaching with Milan Grubor Coaching, the provider identified in this agreement. Your plans and support are based on your goals, capabilities and constraints. The contract is concluded only when my acceptance email reaches you, as explained in section 2.1.",
       "The privacy notice provides information; it is not a separate contractual promise. The confidentiality provisions are binding. Consent declarations and the early-start request are separate choices."
     ]
   },
@@ -10,13 +10,13 @@ export const CONTRACT_SECTIONS = [
     "title": "What you need to know",
     "paragraphs": [
       "Coaching",
-      "Individual training and nutrition plans, weekly check-ins, adjustments and technique feedback.",
-      "Support",
-      "Coaching through the app and WhatsApp, with a substantive response within 48 hours.",
-      "Billing",
-      "«Price offer terms». Your first payment includes «Assessment amount» onboarding; it is not added on top.",
-      "Cancellation",
-      "Cancel at any time for the end of your current paid cycle, subject to the cancellation provisions below."
+      "Individual training and nutrition plans, weekly check-ins, adjustments and technique feedback. Your plans follow your goals and everyday life.",
+      "Contact",
+      "Use the app for your plans, logs and check-ins, and WhatsApp for messages. Messages and complete check-ins receive a substantive response within 48 hours.",
+      "Duration and payment",
+      "Coaching continues until cancelled, with payment every 30 days. Your price is shown below; onboarding is included in the first payment.",
+      "Pauses",
+      "After the first paid cycle, you can pause for up to 30 days per year: one 30-day block or two 15-day blocks. Agreed pauses reduce your fees under section 6."
     ]
   },
   {
@@ -38,7 +38,7 @@ export const CONTRACT_SECTIONS = [
   {
     "title": "2  Commencement and onboarding",
     "paragraphs": [
-      "2.1\tBy placing the order below, you offer to enter into this contract on the displayed terms. I may accept by an express email that reaches you within seven calendar days after I receive your offer. Until that acceptance reaches you, you may withdraw your offer free of charge by email or WhatsApp. If I do not accept within that period, your offer expires without charge.",
+      "2.1\tBy submitting your online order, you offer to enter into this contract on the displayed terms. I may accept by an express email that reaches you within seven calendar days after I receive your offer. Until that acceptance reaches you, you may withdraw your offer free of charge by email or WhatsApp. If I do not accept within that period, your offer expires without charge.",
       "The contract is concluded when my express acceptance email reaches you. A submission receipt, a downloadable offer copy, or my name on this document is not acceptance. Any required guardian approvals and authority checks must be complete before I accept. A change to the terms or start date requires your agreement.",
       "Coaching and the first paid 30-day cycle begin on the agreed start date, after the contract has been concluded. If acceptance arrives too late for the proposed date, we agree a new date before billing or work starts; charges are not backdated. Starting within the 14-day withdrawal period also requires your separate express request. Otherwise, we agree a start after that period. The completed contract is attached to the acceptance email and supplied before services begin.",
       "2.2\tI supply the questionnaire after contract conclusion and approval of its invitation. You complete it before the agreed coaching start, unless we agree another way to provide the necessary information. Mandatory questions are limited to information reasonably necessary for your coaching; optional questions and images remain voluntary.",
@@ -142,7 +142,7 @@ export const CONTRACT_SECTIONS = [
   {
     "title": "WhatsApp Business",
     "paragraphs": [
-      "The Client uses their standard WhatsApp app. Milan Grubor Coaching currently sends WhatsApp messages manually through the WhatsApp Business App. The platform involves WhatsApp Ireland Limited and Meta Platforms Ireland Limited (Ireland), and WhatsApp LLC and Meta Platforms, Inc. (USA), including some processing for the providers’ own purposes.",
+      "The Client uses their standard WhatsApp app. Milan Grubor Coaching uses the WhatsApp Business App. The platform involves WhatsApp Ireland Limited and Meta Platforms Ireland Limited (Ireland), and WhatsApp LLC and Meta Platforms, Inc. (USA), including some processing for the providers’ own purposes.",
       "The service processes contact details, message and media content, delivery/read status and technical metadata for messaging. Requested contractual communication uses Art. 6(1)(b) GDPR. The messaging request is documented separately. Relevant health information may also be processed through WhatsApp, but only if you separately and explicitly consent under Arts. 6(1)(a) and 9(2)(a). This choice is voluntary: declining or withdrawing it does not prevent coaching, and health information is then handled through the authenticated app instead. Please use the app for health information unless that separate WhatsApp choice is enabled. You can withdraw that consent at any time using the contact details in this agreement. Marketing and publication are not authorised."
     ]
   },
@@ -192,13 +192,12 @@ export const CONTRACT_SECTIONS = [
     ]
   },
   {
-    "title": "Model withdrawal form",
+    "title": "Withdrawal form",
     "paragraphs": [
-      "Complete and return this declaration only if you wish to withdraw.",
-      "To: Milan Grubor — Igor Grubor\nc/o Online-Impressum 14160\nEuroparing 90, 53757 Sankt Augustin, Germany\nmilan@milangrubor.com\n\nI/We (*) hereby give notice that I/We (*) withdraw from my/our (*) contract of sale of the following goods (*) / for the provision of the following service (*): fitness coaching.\nOrdered on (*) / received on (*): «Contract conclusion date»",
-      "Name of consumer(s): «Client full name»\nAddress of consumer(s): «Client full postal address»",
-      "Consumer signature (required only for submission on paper)  \t  Date",
-      "(*) Delete as appropriate. A signature is required only when submitted on paper."
+      "To: Milan Grubor Coaching, Igor Grubor\nmilan@milangrubor.com",
+      "I withdraw from my fitness coaching contract.",
+      "Name: «Client full name»\nAddress: «Client full postal address»",
+      "Signature (paper only): ________________________    Date: ______________"
     ]
   }
 ];

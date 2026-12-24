@@ -48,11 +48,11 @@ export function createAdminReminders({now=()=>Date.now(),store}){
   }
   return null;
  }
- async function materialise(env,rule,items){
+ async function materialise(env,rule,items,progress){
   if(!rule.enabled||rule.client_status==='left'||rule.deleted_at||items.some(item=>item.status==='pending'))return;
   const config=rule.config,limit=config.maxOccurrences;
-  if(limit&&items.length>=limit)return;
-  const previous=items.toSorted((a,b)=>b.ordinal-a.ordinal)[0],ordinal=(previous?.ordinal??-1)+1;let dueAt,source;
+  if(limit&&items.length+(progress?.completed_count||0)>=limit)return;
+  const previous=[...items,...(progress?[{ordinal:progress.last_ordinal,due_at:progress.last_due_at,completed_at:progress.last_completed_at}]:[])].toSorted((a,b)=>b.ordinal-a.ordinal)[0],ordinal=(previous?.ordinal??-1)+1;let dueAt,source;
   if(config.trigger==='date'){
    if(previous&&!config.intervalDays)return;
    dueAt=config.startAt;
@@ -67,7 +67,7 @@ export function createAdminReminders({now=()=>Date.now(),store}){
    }
    source={key:'date:'+ordinal,at:dueAt,label:'Scheduled personally for this client'};
   }else{
-   source=await latestSource(env,rule);if(!source||source.at<config.startAt||source.at>now()||items.some(item=>item.source_key===source.key))return;
+   source=await latestSource(env,rule);if(!source||progress&&source.at<=progress.last_source_at||source.at<config.startAt||source.at>now()||items.some(item=>item.source_key===source.key))return;
    dueAt=Math.max(source.at,reminderAfterDays(source.at,config.offsetDays,config.time));
   }
   const end=reminderEnd(config);if(end!==null&&dueAt>end)return;
@@ -77,7 +77,8 @@ export function createAdminReminders({now=()=>Date.now(),store}){
   const available=await templates(env);await ensureClientDefaults(env,available);
   const rules=(await rows(env,'SELECT r.*,c.status AS client_status,c.deleted_at FROM admin_reminder_rules r JOIN coaching_clients c ON c.id=r.client_id WHERE c.deleted_at IS NULL ORDER BY r.created_at,r.id')).map(decode);
   const before=await rows(env,'SELECT * FROM admin_reminder_items ORDER BY due_at,id'),byRule=new Map();for(const item of before){if(!byRule.has(item.rule_id))byRule.set(item.rule_id,[]);byRule.get(item.rule_id).push(item);}
-  for(const rule of rules)await materialise(env,rule,byRule.get(rule.id)||[]);
+  const progress=new Map((await rows(env,'SELECT * FROM admin_reminder_progress')).map(row=>[row.rule_id,row]));
+  for(const rule of rules)await materialise(env,rule,byRule.get(rule.id)||[],progress.get(rule.id));
   return {rules,items:(await rows(env,'SELECT * FROM admin_reminder_items ORDER BY due_at,id')).map(decodeItem),templates:available};
  }
  async function saveRule(env,input,owner){
@@ -125,6 +126,19 @@ export function createAdminReminders({now=()=>Date.now(),store}){
   }else fail('invalid_reminder_action');
   if(!result)fail('planner_conflict',409);return decodeItem(result);
  }
+ async function cleanup(env){
+  const cutoff=now()-90*86400000;
+  const expired=await rows(env,"SELECT * FROM admin_reminder_items WHERE status<>'pending' AND completed_at<?1 ORDER BY rule_id,ordinal",cutoff),groups=new Map();
+  for(const item of expired){const group=groups.get(item.rule_id)||[];group.push(item);groups.set(item.rule_id,group);}
+  for(const [ruleId,items]of groups){
+   const last=items.at(-1),sourceAt=Math.max(...items.map(item=>{try{return Number(JSON.parse(item.source).at)||0;}catch{return 0;}}));
+   await db(env).batch([
+    db(env).prepare(`INSERT INTO admin_reminder_progress(rule_id,completed_count,last_ordinal,last_due_at,last_completed_at,last_source_at) SELECT ?1,COUNT(*),?2,?3,?4,?5 FROM admin_reminder_items WHERE rule_id=?1 AND status<>'pending' AND completed_at<?6 AND ordinal<=?2 HAVING COUNT(*)>0 ON CONFLICT(rule_id) DO UPDATE SET completed_count=completed_count+excluded.completed_count,last_due_at=CASE WHEN excluded.last_ordinal>last_ordinal THEN excluded.last_due_at ELSE last_due_at END,last_completed_at=CASE WHEN excluded.last_ordinal>last_ordinal THEN excluded.last_completed_at ELSE last_completed_at END,last_ordinal=MAX(last_ordinal,excluded.last_ordinal),last_source_at=MAX(last_source_at,excluded.last_source_at)`).bind(ruleId,last.ordinal,last.due_at,last.completed_at,sourceAt,cutoff),
+    db(env).prepare("DELETE FROM admin_reminder_items WHERE rule_id=?1 AND status<>'pending' AND completed_at<?2 AND ordinal<=?3").bind(ruleId,cutoff,last.ordinal)
+   ]);
+  }
+  await db(env).batch([db(env).prepare("DELETE FROM admin_task_snoozes WHERE task_id IN (SELECT 'followup:'||id FROM admin_followups WHERE completed_at<?1)").bind(cutoff),db(env).prepare('DELETE FROM admin_followups WHERE completed_at<?1').bind(cutoff)]);
+ }
  async function admin(env,action,input,owner){
   if(action==='reminders')return json(await state(env));
   if(action==='reminder-rule-save')return json(await saveRule(env,input,owner));
@@ -132,5 +146,5 @@ export function createAdminReminders({now=()=>Date.now(),store}){
   if(action==='reminder-item')return json(await updateItem(env,input,owner));
   return null;
  }
- return {state,admin};
+ return {state,admin,cleanup};
 }

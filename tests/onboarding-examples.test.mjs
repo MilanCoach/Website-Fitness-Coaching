@@ -31,12 +31,12 @@ async function render(t,kind){
 test('public contract uses the production offer form and keeps payment blocked pending acceptance',async t=>{
  const {w,input,requests,downloads,findButton}=await render(t,'contract');
  assert.ok(w.document.querySelector('#mgcontract'));assert.equal(w.document.querySelectorAll('.chapter').length>10,true);
- for(const [field,value]of Object.entries({name:'Alex Tester',birthDate:'1999-02-01',street:'Client Street 2',postcode:'24103',city:'Kiel',email:'alex@example.com',phone:'+4915123456789'}))input('#'+field,value);
- input('#country','Germany');for(const id of ['accept','privacy','whatsapp','health'])input('#consent-'+id,true);input('[data-path="stripeRecurringConsent"]',true);
+ for(const [field,value]of Object.entries({name:'Alex Tester',street:'Client Street 2',postcode:'24103',city:'Kiel',email:'alex@example.com',phone:'+4915123456789'}))input('#'+field,value);
+ input('#birthDate-display','01/02/1999');input('#country','Germany');for(const id of ['accept','privacy','whatsapp','health'])input('#consent-'+id,true);assert.equal(w.document.querySelector('[data-path="stripeRecurringConsent"]'),null);
  assert.equal(w.document.querySelector('#document-form').checkValidity(),true,[...w.document.querySelectorAll(':invalid')].map(n=>n.id+':'+n.validationMessage).join(', '));
- w.document.querySelector('#document-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>findButton('Download'));
- assert.match(w.document.body.textContent,/awaiting approval/);assert.equal(findButton('Open payment setup'),undefined);
- findButton('Download').click();await until(()=>downloads.length===1);findButton('Download all documents as ZIP').click();await until(()=>downloads.length===2);
+ w.document.querySelector('#document-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>findButton('Download my copy'));
+ assert.match(w.document.body.textContent,/Thank you for your trust/);assert.match(w.document.body.textContent,/You may close this window now/);assert.equal(findButton('Open payment setup'),undefined);
+ findButton('Download my copy').click();await until(()=>downloads.length===1);assert.equal(findButton('Download all documents as ZIP'),undefined);
  assert.equal(requests.length,0);
 });
 test('public questionnaire uses topic and all-section views with age, sex and personal availability',async t=>{
@@ -44,8 +44,8 @@ test('public questionnaire uses topic and all-section views with age, sex and pe
  assert.ok(w.document.querySelector('#goalsText'));assert.equal(w.document.querySelector('[name=availableDays]'),null);assert.ok(w.document.querySelector('#derived-age').value);
  input('#goalsText','Information for my coaching.');input('[name=experience][value=under1]',true);input('[name=sex][value=M]',true);input('#height','180');input('#weight','80');input('#privateHealth',true);input('[name=trainingLocation][value=gym]',true);input('#gymName','My gym');input('#availabilityRestrictions','No Tuesdays');input('[data-path=accurate]',true);
  w.document.querySelector('[data-mode-choice=all]').click();assert.equal(w.document.querySelector('#availabilityRestrictions').value,'No Tuesdays');
- w.document.querySelector('#intake').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>findButton('Download'));
- assert.ok(findButton('Download all documents as ZIP'));assert.equal(requests.length,0);
+ w.document.querySelector('#intake').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>w.document.querySelector('.mg-confirmation'));
+ assert.match(w.document.body.textContent,/Your answers have been sent/);assert.equal(findButton('Download all documents as ZIP'),undefined);assert.equal(findButton('Open the app'),undefined);assert.equal(requests.length,0);
 });
 test('example downloads use the real PDF generator and ZIP exporter, including complete filled answers and selected files',async t=>{
  const previousLocation=globalThis.location,previousFetch=globalThis.fetch,previousSession=globalThis.sessionStorage;
@@ -55,7 +55,7 @@ test('example downloads use the real PDF generator and ZIP exporter, including c
  for(const kind of ['contract','questionnaire']){
   const session=createExampleSession(kind,{pdfTools:async()=>({makePDF,zipSync})}),view=await session.api('view'),file=new File(['My current training plan'],'training.txt',{type:'text/plain'});
   session.setFiles(kind==='questionnaire'?[{file,description:'Current plan'}]:[]);
-  const data={identity:{name:'Alex Example',birthDate:'1999-02-01',street:'Example Street 1',postcode:'24103',city:'Kiel',country:'DE',email:'alex@example.com',phone:'+4915123456789',coachingLanguage:'en'},consents:{accept:true,privacy:true,health:true,media:true},paymentMethodPreference:'sepa_debit',stripeRecurringConsent:true,answers:{goals:'Improve strength and daily habits.',routine:'An individual answer. '.repeat(200)},accurate:true};
+  const data={identity:{name:'Alex Example',street:'Example Street 1',postcode:'24103',city:'Kiel',country:'DE',email:'alex@example.com',phone:'+4915123456789',coachingLanguage:'en'},consents:{accept:true,privacy:true,health:true,media:true},paymentMethodPreference:'sepa_debit',stripeRecurringConsent:true,answers:{goals:'Improve strength and daily habits.',routine:'An individual answer. '.repeat(200)},accurate:true};
   const submitted=await session.api('submit',data),receipt=await session.api('receipt',{receipt:submitted.receipt}),blob=await session.download('file',{file:'document'}),bytes=new Uint8Array(await blob.arrayBuffer());
   assert.equal(new TextDecoder().decode(bytes.slice(0,5)),'%PDF-');assert.ok((await PDFDocument.load(bytes)).getPageCount()>1);
   const zip=unzipSync(new Uint8Array(await(await session.download('bundle',{})).arrayBuffer()));assert.ok(Object.keys(zip).some(name=>name.endsWith('.pdf')));

@@ -93,3 +93,6 @@ html[data-theme=light] .mg-flow .composer{background:transparent;border:0}
 .public-strip-calendar .calendar-times{padding-top:0;border-top:0}
 @media(max-width:760px){.public-strip-calendar .calendar-day-ghost{flex-basis:68px;min-height:84px}}
 @media(prefers-reduced-motion:reduce){.public-strip-calendar .calendar-scrollbar-thumb{transition:none}}
+
+/* Keep the phone input rule; remove only the extra booking divider. */
+body.mg-public-page .public-audio-phone:not([hidden])+.appointment-summary{border-top:0}

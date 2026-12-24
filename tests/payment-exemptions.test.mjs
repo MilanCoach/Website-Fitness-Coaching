@@ -181,9 +181,9 @@ function domEnvironment(t,html){
 test('the real contract form removes payment consent and displays zero amounts for exempt clients',t=>{
  const dom=domEnvironment(t,readFileSync(new URL('../assets/onboarding/contract-layout.html',import.meta.url),'utf8')),form=dom.window.document.querySelector('#document-form');
  const state={},controls={form,submit:form.querySelector('#accept-button'),refresh(){}};applyContractExemption({view:{snapshot:{paymentExempt:true}},state},controls);
- assert.equal(form.querySelector('#stripe-recurring').required,false);assert.equal(form.querySelector('#stripe-recurring').disabled,true);assert.equal(state.stripeRecurringConsent,false);assert.equal(state.paymentMethodPreference,'none');
+ assert.equal(form.querySelector('#stripe-recurring'),null);assert.equal(state.stripeRecurringConsent,false);assert.equal(state.paymentMethodPreference,'none');
  assert.match(controls.submit.textContent,/no payment required/i);assert.equal(form.querySelectorAll('[data-exemption-notice]').length,1);
- controls.refresh();assert.equal(form.querySelectorAll('[data-exemption-notice]').length,1);assert.ok([...form.querySelectorAll('.order-summary dd')].slice(0,3).every(node=>node.textContent.includes('0.00')));
+ controls.refresh();assert.equal(form.querySelectorAll('[data-exemption-notice]').length,1);assert.ok(['summary-price','order-price','order-first-payment'].every(id=>form.querySelector('#'+id).textContent.includes('0.00')));assert.equal(form.querySelector('[data-start-date]').textContent,'');
 });
 test('the coach adds and removes the account label through the authenticated billing action',async t=>{
  const dom=domEnvironment(t,'<!doctype html><main></main>'),calls=[],client={id:'selected-client',paymentExemption:{enabled:false,version:0}},ctx={confirmPanel:async()=>true,mutate:async(...args)=>calls.push(args),error:error=>{throw error;}};

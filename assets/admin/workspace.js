@@ -1,4 +1,6 @@
 import {adminText as _mgAdminText} from './text.js';
+import {inviteApplication,declineApplication,deleteApplication,applicationDecision} from './application-actions.js';
+import {icon as settingsIcon} from './icons.js';
 import {adminText as t} from './text.js';
 import {subscribeLanguage,getLanguage,localeFor} from '../i18n/core.js';
 import {renderCancellationFollowups} from './cancellation-emails.js';
@@ -26,7 +28,7 @@ export async function loadWorkspaceStyles(){
 export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext,signOut,session}) {
  let page={view:'overview'},recent=[],activeSearch=null,focusMode=false;
  const positions=new Map(),canonical=value=>{const out={...value};if(out.view==='client'){out.tab||='overview';if(out.tab==='plans'){out.kind||='nutrition';out.planTab||='editor';}}return out;},routeKey=value=>new URLSearchParams(Object.entries(canonical(value)).filter(([,v])=>v!=null).sort()).toString();
- try{recent=JSON.parse(sessionStorage.getItem('mg_admin_recent')||'[]').slice(0,5);}catch{}
+ try{recent=JSON.parse(sessionStorage.getItem('mg_admin_recent')||'[]');}catch{}
  const staticLabels=[];
  const brand=e('div',{class:'brand'},e('img',{src:'/assets/mg-monogram.svg',alt:_mgAdminText('MG')}),e('div',{},e('strong',{},_mgAdminText('MG Coaching')),e('small',{},t('Coach workspace'))));
  const shortcut=button('',()=>search(),'search-shortcut');shortcut.setAttribute('aria-label',t('Quick Find'));shortcut.append(icon('search'),e('span',{},t('Quick Find')),e('kbd',{},/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K'));
@@ -37,9 +39,12 @@ export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext
  const panes=e('div',{class:'workspace-panes'}),stage=e('div',{class:'workspace-stage',id:'workspace-content',tabindex:-1});content.replaceWith(panes);stage.append(content);panes.append(stage);main.prepend(top);
  sidebar.replaceChildren(brand,shortcut,nav,recentNode,footer);footer.classList.add('sidebar-bottom');
  for(const [node,label]of [[brand.querySelector('small'),'Coach workspace'],[shortcut.querySelector('span'),'Quick Find'],[refs,'References'],[refresh,'Refresh']])staticLabels.push([node,label]);
- const titleRow=e('div',{class:'coach'},e('span',{class:'avatar'},_mgAdminText('MG')),e('div',{},_mgAdminText('Milan Grubor'),e('small',{},t('Administration'))),button(t('Sign out'),()=>signOut(),'quiet'));
- footer.replaceChildren(button(t('Settings'),()=>getContext().go({view:'settings'}),'nav-button'),session,titleRow);
- staticLabels.push([footer.firstChild,'Settings'],[titleRow.lastChild,'Sign out'],[titleRow.querySelector('small'),'Administration']);
+ const titleRow=e('div',{class:'coach'},e('span',{class:'avatar'},_mgAdminText('MG')),e('div',{},_mgAdminText('Milan Grubor'),e('small',{},'Admin')));
+ const settingsMenu=e('div',{class:'workspace-account-menu',hidden:true}),closeSettings=()=>{settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');},settingsToggle=button('',()=>{settingsMenu.hidden=!settingsMenu.hidden;settingsToggle.setAttribute('aria-expanded',String(!settingsMenu.hidden));},'icon quiet workspace-settings-toggle');settingsToggle.setAttribute('aria-label',t('Settings'));settingsToggle.setAttribute('aria-expanded','false');settingsToggle.append(settingsIcon('settings'));
+ settingsMenu.append(button(t('Settings'),()=>{closeSettings();getContext().go({view:'settings'});},'quiet'),button([settingsIcon('logout'),t('Sign out')],()=>signOut(),'danger workspace-signout'));
+ footer.replaceChildren(settingsToggle,session,titleRow,settingsMenu);
+ const dismissSettings=event=>{if(!footer.contains(event.target))closeSettings();};document.addEventListener('pointerdown',dismissSettings);
+
  const mainTabShortcuts=bindMainTabShortcuts({document,tabs:()=>[...nav.querySelectorAll('.management-nav-item'),footer.firstChild]});
  const languageUnsubscribe=subscribeLanguage(()=>{for(const [node,label]of staticLabels)if(node)node.textContent=t(label);shortcut.setAttribute('aria-label',t('Quick Find'));focus.setAttribute('aria-label',t('Toggle navigation'));redraw();});
  nav.classList.add('workspace-nav');sidebar.classList.add('sidebar');shell.classList.add('shell');main.classList.add('main');content.classList.add('workspace-live-content');
@@ -49,13 +54,13 @@ export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext
   mainTabShortcuts.refresh();
   bread.replaceChildren(button(t('Workspace'),()=>ctx.go({view:'overview'}),'textbutton'));const client=ctx.clients.find(c=>c.id===page.id);bread.append(e('span',{},' / '),e('span',{},page.view==='client'?client?.name||t('Client'):page.view==='applicant'?t('First conversation'):t(destinations.find(d=>d[0]===page.view)?.[1]||'Settings')));
   refs.hidden=!(page.view==='client'||page.view==='checkins');refresh.disabled=!!ctx.refreshing;
-  recentNode.replaceChildren();if(recent.length){recentNode.append(e('span',{class:'nav-section'},t('Recent work')));for(const row of recent.slice(0,5))recentNode.append(button(row.label,()=>ctx.go(row.page),'recent-work-link'));}
+  recentNode.replaceChildren();if(recent.length){recentNode.append(e('span',{class:'nav-section'},t('Recent views')));for(const row of recent)recentNode.append(button(row.label,()=>ctx.go(row.page),'recent-work-link'));}
  }
  function remember(next){
   positions.set(routeKey(page),{scroll:stage.scrollTop});page={...next};
   const ctx=getContext(),c=ctx.clients.find(c=>c.id===next.id);if(['client','checkins','applicant'].includes(next.view)&&!(next.view==='checkins'&&!next.id)){
    const checkin=ctx.checkinData.checkins.find(row=>row.submission_id===next.id);const label=next.view==='checkins'&&checkin?checkin.name+' · Check-in':c?c.name+' · '+(next.planTab==='portal'?'App access':(next.planTab&&next.planTab!=='editor'?next.planTab:next.kind||next.tab||'Overview').replace(/^./,x=>x.toUpperCase())):next.view==='checkins'?'Check-in review':'First conversation';
-   recent=recent.filter(row=>routeKey(row.page)!==routeKey(next));recent.unshift({page:canonical(next),label});recent=recent.slice(0,5);try{sessionStorage.setItem('mg_admin_recent',JSON.stringify(recent));}catch{}
+   recent=recent.filter(row=>routeKey(row.page)!==routeKey(next));recent.unshift({page:canonical(next),label});try{sessionStorage.setItem('mg_admin_recent',JSON.stringify(recent));}catch{}
   }
   redraw();requestAnimationFrame(()=>stage.scrollTop=positions.get(routeKey(page))?.scroll||0);
  }
@@ -68,8 +73,8 @@ export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext
   input.addEventListener('input',update);input.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();return;}if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();select(selected+(event.key==='ArrowDown'?1:-1));}else if(event.key==='Enter'&&rows[selected]){event.preventDefault();pick(rows[selected]);}});
   const close=button(_mgAdminText('Close'),()=>dialog.close(),'quiet');dialog.append(e('div',{class:'quick-heading'},e('h2',{id:'quick-find-title'},_mgAdminText('Quick Find')),close),input,list,e('small',{class:'muted'},_mgAdminText('↑ ↓ to choose · Enter to open · Esc to close')));document.body.append(dialog);activeSearch=dialog;dialog.addEventListener('close',()=>{dialog.remove();activeSearch=null;shortcut.focus();},{once:true});update();dialog.showModal();input.focus();
  }
- const keydown=event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();search();}else if(event.key==='/'&&!event.metaKey&&!event.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)){const query=content.querySelector('[data-desk-search]');if(query){event.preventDefault();query.focus();}}};document.addEventListener('keydown',keydown);
- const workspace={get page(){return page;},get recent(){return recent;},stage,panes,refsButton:refs,redraw,remember,search,references:null,dispose(){languageUnsubscribe();mainTabShortcuts.dispose();document.removeEventListener('keydown',keydown);activeSearch?.close();workspace.references?.dispose();recent=[];positions.clear();}};return workspace;
+ const keydown=event=>{if(event.key==='Escape')closeSettings();if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();search();}else if(event.key==='/'&&!event.metaKey&&!event.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)){const query=content.querySelector('[data-desk-search]');if(query){event.preventDefault();query.focus();}}};document.addEventListener('keydown',keydown);
+ const workspace={get page(){return page;},get recent(){return recent;},stage,panes,refsButton:refs,redraw,remember,search,references:null,dispose(){languageUnsubscribe();mainTabShortcuts.dispose();document.removeEventListener('pointerdown',dismissSettings);document.removeEventListener('keydown',keydown);activeSearch?.close();workspace.references?.dispose();recent=[];positions.clear();}};return workspace;
 }
 
 export function renderDesk(ctx,page={}) {
@@ -85,6 +90,7 @@ export function renderDesk(ctx,page={}) {
  root.append(layout,e('div',{class:'workspace-future-tools'},button(_mgAdminText('Add reminder'),guarded(ctx,()=>editReminder(ctx))),button(_mgAdminText('Add general follow-up'),guarded(ctx,()=>followup(ctx))),unavailable('messages')));
  let visible=[];
  function select(task){if(state.task===task.id&&preview.isConnected){state.task=null;preview.remove();return;}state.task=task.id;list.querySelector('[data-task-id="'+CSS.escape(task.id)+'"]')?.after(preview);for(const row of list.querySelectorAll('[data-task-id]'))row.setAttribute('aria-pressed',String(row.dataset.taskId===task.id));preview.replaceChildren(e('div',{class:'review-head'},e('span',{class:'eyebrow'},task.kind),e('h2',{},task.title),p(task.name,'muted')),e('div',{class:'review-body stack'},p(task.summary),task.done?p(task.reminderItem?(task.reminderItem.status==='done'?'Done':'Skipped'):'Reviewed','status-success'):null),e('div',{class:'review-foot'},button(_mgAdminText('Open client'),()=>ctx.go({view:'client',id:task.clientId}),'quiet'),button(t(task.document?'View document':'Open '+(task.kind==='Billing'?'billing':task.kind==='Plan requests'?'request':'work')),()=>task.document?ctx.preview(task.document):ctx.go(task.route),'primary')));const foot=preview.lastChild;
+  if(task.kind==='Inbox'){const applicant=(ctx.applicants||[]).find(row=>task.id==='applicant:'+row.id);if(applicant){foot.append(button('Invite to coaching',guarded(ctx,()=>inviteApplication(ctx,applicant))),button('Do not invite',guarded(ctx,()=>declineApplication(ctx,applicant)),'quiet'),button('Delete',guarded(ctx,()=>deleteApplication(ctx,applicant)),'danger'));}}
   if(task.manual){foot.lastChild.remove();foot.append(button(_mgAdminText('Edit follow-up'),guarded(ctx,()=>followup(ctx,task.manual))),button(task.done?'Reopen':'Complete',guarded(ctx,()=>completeFollowup(ctx,task.manual))));}
   if(task.reminderItem){foot.lastChild.remove();foot.append(reminderQuickActions(ctx,task.reminderItem),button(_mgAdminText('Edit schedule'),guarded(ctx,()=>editReminder(ctx,{rule:task.reminderRule}))));if(!task.done)foot.append(button(_mgAdminText('Move reminder'),guarded(ctx,()=>moveReminder(ctx,task.reminderItem,'reschedule'))));}
   if(!task.done&&!task.reminderItem)foot.append(button(task.snoozed?'Restore now':'Snooze',guarded(ctx,()=>snooze(ctx,task,task.snoozed))));

@@ -1,5 +1,6 @@
 // Contract interface and declarations. The numbered source clauses remain English.
 export const contractInterfaceRows=[
+ ['Reply deadline','Antwortfrist','Délai de réponse','Rok za odgovor'],['Usually sooner','Meist früher','Généralement plus tôt','Obično ranije'],['Billing cycle','Zahlungszyklus','Cycle de facturation','Obračunski period'],['Ongoing','Fortlaufend','En continu','Kontinuirano'],
  ['Dark mode','Dunkler Modus','Mode sombre','Tamni režim'],
  ['Your draft stays in this browser.','Dein Entwurf bleibt in diesem Browser.','Ton brouillon reste dans ce navigateur.','Nacrt ostaje u ovom pregledaču.'],
  ['A little explanation, whenever you need it.','Eine kurze Erklärung, wann immer du sie brauchst.','Une petite explication, quand tu en as besoin.','Kratko objašnjenje kad god ti zatreba.'],

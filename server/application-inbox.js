@@ -1,7 +1,7 @@
 import {administratorURL} from './admin-address.js';
 import {fail} from './onboarding-core.js';
 
-export const APPLICATION_STATUSES = Object.freeze(['new','contacted','archived']);
+export const APPLICATION_STATUSES = Object.freeze(['new','contacted','declined','archived']);
 export function applicationDashboardURL(env,id) {
   if(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
   return administratorURL(env)+'#view=applications&id='+encodeURIComponent(id);
@@ -14,7 +14,7 @@ export function applicationSubmission(body) {
 function present(row) {
   let submitted={};try{submitted=JSON.parse(row.submission_json||'{}');}catch{}
   const {submission_json,application_note,legacy_note,...fields}=row;
-  return {...fields,message:submitted.message||'',goals:submitted.goals||'',obstacles:submitted.obstacles||'',time_zone:row.time_zone||submitted.timeZone||'',note:application_note??legacy_note??'',submitted,submission_available:typeof submitted.message==='string'};
+  return {...fields,review_status:row.decision==='declined'?'declined':row.review_status,message:submitted.message||'',goals:submitted.goals||'',obstacles:submitted.obstacles||'',time_zone:row.time_zone||submitted.timeZone||'',note:application_note??legacy_note??'',submitted,submission_available:typeof submitted.message==='string'};
 }
 export function createApplicationInbox({now=()=>Date.now()}={}) {
   const columns="SELECT a.*,n.note AS legacy_note,c.status AS linked_client_status FROM coaching_applicants a LEFT JOIN admin_notes n ON n.subject_id=a.client_id LEFT JOIN coaching_clients c ON c.id=a.client_id AND c.deleted_at IS NULL";
@@ -32,8 +32,9 @@ export function createApplicationInbox({now=()=>Date.now()}={}) {
     if(input.status!==undefined&&!APPLICATION_STATUSES.includes(input.status))fail('invalid_application_status');
     if(input.note!==undefined&&(typeof input.note!=='string'||input.note.length>20000))fail('invalid_application_note');
     if(input.status===undefined&&input.note===undefined)fail('application_change_required');
-    const stamp=now(),result=await env.ONBOARDING_DB.prepare("UPDATE coaching_applicants SET archived_from=CASE WHEN ?1='archived' AND review_status<>'archived' THEN review_status ELSE archived_from END,review_status=COALESCE(?1,review_status),application_note=CASE WHEN ?2=1 THEN ?3 ELSE application_note END,updated_at=?4,reviewed_by=?5 WHERE id=?6 AND deleted_at IS NULL AND status IN ('applicant','invited') AND expires_at>?4 RETURNING id")
-      .bind(input.status??null,input.note!==undefined?1:0,input.note??null,stamp,owner,input.id).first();
+    if(input.status==='declined'&&(await get(env,input.id)).status==='invited')fail('application_already_invited',409);
+    const storedStatus=input.status==='declined'?'archived':input.status,stamp=now(),result=await env.ONBOARDING_DB.prepare("UPDATE coaching_applicants SET archived_from=CASE WHEN ?1='archived' AND review_status<>'archived' THEN review_status ELSE archived_from END,review_status=COALESCE(?1,review_status),decision=CASE WHEN ?7='declined' THEN 'declined' WHEN ?7 IS NOT NULL THEN NULL ELSE decision END,contact_outcome=CASE WHEN ?7='contacted' THEN 'happened' ELSE contact_outcome END,application_note=CASE WHEN ?2=1 THEN ?3 ELSE application_note END,updated_at=?4,reviewed_by=?5 WHERE id=?6 AND deleted_at IS NULL AND status IN ('applicant','invited') AND expires_at>?4 RETURNING id")
+      .bind(storedStatus??null,input.note!==undefined?1:0,input.note??null,stamp,owner,input.id,input.status??null).first();
     if(!result)fail('application_not_found',404);
     return {ok:true,application:await get(env,input.id)};
   }

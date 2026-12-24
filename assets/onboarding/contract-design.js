@@ -1,3 +1,4 @@
+import {dateOfBirthControl} from './date-input.js';
 import {applyContractExemption} from './payment-exemption.js';
 import {getLanguage,localeFor} from '../i18n/core.js';
 import {bindOnboardingLanguage,onboardingText} from './i18n.js';
@@ -157,16 +158,21 @@ return {form:$('#document-form'),submit:$('#accept-button'),errors:$('#form-erro
 })();
 
 
- const form=controls.form,offer=normaliseOffer(ctx.view.snapshot.offer||{}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);
+ const form=controls.form,offer=normaliseOffer(ctx.view.snapshot.offer||{}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',currencyDisplay:'code'}).format(value/100);
  for(const input of form.querySelectorAll('input[id]')){const id=input.id;if(['name','birthDate','street','postcode','city','country','email','phone','whatsappPhone','coachingLanguage','guardianName','guardianEmail','whatsappSame'].includes(id))input.dataset.path='identity.'+id;else if(id.startsWith('consent-'))input.dataset.path='consents.'+id.slice(8);}
  document.getElementById('email').readOnly=!ctx.example;
  const oldCountry=document.getElementById('country'),country=ctx.countryControl({required:true,label:'Country of residence'},'identity.country','country',ctx.state.identity.country);oldCountry.replaceWith(country.box);
  for(const [key,value]of Object.entries(ctx.birthDateBounds)){if(key==='min'||key==='max')document.getElementById('birthDate').setAttribute(key,value);}
- const price=document.querySelector('.agreement-facts dd:not([data-start-date])');price.textContent=money(feeForPeriod(offer,0))+' · VAT exempt';
- const facts=document.querySelectorAll('.order-summary dd');[offerText(offer),money(parts.support),money(parts.assessment),null,'One 30-day cycle','Continues every 30 days'].forEach((value,i)=>{if(value!==null)facts[i].textContent=value;});
+ dateOfBirthControl(document.getElementById('birthDate'),ctx.birthDateBounds);
+ document.getElementById('summary-price').textContent=money(feeForPeriod(offer,0));
+ document.getElementById('summary-response').textContent=(ctx.view.snapshot.responseHours||48)+' hours';
+ const cycle=offer.billingCycleDays===30?'30 days':'1 month';document.getElementById('summary-cycle').textContent=cycle;
+ document.getElementById('order-price').textContent=money(feeForPeriod(offer,0));document.getElementById('order-cycle').textContent='Every '+cycle;
+ document.getElementById('order-first-payment').textContent=money(parts.total);document.getElementById('order-first-parts').textContent=money(parts.support)+' coaching + '+money(parts.assessment)+' onboarding included';
+ document.getElementById('order-continuation').textContent=offer.billingCycleDays===30?'Renews every 30 days':'Renews every month';
  document.querySelector('.provider-line').replaceChildren();const line=document.querySelector('.provider-line');for(const text of [ctx.view.snapshot.provider.name||'Milan Grubor — Igor Grubor',ctx.view.snapshot.provider.street,ctx.view.snapshot.provider.postcodeCity,'VAT ID: '+ctx.view.snapshot.provider.vatId,ctx.view.snapshot.provider.email+' · '+ctx.view.snapshot.provider.phone]){const p=document.createElement('span');p.textContent=text;line.append(p,document.createElement('br'));}
  const referral=document.getElementById('referral-details');referral.replaceWith(ctx.referral);const referralResult=document.getElementById('referral-result'),referralConfirmation=document.getElementById('referral-confirmation');referralResult.hidden=!ctx.view.referral?.saved;referralConfirmation.dataset.path='referralConfirmed';referralConfirmation.required=!!ctx.view.referral?.saved;referralConfirmation.disabled=!ctx.view.referral?.saved;referralConfirmation.checked=ctx.state.referralConfirmed??!!ctx.view.referral?.saved;ctx.state.referralConfirmed=referralConfirmation.checked;
- document.getElementById('stripe-recurring').checked=ctx.state.stripeRecurringConsent===true;ctx.state.paymentMethodPreference||='sepa_debit';
+ ctx.state.stripeRecurringConsent=false;ctx.state.paymentMethodPreference||='sepa_debit';
  controls.submit.textContent='Order with obligation to pay — '+offerText(offer);controls.submitText=controls.submit.textContent;
  document.getElementById('download-withdrawal').addEventListener('click',()=>ctx.downloadWithdrawal());
  for(const a of document.querySelectorAll('.contents a'))a.addEventListener('click',event=>{event.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({block:'start',behavior:'smooth'});});

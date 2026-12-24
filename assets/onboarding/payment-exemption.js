@@ -11,8 +11,8 @@ export function applyContractExemption(ctx,controls){
   if(!notice){notice=document.createElement('p');notice.className='field-note';notice.dataset.exemptionNotice='true';form.querySelector('.order-summary')?.before(notice);}
   notice.textContent=copy.enabled;
   const money=new Intl.NumberFormat(localeFor(getLanguage()),{style:'currency',currency:'EUR'}).format(0);
-  const price=form.querySelector('.agreement-facts dd:not([data-start-date])');if(price)price.textContent=money+' · '+copy.label;
-  for(const item of [...form.querySelectorAll('.order-summary dd')].slice(0,3))item.textContent=money;
+  for(const id of ['summary-price','order-price','order-first-payment']){const item=form.querySelector('#'+id);if(item)item.textContent=money;}
+  const parts=form.querySelector('#order-first-parts');if(parts)parts.textContent=copy.contractNotice;
   const note=form.querySelector('.submit-note');if(note)note.textContent=copy.contractNotice;
   controls.submit.textContent=copy.submit;controls.submitText=copy.submit;
  };

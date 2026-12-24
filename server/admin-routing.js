@@ -1,3 +1,4 @@
+import {clientWebsiteOrigin} from './client-address.js';
 const headers = {'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
 const aliases = new Set(['/admin', '/admin/', '/admin.html', '/onboarding/admin', '/onboarding/preview']);
 const error = (code, status) => Response.json({code}, {status, headers});
@@ -20,6 +21,7 @@ export async function administratorRoute(request, env, handle) {
     }
     return null;
   }
+  if(/^\/(?:onboarding\/(?:contract|questionnaire|guardian|download|payment|verify-whatsapp)|check-in|cancel)(?:\/|$)/.test(url.pathname))return read?new Response(null,{status:302,headers:{...headers,Location:clientWebsiteOrigin(env)+url.pathname+url.search}}):error('use_public_origin',421);
   if (aliases.has(url.pathname)) return read ? redirect() : error('use_administrator_origin', 421);
   if (url.pathname === '/' || url.pathname === '/onboarding/signed-out') {
     if (!read) return error('invalid_request', 405);

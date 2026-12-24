@@ -116,3 +116,6 @@ body[data-document=questionnaire] #app{max-width:none;padding:0;margin:0}body[da
 .sex-options .pick{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--ink)}.sex-options .pick input{position:absolute;opacity:0;width:1px;height:1px}.sex-options .pick:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}.sex-options .pick:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
 
 #training .counter-row:has(.minutes-counter){display:flex;flex-direction:column;align-items:center;gap:4px}#training .minutes-unit{position:static!important;display:block;line-height:1.2;margin:0;color:var(--ink)}#training .counter-unit:not(.minutes-unit){display:none}
+
+body[data-document=questionnaire] :is(.intro-label,.section-label,.eyebrow,.section-number,.section-kicker,.step-number){color:var(--mg-colour-ink)!important}
+#intake .question[hidden]{display:none!important}

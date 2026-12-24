@@ -1,3 +1,4 @@
+import {makeMasterPDF} from './onboarding-pdf-master.js';
 import {normaliseOffer,feeForPeriod,firstInvoiceParts,offerText} from '../assets/coaching/billing-rules.js';
 import {makeCheckinPDF} from './checkin-pdf.js';
 import {PDFDocument,rgb} from 'pdf-lib';
@@ -11,6 +12,7 @@ const clean=value=>String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')
 const date=value=>value?new Date(value).toISOString().replace('T',' ').replace('.000Z',' UTC'):'Pending';
 const country=code=>{try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code);}catch{return code;}};
 export async function makePDF(input){
+ if(input.kind==='questionnaire'||input.kind==='withdrawal'||input.kind==='contract'&&input.snapshot?.documentLayoutVersion==='master-2026-12-24')return makeMasterPDF(input);
  if(input.kind==='checkin')return makeCheckinPDF(input);
  if(input.kind==='withdrawal'||input.snapshot?.formation==='provider_acceptance_v1'||input.snapshot?.questionnaireSections?.some(section=>section.id==='starting'))return makeFlowPDF(input);
  const {env,origin,kind,snapshot,data,createdAt,concludedAt,submissionId,attachments=[],approvals=[]}=input;const offer=normaliseOffer(snapshot.offer||{monthlyMinor:snapshot.monthlyFee||20000}),parts=firstInvoiceParts(offer),money=value=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(value/100);

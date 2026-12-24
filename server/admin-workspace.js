@@ -90,6 +90,6 @@ export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
   }
   return null;
  }
- async function cleanup(env){await db(env).prepare('DELETE FROM admin_contact_challenges WHERE expires_at<?1').bind(now()).run();}
+ async function cleanup(env){await reminders.cleanup(env);await db(env).prepare('DELETE FROM admin_contact_challenges WHERE expires_at<?1').bind(now()).run();}
  return {admin,cleanup};
 }

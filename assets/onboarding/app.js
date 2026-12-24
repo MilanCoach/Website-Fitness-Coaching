@@ -1,3 +1,5 @@
+import {normaliseQuestionnaireAnswers} from './questionnaire-state.js';
+import {renderConfirmation} from './confirmation.js';
 import {isAdministratorPage,administratorPath} from '../admin/address.js';
 import {paymentExemptionCopy} from '../coaching/payment-exemption.js';
 import {getLanguage,setLanguage,localeFor,languageHref} from '../i18n/core.js';
@@ -193,14 +195,15 @@ function collect(){
   else set(path,input.dataset.countryInput?input.dataset.countryCode||'':input.type==='checkbox'?input.checked:input.value);
  }
  for(const [path,value]of arrays)set(path,value);
+ if(view?.kind==='questionnaire')state.answers=normaliseQuestionnaireAnswers(state.answers);
  return {...state,attachments:files.map((f,slot)=>({slot,description:f.description})),files:files.map(f=>({id:f.id,group:f.group||'other',originalName:f.originalName,name:f.file.name,type:f.file.type,lastModified:f.file.lastModified,description:f.description}))};
 }
 function saveDraft(){
  if(finished||!store)return;
- const revision=++saveRevision;document.querySelector('#save-status').textContent='Saving in this browser…';
+ const revision=++saveRevision;const status=document.querySelector('#save-status');if(status){status.textContent='';status.hidden=true;}
  clearTimeout(saveTimer);saveTimer=setTimeout(()=>{
   const data=collect();saving=saving.catch(()=>{}).then(()=>store.save(data));
-  saving.then(()=>{if(!finished&&revision===saveRevision)document.querySelector('#save-status').textContent='Draft saved in this browser on this device.';}).catch(()=>{if(!finished&&revision===saveRevision)document.querySelector('#save-status').textContent='This browser could not save the draft. Keep this page open until you submit.';});
+  saving.then(()=>{if(!finished&&revision===saveRevision){const status=document.querySelector('#save-status');if(status){status.textContent='';status.hidden=true;}}}).catch(()=>{if(!finished&&revision===saveRevision){const status=document.querySelector('#save-status');if(status){status.hidden=false;status.textContent='This browser could not save the draft. Keep this page open until you submit.';}}});
  },450);
 }
 function updateConditional(){
@@ -277,7 +280,7 @@ function questionnaireSections(){
    if(files.length+candidates.length>MAX_FILES)throw new Error('You can attach up to 10 files in total.');
    for(const file of candidates){if(file.size>MAX_FILE_BYTES)throw new Error(file.name+' exceeds 10 MB.');if(!file.size)throw new Error(file.name+' is empty.');if(!FILE_TYPES[file.name.split('.').at(-1).toLowerCase()])throw new Error(errorText.file_type_not_supported);}
    if(files.reduce((sum,item)=>sum+item.file.size,0)+candidates.reduce((sum,file)=>sum+file.size,0)>50*1024*1024)throw new Error('You can upload up to 50 MB in total.');
-   for(const source of candidates){const file=await window.CoachingFiles.prepare(source),item={id:crypto.randomUUID(),file,originalName:source.name,description:''};files.push(item);if(store)try{await store.saveFile(item.id,file);}catch{document.querySelector('#save-status').textContent='An attachment could not be saved in this browser. Keep this page open.';}}
+   for(const source of candidates){const file=await window.CoachingFiles.prepare(source),item={id:crypto.randomUUID(),file,originalName:source.name,description:''};files.push(item);if(store)try{await store.saveFile(item.id,file);}catch{{const status=document.querySelector('#save-status');if(status){status.hidden=false;status.textContent='An attachment could not be saved in this browser. Keep this page open.';}}}}
    renderFiles();saveDraft();
   }catch(error){showError(error);}
  };
@@ -407,6 +410,7 @@ async function renderForm(){
 async function renderReceipt(receipt,justSubmitted=false){
  restoreDocumentHost(app);
  const result=await api('receipt',{receipt});
+ if(['contract','questionnaire'].includes(result.kind)&&!['offer_withdrawn','offer_expired'].includes(result.contractState))return renderConfirmation({app,result,payment:()=>{history.replaceState(null,'',intakePath('payment')+'#payment='+result.paymentToken);return renderPayment(result.paymentToken);},download:()=>{const file=result.files.find(file=>file.id==='contract-final')||result.files.find(file=>/\.pdf$/i.test(file.name));return result.singleUse||!file?downloadFile('bundle',{receipt},result.kind+'-documents.zip'):downloadFile('file',{receipt,file:file.id},file.name);}});
  const heading=e('div',{class:'result-heading'},e('h2',{},justSubmitted?'Your document has been received!':'Your documents'),e('span',{class:'success-icon','aria-hidden':'true'},'✓'));
  const card=e('div',{class:'result-card'},heading,p(result.portalOnly?'Your answers are saved. Download your questionnaire from the app after signing in.':'Download your copy below. Keep it somewhere safe.','lead')),errors=e('div',{class:'notice error',hidden:true});
  if(['provider_pending','provider_acceptance_sending'].includes(result.contractState)){heading.querySelector('h2').textContent='Your offer is awaiting approval';card.append(notice('I’ll accept by email within seven calendar days of receipt, or your offer expires without charge. The completed contract follows as an email attachment.'));}

@@ -1,0 +1,222 @@
+[
+  {
+    "path": "assets/admin/access.js",
+    "wasNew": true
+  },
+  {
+    "path": "assets/admin/app.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/application-actions.js",
+    "wasNew": true
+  },
+  {
+    "path": "assets/admin/applications.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/client.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/clients.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/devices.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/plans.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/records.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/text.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/workspace-data.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/workspace.css",
+    "wasNew": false
+  },
+  {
+    "path": "assets/admin/workspace.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/app.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/confirmation.css",
+    "wasNew": true
+  },
+  {
+    "path": "assets/onboarding/confirmation.js",
+    "wasNew": true
+  },
+  {
+    "path": "assets/onboarding/contract-content.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/contract-design.css",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/contract-design.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/contract-layout.html",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/contract-ui-copy.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/date-input.js",
+    "wasNew": true
+  },
+  {
+    "path": "assets/onboarding/example-session.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/payment-exemption.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/questionnaire-design.css",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/questionnaire-design.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/questionnaire-state.js",
+    "wasNew": true
+  },
+  {
+    "path": "assets/onboarding/schema.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/onboarding/text.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/planner/client.js",
+    "wasNew": false
+  },
+  {
+    "path": "assets/public/approved-layouts.css",
+    "wasNew": false
+  },
+  {
+    "path": "assets/session-owner.js",
+    "wasNew": true
+  },
+  {
+    "path": "migrations/onboarding/0036_review_fixes.sql",
+    "wasNew": true
+  },
+  {
+    "path": "scripts/build.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "scripts/qa/review-document-examples.mjs",
+    "wasNew": true
+  },
+  {
+    "path": "server/admin-reminders.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/admin-routing.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/admin-workspace.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/applicants.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/application-inbox.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/client-address.js",
+    "wasNew": true
+  },
+  {
+    "path": "server/email-policy.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/onboarding-core.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/onboarding-pdf-master.js",
+    "wasNew": true
+  },
+  {
+    "path": "server/onboarding-pdf.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/onboarding-session.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/onboarding-uploads.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/onboarding.js",
+    "wasNew": false
+  },
+  {
+    "path": "server/planner-auth.js",
+    "wasNew": false
+  },
+  {
+    "path": "tests/application-inbox.test.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "tests/manual-workflows.test.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "tests/onboarding-examples.test.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "tests/onboarding.test.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "tests/payment-exemptions.test.mjs",
+    "wasNew": false
+  },
+  {
+    "path": "tests/review-fixes.test.mjs",
+    "wasNew": true
+  }
+]

@@ -34,6 +34,7 @@ const rows={
  'References':['Referenzen','Références','Reference'],
  'Coaching':['Coaching','Coaching',"Coaching"],
  'Manage':['Verwalten','Gérer','Upravljaj'],
+ 'Recent views':['Zuletzt geöffnet','Vues récentes','Nedavno otvoreno'],
  'Recent work':['Zuletzt bearbeitet','Travail récent','Nedavni rad'],
  'First conversation':['Erstes Gespräch','Premier échange','Prvi razgovor'],
  'Client, activity or tool…':['Klient, Aktivität oder Werkzeug…','Client, activité ou outil…','Klijent, aktivnost ili alat…'],

@@ -7,7 +7,7 @@ export function contractText(text,snapshot,identity={}) {
   'Client full name':identity.name,'Client street and house number':identity.street,
   'Client postcode and city':[identity.postcode,identity.city].filter(Boolean).join(' '),
   'Client country of residence':identity.country,'Client email':identity.email,'Client telephone':identity.phone,
-  'Client full postal address':[identity.street,identity.postcode,identity.city,identity.country].filter(Boolean).join(', '),
+  'Client WhatsApp number':identity.whatsappPhone||identity.phone,'Coaching language':({en:'English',fr:'Français',de:'Deutsch',sr:'Srpski'})[identity.coachingLanguage||'en'],'Price':money(feeForPeriod(offer,0)),'Client full postal address':[identity.street,identity.postcode,identity.city,identity.country].filter(Boolean).join(', '),
   'Provider street and house number':p.street,'Provider postcode and city':p.postcodeCity,
   'Agreed start date':snapshot.startDate,'Initial term end date':period.end,
   'Contract conclusion date':identity.concludedAt||(snapshot.formation==='provider_acceptance_v1'?'[Pending provider acceptance]':'[Recorded on submission]'),
