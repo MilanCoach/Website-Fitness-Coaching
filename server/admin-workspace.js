@@ -47,7 +47,34 @@ export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
   return {ok:true,revision:c.contact_revision+1};
  }
  async function admin(env,action,input,owner){
-  if(action==='workspace-state')return json({defaults:(await workspaceDefaults(env)).values,followups:(await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[],snoozes:(await db(env).prepare('SELECT * FROM admin_task_snoozes').all()).results||[],reminders:await reminders.state(env)});
+  if(action==='workspace-state'){
+   // mg-workspace-diagnostics-2026-12-25
+   let stage='defaults';
+   try{
+    const defaults=(await workspaceDefaults(env)).values;
+    stage='followups';
+    const followups=(await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[];
+    stage='snoozes';
+    const snoozes=(await db(env).prepare('SELECT * FROM admin_task_snoozes').all()).results||[];
+    stage='reminders';
+    const reminderState=await reminders.state(env);
+    return json({defaults,followups,snoozes,reminders:reminderState});
+   }catch(error){
+    const requestId=crypto.randomUUID();
+    const safe=value=>String(value??'')
+     .replace(/\b(?:sk|rk)_(?:test|live)_[A-Za-z0-9_]+\b/g,'[secret]')
+     .replace(/\bwhsec_[A-Za-z0-9_]+\b/g,'[secret]')
+     .replace(/\bBearer\s+[^\s"']+/gi,'Bearer [secret]')
+     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]')
+     .replace(/https?:\/\/[^\s"'<>]+/gi,'[url]').slice(0,800);
+    console.error('Admin workspace state failed',{
+     requestId,stage,name:safe(error?.name||'Error'),
+     message:safe(error?.message||'Unknown error'),
+     cause:safe(error?.cause?.message||(typeof error?.cause==='string'?error.cause:''))
+    });
+    return json({code:'service_unavailable',requestId},503);
+   }
+  }
   const reminderResponse=await reminders.admin(env,action,input,owner);if(reminderResponse)return reminderResponse;
   if(action==='defaults')return json(await workspaceDefaults(env));
   if(action==='defaults-save')return json(await saveWorkspaceDefaults(env,input,owner,now()));
