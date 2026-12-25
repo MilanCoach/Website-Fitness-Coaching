@@ -6,7 +6,7 @@ import {adminText} from '../assets/admin/text.js';
 import {renderClientAccess} from '../assets/admin/access.js';
 import {declineApplication} from '../assets/admin/application-actions.js';
 import {inviteClient} from '../assets/admin/clients.js';
-import {mountWorkspace} from '../assets/admin/workspace.js';
+import {mountWorkspace,renderDesk} from '../assets/admin/workspace.js';
 import {claimSession} from '../assets/session-owner.js';
 import {extract} from '../scripts/lib/ui-text-audit.mjs';
 
@@ -38,6 +38,14 @@ test('the current access screen keeps its three setup stages and machine values 
   assert.equal(root.querySelector('.access-preferences textarea'),null);
  }
  assert.deepEqual(errors,[]);assert.ok(calls.every(call=>call.body.clientId===client.id));assert.equal(profile.preferences.language,'en');
+});
+
+test('the work desk separates future appointments from the chronological waiting dates',t=>{
+ const content=page(t);setLanguage('en',{persist:false});t.mock.method(Date,'now',()=>Date.parse('2026-12-25T12:00Z'));
+ const ctx={content,clients:[],applicants:[{id:'call',name:'Alex',created_at:Date.parse('2026-12-09T12:00Z'),appointment_at:Date.parse('2026-12-30T12:00Z')}],checkinData:{checkins:[],awaiting:[]},planReviews:[],requests:{pauses:[],cancellations:[]},billing:{accounts:[],invoices:[{id:'old',status:'open',amountRemaining:20000,created:Date.parse('2026-12-08T12:00Z')/1000}]},workspace:{recent:[]},workspaceState:{desk:{owner:'coach',kind:'All work',query:'',task:null,sort:'Priority'}},go(){},invite(){}};
+ renderDesk(ctx);const tasks=[...content.querySelectorAll('[data-task-id]')];
+ assert.deepEqual(tasks.map(row=>row.dataset.taskId),['invoice:old','applicant:call']);
+ assert.match(tasks[1].textContent,/Appointment: 30 Dec/);assert.match(tasks[1].textContent,/Waiting since 9 Dec/);assert.doesNotMatch(tasks[1].textContent,/Waiting since 30 Dec/);
 });
 
 test('the current account menu changes language while retaining its actions and more than five recent views',t=>{

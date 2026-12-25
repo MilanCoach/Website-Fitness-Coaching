@@ -5,6 +5,8 @@ import {errorText} from '../../i18n/error-locale.js';
 // Only source-owned interface strings are passed to this function. User notes,
 // plan names, food names and ingredient data are deliberately left untouched.
 export const nutritionTranslations=[
+ ['{value} kcal remaining','{value} kcal übrig','{value} kcal restantes','Preostalo {value} kcal'],
+ ['{value} kcal over','{value} kcal über dem Ziel','{value} kcal au-dessus de l’objectif','{value} kcal iznad cilja'],
  ["Try again","Erneut versuchen","Réessayer","Pokušaj ponovo"],
  [
   "Nutrition",

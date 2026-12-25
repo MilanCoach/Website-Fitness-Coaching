@@ -1,6 +1,7 @@
 import {errorText} from '../i18n/error-locale.js';
 // Shared user-facing API errors. Keep machine codes intact for callers.
 const common = {
+  invalid_person_name: 'Enter the full name using letters. Numbers are not allowed.',
   invalid_reminder_config: 'Check the start, time, frequency and duration. Times use Europe/Berlin; choose another time if the clock change skips it.',
   invalid_reminder_date: 'Choose a future date and time for this reminder.',
   invalid_reminder_revision: 'Refresh the reminder list before saving this change.',

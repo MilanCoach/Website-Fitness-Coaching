@@ -41,6 +41,7 @@ import { listClients } from './onboarding-clients.js';
 import { recordEvent } from './onboarding-events.js';
 import { secureAttachment,attachmentDownloadAllowed } from './onboarding-uploads.js';
 import { makePDF } from './onboarding-pdf.js';
+import {validPersonName} from '../assets/onboarding/validation.js';
 import { createIntakeMail } from './onboarding-mail.js';
 import { createIntakePayments } from './onboarding-payment.js';
 import { DAY, IntakeError, fail, json, allowedTestEmail, random, hash, hashBytes, validEmail, clean, tokenOK, boundedBytes, readJSON, adminIdentity, services, readiness, snapshot, validateContract, validateAnswers, validateIdentity, secretMatches } from './onboarding-core.js';
@@ -437,6 +438,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(path==='/api/onboarding/admin/list'){await activateReadyClients(env,now());return json(await listClients(env,now()));}
    if(path==='/api/onboarding/admin/client-status'){const result=await changeClientStatus(env,body,owner,now());await notifyDepartures(env,mail,now(),url.origin);return json(result);}
    if(path==='/api/onboarding/admin/invite'){
+    if(!validPersonName(body.name))fail('invalid_person_name',400,'name');
     const missing=readiness(env);if(missing.length)return json({code:'setup_incomplete',missing},409);
     if(body.approve!==true)fail('provider_approval_required');if(body.paymentExempt!==undefined&&typeof body.paymentExempt!=='boolean')fail('invalid_request');
     const applicant=await applicants.forInvitation(env,body);

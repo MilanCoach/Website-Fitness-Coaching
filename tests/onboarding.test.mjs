@@ -1,5 +1,6 @@
 import legacySchema from './fixtures/legacy-onboarding.json' with {type:'json'};
 import test from 'node:test';
+
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { memoryD1 } from './d1-helper.mjs';
@@ -12,6 +13,17 @@ import {PDFDocument,PDFName,PDFString} from 'pdf-lib';
 const uploadPDF=await(async()=>{const pdf=await PDFDocument.create();pdf.addPage();return pdf.save();})();
 
 import {intakeFixture} from './onboarding-fixture.mjs';
+
+test('contract invitations reject digits in names before creating clients or sending email',async()=>{
+ const f=intakeFixture();
+ const rejected=await f.api('admin/invite',{email:'alex@example.com',name:'Alex QA 123',startDate:'2026-12-25',approve:true},true);
+ assert.equal(rejected.status,400);assert.equal(rejected.body.code,'invalid_person_name');assert.equal(rejected.body.field,'name');
+ assert.equal(f.env.ONBOARDING_DB.sqlite.prepare('SELECT COUNT(*) AS n FROM coaching_clients').get().n,0);
+ assert.equal(f.env.ONBOARDING_DB.sqlite.prepare('SELECT COUNT(*) AS n FROM onboarding_invites').get().n,0);assert.equal(f.emails.length,0);
+ const accepted=await f.api('admin/invite',{email:'alex@example.com',name:'François O’Neill',startDate:'2026-12-25',approve:true},true);
+ assert.equal(accepted.status,201,JSON.stringify(accepted));
+});
+
 const validateLegacyAnswers=(input,permissions)=>validateAnswers(input,permissions,legacySchema.questionnaireSections);
 test('invitation opening never consumes the link or stores a client draft; completion consumes it atomically',async()=>{
  const f=intakeFixture(),inv=await f.invite();

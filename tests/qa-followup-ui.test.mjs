@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {createNutritionClient} from '../assets/planner/nutrition/client.js';
 import {startAdmin} from '../assets/admin/app.js';
@@ -12,7 +13,7 @@ import {setLanguage} from '../assets/i18n/core.js';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 async function until(predicate,message){const deadline=Date.now()+10000;while(Date.now()<deadline){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,10));}assert.fail(message||'Expected UI state did not appear.');}
 function environment(t,url='https://coaching.example/client'){
- const dom=new JSDOM('<!doctype html><html lang="en"><head></head><body><main id="portal"></main><main id="app"></main></body></html>',{url,pretendToBeVisual:true}),w=dom.window;
+ const dom=new JSDOM('<!doctype html><html lang="en"><head></head><body><main id="portal"></main><main id="app"></main></body></html>',{url,pretendToBeVisual:true,runScripts:'outside-only'}),w=dom.window;
  const media={matches:true,addEventListener(){},removeEventListener(){}};
  w.matchMedia=()=>media;w.HTMLElement.prototype.scrollIntoView=function(){};
  const values={window:w,document:w.document,Node:w.Node,Event:w.Event,CustomEvent:w.CustomEvent,FormData:w.FormData,HTMLElement:w.HTMLElement,navigator:w.navigator,location:w.location,history:w.history,localStorage:w.localStorage,sessionStorage:w.sessionStorage,matchMedia:w.matchMedia,getComputedStyle:w.getComputedStyle.bind(w),requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,fetch:async()=>Response.json({foods:[],adminAuth:{accessEnabled:false}})};
@@ -34,6 +35,15 @@ test('Nutrition shows an initial loading error and recovers on retry or reopenin
  fail=false;button('Try again').click();await until(()=>content.querySelector('.nut-home'),'Retry must restore the day.');assert.equal(reads,2);
  controller.dispose();fail=true;await controller.mount(content);assert.ok(content.querySelector('.notice.error'));
  fail=false;await controller.mount(content);assert.ok(content.querySelector('.nut-home'),'Reopening must retry a failed first load.');
+});
+
+test('nutrition renders translated calorie differences below and above the target',async t=>{
+ const w=environment(t),plan=normalisePlan({...emptyPlan(),mode:'targets',targets:{kcal:2075},meals:[{id:'m',name:'Breakfast',ingredients:[{id:'i',food:{id:'oats',name:'Oats',nutrients:{kcal:370,protein:13,carbs:60,fat:7}},quantity:100,unit:'g'}]}]}),version={id:'v1',plan};
+ const data={profile:{clientId:'a',preferences:{language:'fr'},guides:{}},current:{nutrition:version},personalPlans:[],reviews:[]},content=document.querySelector('#portal');
+ setLanguage('fr');let quantity=100;
+ const controller=createNutritionClient({getData:()=>data,initialDate:'2026-12-25',api:async action=>action==='day'?{date:'2026-12-25',nutritionVersion:2,source:{type:'coach',id:version.id},baseline:clone(version),targets:{kcal:2075},meals:[{...clone(plan.meals[0]),ingredients:[{...clone(plan.meals[0].ingredients[0]),quantity}]}],revision:1}:{foods:[],recent:[],days:[]}});w.cleanup(()=>controller.dispose());
+ await controller.mount(content);assert.equal(content.querySelector('.nut-calorie-remaining').textContent,'1705 kcal restantes');
+ controller.dispose();quantity=600;await controller.mount(content);assert.equal(content.querySelector('.nut-calorie-remaining').textContent,'145 kcal au-dessus de l’objectif');
 });
 
 test('Refresh reloads cached admin access data without clearing unsaved settings or references',async t=>{
@@ -66,12 +76,15 @@ test('a rejected check-in challenge preserves the draft and a fresh verified att
  const w=environment(t);const f=intakeFixture(),inv=await f.invite();assert.equal((await f.api('submit',f.contract(inv.token))).status,201);
  const sent=await f.api('admin/checkins/send',{clientId:inv.invite.clientId,periodEnd:'2026-12-04',periodDays:7},true);assert.equal(sent.status,201);
  const token=f.newestToken(),view=(await f.api('view',{token})).body,local={data:null};let rejected=true,submissions=0,proofs=0,submitted=false;
- const previous=Object.getOwnPropertyDescriptor(globalThis,'CoachingTurnstile');Object.defineProperty(globalThis,'CoachingTurnstile',{configurable:true,value:{challenge:async()=>{if(rejected)throw new Error('Security verification failed. Please try again.');return 'local-fixture-token';}}});t.after(()=>{if(previous)Object.defineProperty(globalThis,'CoachingTurnstile',previous);else delete globalThis.CoachingTurnstile;});
+ const widgets=[],warnings=[];w.document.documentElement.dataset.theme='oled';w.fetch=async()=>Response.json({siteKey:'public-fixture-key'});w.console.warn=(...args)=>warnings.push(args);
+ w.turnstile={render(slot,options){assert.equal(options.action,'checkin');assert.equal(options.theme,'dark');assert.equal(options['refresh-expired'],'never');assert.equal(Object.hasOwn(options,'refresh-timeout'),false);widgets.push({slot,options});return widgets.length-1;},execute(id){queueMicrotask(()=>rejected?widgets[id].options['error-callback']('200500'):widgets[id].options.callback('local-fixture-token'));},remove(){}};
+ w.eval(await readFile(new URL('../assets/turnstile.js',import.meta.url),'utf8'));
+ const previous=Object.getOwnPropertyDescriptor(globalThis,'CoachingTurnstile');Object.defineProperty(globalThis,'CoachingTurnstile',{configurable:true,value:w.CoachingTurnstile});t.after(()=>{if(previous)Object.defineProperty(globalThis,'CoachingTurnstile',previous);else delete globalThis.CoachingTurnstile;});
  const api=async(action,body)=>{if(action==='begin-submission')proofs++;if(action==='submit')submissions++;const result=await f.api(action,body);if(result.status>=400)throw Object.assign(new Error(result.body.code),result.body);return result.body;};
  const form=await checkinForm({app:document.querySelector('#portal'),view,token,api,store:{load:async()=>null,save:async value=>{local.data=clone(value);},clear:async()=>{local.data=null;}},onSubmitted:()=>{submitted=true;}});w.cleanup(()=>form.dispose());
  for(const group of document.querySelectorAll('[role="radiogroup"]')){const radio=group.querySelectorAll('input')[3];radio.checked=true;radio.dispatchEvent(new Event('change',{bubbles:true}));}
  const notes=document.querySelector('textarea[aria-label="Notes"]');assert.ok(notes);notes.value='Keep this check-in draft.';notes.dispatchEvent(new Event('input',{bubbles:true}));
  button('Submit check-in').click();await until(()=>document.body.textContent.includes('Security verification failed. Please try again.'));
- assert.equal(proofs,0);assert.equal(submissions,0);assert.equal(notes.value,'Keep this check-in draft.');assert.ok(local.data);
+ assert.equal(proofs,0);assert.equal(submissions,0);assert.equal(notes.value,'Keep this check-in draft.');assert.ok(local.data);assert.match(warnings[0][0],/"code":"200500"/);assert.equal(document.querySelector('.turnstile-slot'),null);
  rejected=false;button('Submit check-in').click();await until(()=>submitted,'A fresh fixture challenge should allow submission.');assert.equal(proofs,1);assert.equal(submissions,1);assert.equal(local.data,null);
 });

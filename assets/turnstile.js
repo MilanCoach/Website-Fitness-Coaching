@@ -90,7 +90,11 @@
       const finish = (error, token) => {
         if (finished) return;
         finished = true; clearTimeout(timer); signal?.removeEventListener('abort', cancel); remove();
-        if (error && error.name !== 'AbortError') console.warn('Coaching security check', {action, code:error.providerCode || error.code || 'verification_error', elapsedMs:Date.now() - started});
+        if (error && error.name !== 'AbortError') {
+          const code = error.providerCode || error.code || 'verification_error';
+          const diagnostic = {action, code, hostname:location.hostname, elapsedMs:Date.now() - started};
+          console.warn('Coaching security check: ' + JSON.stringify(diagnostic), diagnostic);
+        }
         error ? reject(error) : resolve(token);
       };
       const failure = (message, code) => { const error = new Error(message); error.code = 'turnstile_client_error'; error.providerCode = code; finish(error); };
@@ -101,10 +105,14 @@
       arm(verificationTimeout);
       try {
         const width = slot.getBoundingClientRect().width || parent.getBoundingClientRect().width;
+        const pageTheme = document.documentElement.dataset.theme;
+        const theme = ['dark','oled','black'].includes(pageTheme) ? 'dark' : pageTheme === 'light' ? 'light' : 'auto';
         widget = window.turnstile.render(slot, {
-          sitekey:config.siteKey, action, theme:document.documentElement.dataset.theme || 'auto',
+          sitekey:config.siteKey, action, theme,
           size:width > 0 && width < 300 ? 'compact' : 'normal', appearance:'interaction-only', execution:'execute',
-          retry:'never', 'refresh-expired':'manual', 'refresh-timeout':'manual',
+          // Each challenge is removed on completion. Never ask an invisible
+          // widget for a manual refresh or configure Managed-only timeouts.
+          retry:'never', 'refresh-expired':'never',
           callback:token => finish(null, token),
           'before-interactive-callback':() => { slot.style.marginBlock = '18px'; slot.style.minHeight = '65px'; arm(interactionTimeout); if (onInteractive) onInteractive(slot); else slot.scrollIntoView?.({block:'center', behavior:'smooth'}); },
           'error-callback':code => { failure('Security verification failed. Please try again.', code); return true; },

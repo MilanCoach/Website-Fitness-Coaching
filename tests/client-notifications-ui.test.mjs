@@ -4,6 +4,7 @@ import {JSDOM} from 'jsdom';
 import {intakeFixture} from './onboarding-fixture.mjs';
 import {createClientNotifications} from '../assets/planner/notifications.js';
 import {clientNotifications,notifyClient,notificationSettings} from '../server/client-notifications.js';
+import {notificationLabel} from '../assets/coaching/notification-model.js';
 const tick=()=>new Promise(resolve=>setTimeout(resolve,5));
 async function until(fn){for(let i=0;i<200;i++){if(await fn())return;await tick();}assert.fail('UI did not reach expected state');}
 async function setup(t){
@@ -14,8 +15,18 @@ async function setup(t){
  let deviceOn=true;const device={endpoint:'https://fcm.googleapis.com/fcm/send/ui-test',toJSON:()=>({endpoint:'ui-test'}),async unsubscribe(){deviceOn=false;return true;}};Object.defineProperty(globalThis,'Notification',{value:{permission:'granted',requestPermission:async()=> 'granted'},configurable:true});Object.defineProperty(navigator,'serviceWorker',{value:{getRegistration:async()=>({pushManager:{getSubscription:async()=>deviceOn?device:null,subscribe:async()=>device},getNotifications:async()=>[]})},configurable:true});
  const api=async(action,input)=>{if(action==='push-subscribe'){deviceOn=true;return {ok:true};}if(action==='push-unsubscribe'){deviceOn=false;return {ok:true};}const response=await clientNotifications(f.env,id,action,input,f.now);if(!response)throw new Error('Unsupported action '+action);const result=await response.json();if(action==='notification-preferences')Object.assign(result,{pushConfigured:true,publicKey:'AAAA',subscribed:deviceOn});return result;};
  const controller=createClientNotifications({api,getData:()=>data,navigate:async value=>views.push(value),openSettings:async()=>views.push('notifications'),openTarget:async item=>opened.push(item)});
- t.after(()=>dom.window.close());return {f,id,root,controller,opened,views};
+ t.after(()=>dom.window.close());return {f,id,root,controller,opened,views,data};
 }
+test('notification categories and their explanations use the selected language throughout settings',async t=>{
+ const {root,controller,data}=await setup(t);data.profile.preferences.language='fr-FR';
+ await controller.preferences(root);assert.match(root.textContent,/Horaires et confidentialité/);[...root.querySelectorAll('button')].find(node=>node.textContent.trim()==='Ton coaching').click();
+ for(const [key,text]of [['checkins','Rappels de bilan'],['reviews','Retours sur tes bilans'],['plans','Mises à jour des programmes'],['schedule','Modifications du planning'],['account','Alertes du compte'],['referrals','Actualités du parrainage']]){
+  assert.equal(root.querySelector('label[for="notification-pref-'+key+'"]').firstChild.textContent,text);
+ }
+ assert.doesNotMatch(root.textContent,/Check-in reminders|Schedule changes|On your check-in day/);
+ const search=root.querySelector('#notification-preference-search');search.value='rappel supplémentaire';search.dispatchEvent(new window.Event('input',{bubbles:true}));assert.ok(root.querySelector('#notification-pref-followup'));
+ for(const language of ['de','fr','sr'])for(const key of ['checkins','checkinsHint','reviews','plans','schedule','account','accountHint','referrals','referralsHint','workouts','workoutsHint','meals','mealsHint','weight','weightHint','cardioHint','prs','prsHint','streaks','streaksHint','quiet','quietHint','previews','previewsHint','localTime'])assert.notEqual(notificationLabel(language,key),notificationLabel('en',key),language+': '+key);
+});
 test('Home and Updates open their items, read-all leaves tasks unresolved, and the settings shortcut opens notification preferences',async t=>{
  const {f,id,root,controller,opened,views}=await setup(t);
  await notifyClient(f.env,{id:'plan-one',clientId:id,type:'plan',data:{kind:'training'},action:'training'},f.now);

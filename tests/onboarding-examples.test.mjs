@@ -39,6 +39,17 @@ test('public contract uses the production offer form and keeps payment blocked p
  findButton('Download my copy').click();await until(()=>downloads.length===1);assert.equal(findButton('Download all documents as ZIP'),undefined);
  assert.equal(requests.length,0);
 });
+test('an invalid contract name shows its validation message and focuses the field before submission',async t=>{
+ const {w,input,requests}=await render(t,'contract');
+ for(const [field,value]of Object.entries({name:'Alex QA 123',street:'Client Street 2',postcode:'24103',city:'Kiel',email:'alex@example.com',phone:'+4915123456789'}))input('#'+field,value);
+ input('#birthDate-display','01/02/1999');input('#country','Germany');for(const id of ['accept','privacy','whatsapp','health'])input('#consent-'+id,true);
+ w.document.querySelector('#accept-button').click();
+ const error=w.document.querySelector('#form-error');assert.equal(error.hidden,false);assert.match(error.textContent,/full name using letters/);
+ assert.equal(w.document.activeElement.id,'name');assert.equal(w.document.querySelector('#name').getAttribute('aria-invalid'),'true');assert.equal(requests.length,0);
+ assert.match(w.document.querySelector('#validation-name').textContent,/full name using letters/);assert.match(w.document.querySelector('#name').getAttribute('aria-describedby'),/validation-name/);
+ input('#name','Alex QA Décembre');assert.equal(w.document.querySelector('#name').checkValidity(),true);assert.equal(w.document.querySelector('#name').hasAttribute('aria-invalid'),false);assert.equal(w.document.querySelector('#validation-name'),null);
+});
+
 test('public questionnaire uses topic and all-section views with age, sex and personal availability',async t=>{
  const {w,input,requests,findButton}=await render(t,'questionnaire');
  assert.ok(w.document.querySelector('#goalsText'));assert.equal(w.document.querySelector('[name=availableDays]'),null);assert.ok(w.document.querySelector('#derived-age').value);

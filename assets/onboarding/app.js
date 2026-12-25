@@ -80,8 +80,14 @@ function validateClientFields(){
  if(!form)return;const country=state.identity.country;
  const postcode=form.querySelector('[data-path="identity.postcode"]');if(postcode)postcode.required=!NO_POSTCODE.has(country);
  const problem=identityProblem(state.identity);
- for(const field of ['name','street','city','postcode']){const input=form.querySelector('[data-path="identity.'+field+'"]');if(input)input.setCustomValidity(problem?.field===field?t(problem.message):'');}
+ for(const field of ['name','street','city','postcode']){const input=form.querySelector('[data-path="identity.'+field+'"]');if(input){input.setCustomValidity(problem?.field===field?t(problem.message):'');if(!input.validationMessage){input.classList.remove('invalid-field');input.removeAttribute('aria-invalid');}}}
  for(const field of ['phone','whatsappPhone']){const input=form.querySelector('[data-path="identity.'+field+'"]');if(!input||input.disabled)continue;const parsed=window.libphonenumber?.parsePhoneNumberFromString(input.value,{extract:false});input.setCustomValidity(input.value&&!parsed?.isValid()?t('Enter a valid telephone number with its country code.'):'');}
+ for(const input of form.querySelectorAll('[data-validation-error]'))if(input.validity.valid){
+  const id=input.dataset.validationError;document.getElementById(id)?.remove();delete input.dataset.validationError;
+  input.classList.remove('invalid-field');input.removeAttribute('aria-invalid');
+  const descriptions=(input.getAttribute('aria-describedby')||'').split(/\s+/).filter(value=>value&&value!==id);
+  if(descriptions.length)input.setAttribute('aria-describedby',descriptions.join(' '));else input.removeAttribute('aria-describedby');
+ }
 }
 function fieldHeading(root,label,def){
  const row=e('div',{class:'field-label-row'},label);root.append(row);
@@ -380,9 +386,21 @@ async function renderForm(){
  }
  form.addEventListener('input',()=>{if(!startedRecorded){startedRecorded=true;api('started',{token}).catch(()=>{});}collect();updateConditional();design?.refresh();validateClientFields();for(const paragraph of form.querySelectorAll('.clause')){if(paragraph._refreshClause)paragraph._refreshClause();else for(const node of paragraph.querySelectorAll('[data-contract-text]'))node.textContent=contractText(node.dataset.contractText,view.snapshot,state.identity);}const second=document.querySelector('#second-guardian');if(second)second.hidden=state.guardian?.authority!=='joint';saveDraft();});
  form.addEventListener('change',event=>{if(event.target.dataset.path==='answers.unlimitedDays'){for(const input of form.querySelectorAll('[data-path="answers.availableDays"]'))input.checked=event.target.checked;}else if(event.target.dataset.path==='answers.availableDays'){const unlimited=form.querySelector('[data-path="answers.unlimitedDays"]');if(unlimited)unlimited.checked=[...form.querySelectorAll('[data-path="answers.availableDays"]')].every(input=>input.checked);}collect();updateConditional();design?.refresh();validateClientFields();saveDraft();});
+ form.addEventListener('invalid',event=>{
+  const input=form.querySelector('input:invalid,select:invalid,textarea:invalid');if(event.target!==input)return;
+  errors.textContent=t(input.validationMessage);errors.hidden=false;
+  input.classList.add('invalid-field');input.setAttribute('aria-invalid','true');
+  const id=input.dataset.validationError||'validation-'+(input.id||++infoId);input.dataset.validationError=id;
+  let message=document.getElementById(id);if(!message){message=e('p',{id,class:'form-error field-note',role:'alert'});input.after(message);}
+  message.textContent=errors.textContent;
+  input.setAttribute('aria-describedby',[...new Set((input.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).concat(id))].join(' '));
+  for(let parent=input.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+  design?.reveal?.(input);input.scrollIntoView({block:'center',behavior:'smooth'});input.focus();
+ },true);
+ collect();validateClientFields();
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(finished)return;
-  errors.hidden=true;if(design&&!design.validate())return;if(!form.reportValidity())return;
+  errors.hidden=true;if(design&&!design.validate())return;collect();validateClientFields();if(!form.reportValidity())return;
   collect();if(kind==='questionnaire'&&!design){const progress=questionnaireCompletion(state.answers,view.snapshot.questionnaireSections||QUESTIONNAIRE_SECTIONS,view.permissions);if(progress.ratio<0.5&&!await modal('Are you sure you want to submit?','Fewer than half of the questions have answers. You can continue if the rest do not apply. If I need more information, I will reach out.',[],'Continue'))return;}submit.disabled=true;submit.textContent='Submitting…';
   const attempt=crypto.getRandomValues(new Uint8Array(32));const attemptKey=Array.from(attempt,b=>b.toString(16).padStart(2,'0')).join('');
   try{

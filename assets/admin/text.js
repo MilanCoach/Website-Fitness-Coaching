@@ -4,6 +4,12 @@ import {errorText} from '../i18n/error-locale.js';
 
 // Translate interface labels explicitly; client names, notes and saved plans stay untouched.
 const rows={
+ 'Waiting since {value1}':['Wartet seit {value1}','En attente depuis le {value1}','Čeka od {value1}'],
+ 'Scheduled for {value1}':['Geplant für {value1}','Prévu le {value1}','Zakazano za {value1}'],
+ 'Appointment: {value1}':['Termin: {value1}','Rendez-vous : {value1}','Termin: {value1}'],
+ 'Due {value1}':['Fällig am {value1}','Échéance : {value1}','Rok: {value1}'],
+ 'Reply deadline {value1}':['Antwortfrist {value1}','Réponse attendue avant le {value1}','Rok za odgovor {value1}'],
+ 'Enter the full name using letters. Numbers are not allowed.':['Gib den vollständigen Namen mit Buchstaben ein. Zahlen sind nicht erlaubt.','Saisis le nom complet avec des lettres. Les chiffres ne sont pas autorisés.','Unesi puno ime i prezime koristeći slova. Brojevi nisu dozvoljeni.'],
  'Coach workspace':['Coach-Arbeitsbereich','Espace coach','Radni prostor trenera'],
  'Management':['Verwaltung','Gestion','Upravljanje'],
  'Administration':['Verwaltung','Administration','Administracija'],

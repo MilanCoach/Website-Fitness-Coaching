@@ -7,6 +7,16 @@ import {taskQueue,quickFind,clientRoute} from '../assets/admin/workspace-data.js
 
 async function fixture(){const f=intakeFixture(),inv=await f.invite('alex@example.com'),clientId=inv.invite.clientId,planner=createCoachingPlanner({now:()=>f.now,pdf:async()=>new TextEncoder().encode('%PDF-1.7 fixture'),mail:{enqueue:async()=>{}}});return {...f,clientId,planner};}
 
+test('oldest work compares seconds, milliseconds and ISO dates using the date the work arrived',()=>{
+ const stamp=date=>Date.parse('2026-12-'+date+'T12:00:00Z');
+ const ctx={clients:[],applicants:[{id:'future-call',name:'Alex',created_at:stamp('09'),appointment_at:stamp('30')}],planReviews:[{id:'undated',kind:'nutrition',submitted_at:'invalid'}],checkinData:{checkins:[{submission_id:'review',created_at:stamp('12'),week_start:'2026-12-01',week_end:'2026-12-07'}],awaiting:[]},billing:{accounts:[],invoices:[{id:'early',status:'open',amountRemaining:20000,created:stamp('08')/1000}]},requests:{pauses:[],cancellations:[]},referralData:{reviews:[{id:'later',kind:'credit',created_at:'2026-12-18T12:00:00Z',status:'open'}]}};
+ const tasks=taskQueue(ctx);
+ assert.deepEqual(tasks.map(row=>row.id),['invoice:early','applicant:future-call','checkin:review','referral:later','request:nutrition:undated']);
+ assert.deepEqual(tasks.slice(0,4).map(row=>row.stamp),['08','09','12','18'].map(stamp));
+ assert.equal(tasks[1].appointmentAt,stamp('30'));assert.equal(tasks[1].stamp,stamp('09'));
+ assert.equal(tasks.at(-1).stamp,0);
+});
+
 test('coach calendar reads include existing shifts without detecting missed workouts or writing client state',async()=>{
  const f=await fixture(),plan=emptyPlan('training');plan.routines=[{id:'upper',name:'Upper',exercises:[]}];await f.planner.store.publish(f.env,{clientId:f.clientId,plan:normalisePlan(plan),baseVersionId:null,requestId:uid()},'Coach','https://coaching.example');
  const profile=await f.planner.store.profile(f.env,f.clientId);profile.preferences.homeSchedule={weightDaily:true,workouts:[{templateId:'upper',weekdays:[1]}],cardio:{}};await f.planner.store.saveProfile(f.env,f.clientId,profile,'Coach',{admin:true});

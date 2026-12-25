@@ -1,5 +1,6 @@
 // Source-owned validation and API messages; machine codes and records remain verbatim.
 export const errorRows = [
+ ['Enter the full name using letters. Numbers are not allowed.','Gib den vollständigen Namen mit Buchstaben ein. Zahlen sind nicht erlaubt.','Saisis le nom complet avec des lettres. Les chiffres ne sont pas autorisés.','Unesi puno ime i prezime koristeći slova. Brojevi nisu dozvoljeni.'],
  [
   "Offline access is not configured on this environment yet. Contact Milan.",
   "Der Offline-Zugriff ist in dieser Umgebung noch nicht eingerichtet. Kontaktiere Milan.",
