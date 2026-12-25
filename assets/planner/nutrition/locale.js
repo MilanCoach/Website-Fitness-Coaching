@@ -5,6 +5,7 @@ import {errorText} from '../../i18n/error-locale.js';
 // Only source-owned interface strings are passed to this function. User notes,
 // plan names, food names and ingredient data are deliberately left untouched.
 export const nutritionTranslations=[
+ ["Try again","Erneut versuchen","Réessayer","Pokušaj ponovo"],
  [
   "Nutrition",
   "Ernährung",

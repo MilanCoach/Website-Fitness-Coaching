@@ -7,7 +7,7 @@ import {template as normaliseTrainingTemplate} from '../training/model.js';
 import {workoutEditor} from '../training/editor.js';
 import {plannerApi,localDate,offsetDate,simpleTable} from './records.js';
 import {nutrientText,diaryTotals,nutrition} from '../planner/model.js';
-import {hasRecordedIntake} from '../planner/nutrition/core.js';
+import {hasRecordedIntake,goalsFor} from '../planner/nutrition/core.js';
 import {planDay,templateForDate} from '../planner/nutrition/day-templates.js';
 import {recordChart} from '../planner/record-chart.js';
 
@@ -55,7 +55,7 @@ export function createReferences({workspace,getContext}){
      target.append(e('div',{class:'row wrap'},button(_mgAdminText('Adjust sets'),()=>{ctx.workspaceState.locateExercise={clientId:id,routineId:selected.source?.id,exerciseId:selected.exercises[0]?.exerciseId};adjust(ctx,id,'training');}),button(_mgAdminText('Copy loads & reps to draft'),async()=>{const editor=ctx.workspaceState.editors?.[id+':training'];if(!editor){ctx.flash(_mgText("Open this client’s training draft first."));return;}await editor.copyLog(selected);})),p(_mgAdminText('Only completed, compatible sets are copied. The issued version stays unchanged.'),'muted'));
     }
    }else if(state.record==='diary'){
-    const date=state.date||localDate(),input=e('input',{type:'date',value:date,'aria-label':_mgAdminText('Reference diary date')});input.addEventListener('change',()=>{state.date=input.value;void load(index,body);});target.append(input);const day=await api('day',{date,timeZone:'Europe/Berlin'}),logged=hasRecordedIntake(day),totals=logged?diaryTotals(day):null;target.append(e('span',{class:'badge'},logged?_mgText("Recorded intake"):day.revision?_mgText("In progress"):_mgText("Unlogged")),simpleTable(['Nutrient','Actual',_mgText("Issued target"),_mgText("Draft plan")],['kcal','protein','carbs','fat'].map(key=>[key,totals?nutrientText(totals[key]):'—',day.targets?.[key]??'—',e('span',{'data-draft-nutrient':key,'data-draft-date':date},'—')])));
+    const date=state.date||localDate(),input=e('input',{type:'date',value:date,'aria-label':_mgAdminText('Reference diary date')});input.addEventListener('change',()=>{state.date=input.value;void load(index,body);});target.append(input);const day=await api('day',{date,timeZone:'Europe/Berlin'}),logged=hasRecordedIntake(day),totals=logged?diaryTotals(day):null;target.append(e('span',{class:'badge'},logged?_mgText("Recorded intake"):day.revision?_mgText("In progress"):_mgText("Unlogged")),simpleTable(['Nutrient','Actual',_mgText("Issued target"),_mgText("Draft plan")],['kcal','protein','carbs','fat'].map(key=>[key,totals?nutrientText(totals[key]):'—',goalsFor(day)[key]??'—',e('span',{'data-draft-nutrient':key,'data-draft-date':date},'—')])));
     for(const meal of day.meals||[])target.append(e('details',{},e('summary',{},meal.name),...meal.ingredients.map(i=>p(i.food.name+' · '+i.quantity+' '+i.unit))));for(const item of day.supplementEntries||[])target.append(p(item.name+' · '+(item.taken?'Taken':_mgText("Not taken"))));target.append(button(_mgAdminText('Adjust nutrition'),()=>adjust(ctx,id,'nutrition')));
    }else if(state.record==='weight'){
     const data=await api('training-state'),rows=data.bodyWeights.filter(row=>!row.deleted).sort((a,b)=>a.date.localeCompare(b.date));if(rows.length)target.append(recordChart(rows.map(row=>({date:row.date,value:row.valueKg})),{label:_mgText("Bodyweight")}));target.append(simpleTable(['Date','kg','Intake'],rows.map(row=>[row.date,row.valueKg,button(_mgAdminText('Food diary'),()=>{const other=current.slots[1-index];other.record='diary';other.date=row.date;render();},'quiet')])));
@@ -71,10 +71,10 @@ export function createReferences({workspace,getContext}){
  }
  function keepCheckin(id,submissionId,kind){states.set(id+':'+kind,{visible:true,slots:[{record:'checkin',checkinId:submissionId,pinned:true},{record:kind==='nutrition'?'diary':'workouts'}]});}
  function adjust(ctx,id,kind,submission){if(submission)keepCheckin(id,submission.submission_id,kind);ctx.workspaceState.returnTo=submission?{view:'checkins',id:submission.submission_id}:({...workspace.page});ctx.go({view:'client',id,tab:'plans',kind});}
- async function navigate(page){
+ async function navigate(page,{fresh=false}={}){
   const ctx=getContext(),id=page.view==='client'?page.id:page.view==='checkins'?ctx.checkinData.checkins.find(row=>row.submission_id===page.id)?.client_id||ctx.checkinData.checkins.find(row=>page.tab==='reviewed'?row.reviewed_at:!row.reviewed_at)?.client_id:null;
   if(!id){requests[0]++;requests[1]++;clearURL(0);clearURL(1);clientId=null;current=null;key='';show(false);return;}
-  const next=id;if(next===key&&id===clientId)return;key=next;clientId=id;
+  const next=id;if(next===key&&id===clientId){if(fresh){if(visible)render();else{requests[0]++;requests[1]++;clearURL(0);clearURL(1);host.replaceChildren();}}return;}key=next;clientId=id;
   if(!states.has(key))states.set(key,{visible:page.view==='checkins'||page.tab==='plans'&&!['portal','logs'].includes(page.planTab),slots:[{record:page.view==='checkins'?'checkin':'questionnaire',checkinId:page.view==='checkins'?page.id:null,pinned:true},{record:page.kind==='nutrition'?'diary':'workouts'}]});current=states.get(key);show(current.visible);render();
  }
  function updateDraftTotals(){const draft=getContext().workspaceState.editors?.[clientId+':nutrition']?.getPlan?.();for(const cell of host.querySelectorAll('[data-draft-nutrient]')){if(!draft){cell.textContent='—';continue;}const plan=planDay(draft,templateForDate(draft,cell.dataset.draftDate).id),key=cell.dataset.draftNutrient;cell.textContent=draft.mode==='targets'?draft.targets[key]??'—':nutrientText(nutrition(plan.meals)[key]);}}document.addEventListener('workspace-draft-change',updateDraftTotals);

@@ -61,10 +61,10 @@ export async function startAdmin({app,api,downloadFile}){
  workspace.references=createReferences({workspace,getContext:context});const themeMedia=matchMedia('(prefers-color-scheme:light)'),themeChanged=()=>{if(document.body.dataset.workspaceTheme==='system')applyAdminAppearance('system');};themeMedia.addEventListener('change',themeChanged);const disposeWorkspace=workspace.dispose;workspace.dispose=()=>{themeMedia.removeEventListener('change',themeChanged);disposeWorkspace();};
  function redrawNav(){workspace?.redraw();}
  const cacheKey=value=>{const route={...value,interfaceLanguage:getLanguage()};if(route.view==='checkins'){route.tab||='review';if(!route.id&&route.tab!=='awaiting')route.id=checkinData.checkins.find(row=>route.tab==='reviewed'?row.reviewed_at:!row.reviewed_at)?.submission_id;}if(route.view==='client'){route.tab||='overview';if(route.tab==='plans'){route.kind||='nutrition';route.planTab||='editor';}}return new URLSearchParams(Object.entries(route).filter(([,v])=>v!==undefined&&v!==null).sort()).toString();};
- async function render(){
+ async function render({refreshData=false}={}){
   if(!signedIn)return;const id=++generation;error.hidden=true;redrawNav();
   const target={...page},key=cacheKey(target),cached=viewCache.get(key),viewRoot=cached||e('div',{class:'workspace-page'});
-  viewRoot.dataset.routeKey=key;content.replaceChildren(viewRoot);const ctx={...context(),content:viewRoot};
+  viewRoot.dataset.routeKey=key;content.replaceChildren(viewRoot);const ctx={...context(),content:viewRoot,onRefresh:callback=>{viewRoot.refreshData=callback;}};
   try{
    if(!cached){
     if(target.view==='inbox')await renderInbox(ctx,target);
@@ -81,8 +81,9 @@ export async function startAdmin({app,api,downloadFile}){
     else renderDesk(ctx,target);
     if(viewRoot.querySelector('[data-planner-editing=true],.checkin-detail textarea,.applicant-review'))viewCache.set(key,viewRoot);
    }
+   if(cached&&refreshData)await viewRoot.refreshData?.(ctx);
    if(id!==generation)return;
-   await workspace.references.navigate(target);
+   await workspace.references.navigate(target,{fresh:refreshData});
   }catch(value){if(id===generation)showError(value);}
  }
  async function go(next){
@@ -98,7 +99,7 @@ export async function startAdmin({app,api,downloadFile}){
    const pending=refreshPromise,results=await pending.promise;if(refreshPromise===pending)refreshPromise=null;if(!signedIn||pending.id<appliedRefreshVersion)return;appliedRefreshVersion=pending.id;
    lastRefreshAt=Date.now();const snapshot=JSON.stringify(results),changed=snapshot!==lastSnapshot;lastSnapshot=snapshot;
    clients=results[0].clients;applicants=results[0].applicants||[];checkinData=results[1];billing=results[2];requests={pauses:results[3].requests,cancellations:results[4].requests,followups:results[4].followups||[]};planReviews=results[5].reviews;workspaceRecords=results[6];referralData=results[7];retentionTasks=results[8].tasks||[];inboxCounts=results[9];
-   if(renderView&&(fresh||changed||!content.childElementCount))await render();else redrawNav();
+   if(renderView&&(fresh||changed||!content.childElementCount))await render({refreshData:fresh||changed});else redrawNav();
   }catch(value){refreshPromise=null;showError(value);}
  }
  window.addEventListener('hashchange',hashNavigation);

@@ -5,8 +5,8 @@ import {identityChecks,revokePasskey,guarded} from './workspace-tools.js';
 import {deviceManagement} from './devices.js';
 import {sendNumberVerification,sendPortalCode} from './applicants.js';
 
-export function renderClientAccess(ctx,client,host,data){
- const root=e('div',{class:'client-access'}),profile=structuredClone(data.profile),verified=!!client.whatsapp_verified_at&&client.whatsapp_verified_phone===client.whatsapp_phone;
+export function renderClientAccess(ctx,client,host,data,{profileDraft=null,identityChecked=false,replace=null}={}){
+ const root=e('div',{class:'client-access'}),profile=profileDraft||structuredClone(data.profile),verified=!!client.whatsapp_verified_at&&client.whatsapp_verified_phone===client.whatsapp_phone;
  const current=(client.portalSetups||[]).filter(row=>!row.used_at&&!row.revoked_at&&row.expires_at>Date.now()).sort((a,b)=>b.created_at-a.created_at)[0];
  const requested=current?.code_requested_at&&current.code_expires_at>Date.now();
  const keyHost=e('section',{class:'panel panelbody access-card'},e('h3',{},_mgText("Passkeys")));
@@ -18,8 +18,8 @@ export function renderClientAccess(ctx,client,host,data){
  else number.append(p(_mgText("This number is ready for the separate setup code."),'muted'));
  const invitation=e('section',{class:'panel panelbody access-card'},e('h3',{},_mgText("Setup invitation")),p(_mgText("Send the private setup link by email, or copy it for delivery to the client’s registered email. It expires after seven days."),'muted'));
  if(current)invitation.append(p(_mgFormat("Current invitation expires {value1}.", {value1: new Date(current.expires_at).toLocaleString()}),'field-note'));
- const identity=e('input',{type:'checkbox'});invitation.append(e('label',{class:'planner-checkbox'},identity,_mgText("I have verified this client’s identity")));
- let issuing=false,saving=false;
+ const identity=e('input',{type:'checkbox'});identity.checked=identityChecked;invitation.append(e('label',{class:'planner-checkbox'},identity,_mgText("I have verified this client’s identity")));
+ let issuing=false,saving=false,refreshSerial=0;
  const issue=async(recovery,delivery)=>{
   if(issuing)return;if(saving)throw new Error(_mgText("Wait for client settings to finish saving."));
   if(!data.profile.enabled||!profile.enabled)throw new Error(_mgText("Enable this client’s portal and save client settings before creating an invitation."));
@@ -54,5 +54,14 @@ export function renderClientAccess(ctx,client,host,data){
  const recovery=e('details',{class:'planner-secondary access-recovery'},e('summary',{},_mgText("Recover client access")),p(_mgText("Use recovery after independently verifying the client. Their older passkeys and sessions are replaced when the new passkey is registered."),'muted'));
  const recover=async delivery=>{if(await ctx.confirmPanel(_mgText("Recover client access?"),p(_mgText("After the verified client registers a replacement passkey, their older keys and sessions will be revoked.")),_mgText("Continue")))await issue(true,delivery);};
  recovery.append(e('div',{class:'planner-actions'},button(_mgText("Recover client access by email"),safe(()=>recover('email')),'quiet'),button(_mgText("Generate manual recovery invitation"),safe(()=>recover('manual')),'quiet')));
- const record=e('details',{class:'planner-secondary access-identity'},e('summary',{},_mgText("Identity verification history")),identityChecks(ctx,client.id));root.append(recovery,record);host.append(root);
+ const record=e('details',{class:'planner-secondary access-identity'},e('summary',{},_mgText("Identity verification history")),identityChecks(ctx,client.id));root.append(recovery,record);if(replace)replace.replaceWith(root);else host.append(root);
+ ctx.onRefresh?.(async latest=>{
+  Object.assign(ctx,latest);if(issuing||saving)return;
+  const marker=++refreshSerial,next=await ctx.api('admin/plans/bootstrap',{clientId:client.id});
+  if(marker!==refreshSerial||issuing||saving||!root.isConnected)return;
+  const updated=latest.clients.find(row=>row.id===client.id);if(updated)Object.assign(client,updated);
+  Object.assign(data,next);
+  renderClientAccess(ctx,client,host,data,{profileDraft:profile,identityChecked:identity.checked,replace:root});
+ });
+ return root;
 }

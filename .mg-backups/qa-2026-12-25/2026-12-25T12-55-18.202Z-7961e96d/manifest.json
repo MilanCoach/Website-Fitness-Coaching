@@ -1,0 +1,53 @@
+{
+  "createdAt": "2026-12-25T12:55:18.204Z",
+  "files": [
+    {
+      "path": "assets/admin/access.js",
+      "created": false,
+      "beforeSha256": "9726616b55723ea74aa9525703fc4307c3e16d99c5c58ea910114d3502534b3a",
+      "afterSha256": "ab680d30cf08ed7bbe7a3709ebe02a971b579ae2a89c339f163a9007adc64978"
+    },
+    {
+      "path": "assets/admin/app.js",
+      "created": false,
+      "beforeSha256": "656fa2c60333ea12028b4a613faef2dd7abc36709705fcaafdef449302c3aed5",
+      "afterSha256": "df4b8325f022ec21c627ac1076f7c29b6eccace5647baf33596bdd815cf09046"
+    },
+    {
+      "path": "assets/admin/references.js",
+      "created": false,
+      "beforeSha256": "a36013e35514b37cdf49a609deecc7723b7936b0e3def7dd63a2426397f92f50",
+      "afterSha256": "83bae4db64f309cd362878193e1ad90745b7363a899f74e0ad22f6bad97c3424"
+    },
+    {
+      "path": "assets/planner/nutrition/client.js",
+      "created": false,
+      "beforeSha256": "5be11282ab0af2be6e305e51e89a460f456d05655eaf8b62252ff4d3dc282ecf",
+      "afterSha256": "cf1626fee7cfe8273223629aa55d00ba271d89688343d3cf8013fc090b3b1e7c"
+    },
+    {
+      "path": "assets/planner/nutrition/core.js",
+      "created": false,
+      "beforeSha256": "35a318aaddc8620ec5a867e0264756c41109abd92de0740f4b1dc9eb668c9a7a",
+      "afterSha256": "1b6e84f3c457b7a06504ca58f85d2b08ff1f8999bc5fb2e01182c60f5d05f6e0"
+    },
+    {
+      "path": "assets/planner/nutrition/locale.js",
+      "created": false,
+      "beforeSha256": "34fb82230aeef3342031b05289456f053950c6856c0b857e8c8079f9acaa3f8a",
+      "afterSha256": "29688dd881bd7b2cc182711bc87fbb51e9fd61656c6de78ec9c21ebbcb5d73be"
+    },
+    {
+      "path": "tests/qa-followup-goals.test.mjs",
+      "created": true,
+      "beforeSha256": null,
+      "afterSha256": "3587cb7c1b6be8b3087e87fc8c60f039f3acf57f497d9c251ee844e91ede9220"
+    },
+    {
+      "path": "tests/qa-followup-ui.test.mjs",
+      "created": true,
+      "beforeSha256": null,
+      "afterSha256": "879a9a881cc567c55c502509c04811e01616ca370ac64f2aa1eddd34e3be5305"
+    }
+  ]
+}
