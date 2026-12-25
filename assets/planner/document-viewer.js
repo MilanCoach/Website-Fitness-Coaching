@@ -1,10 +1,11 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {e,p,button,safe,downloadBlob} from './ui.js';
 import {documentLabel} from './document-model.js';
 
 export async function openClientDocument(file,{load,language='en'}={}){
  const d=key=>documentLabel(language,key),dialog=e('dialog',{class:'client-document-dialog','aria-label':file.name,'data-no-tab-swipe':true}),pages=e('div',{class:'client-document-pages'},p('…','home-secondary'));
  let blob,pdf,loading,observer,closed=false;
- const close=()=>dialog.close(),download=button('↓',safe(async()=>{if(blob)downloadBlob(blob,file.name);}),'quiet');download.setAttribute('aria-label','Download '+file.name);download.disabled=true;
+ const close=()=>dialog.close(),download=button('↓',safe(async()=>{if(blob)downloadBlob(blob,file.name);}),'quiet');download.setAttribute('aria-label',_mgFormat("Download {value1}", {value1: file.name}));download.disabled=true;
  dialog.append(e('header',{class:'client-document-heading'},e('strong',{},file.name),download,button(d('close'),close,'quiet')),pages);
  const dispose=()=>{closed=true;observer?.disconnect();loading?.destroy();pdf?.destroy();dialog.remove();};dialog.addEventListener('close',dispose,{once:true});document.body.append(dialog);dialog.showModal();
  try{

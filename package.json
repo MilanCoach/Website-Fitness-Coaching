@@ -59,6 +59,7 @@
     "test:colours-browser": "npm run build && node tests/colour-system-browser.mjs"
   },
   "devDependencies": {
+    "acorn": "8.19.0",
     "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",

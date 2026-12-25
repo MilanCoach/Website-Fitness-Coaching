@@ -1,8 +1,9 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {e,button,p,safe,panel} from './ui.js';
 import {referralCopy,notificationCopy} from '../coaching/referral-copy.js';
 const money=(n,language)=>new Intl.NumberFormat(language==='sr'?'sr-Latn':language,{style:'currency',currency:'EUR'}).format(n/100);
 export function conditions(language='en'){const t=referralCopy(language),list=e('ul',{class:'referral-summary'},...t.summary.map(text=>e('li',{},text))),full=e('details',{class:'referral-conditions'},e('summary',{},t.conditions),...t.full.map(text=>p(text)));return e('section',{class:'referral-rules'},list,full);}
-export function shareActions(url,{language='en',title='MG Coaching'}={}){
+export function shareActions(url,{language='en',title=_mgText("MG Coaching")}={}){
  const t=referralCopy(language),status=e('div',{role:'status',class:'referral-share-status'}),fallback=()=>{const input=e('input',{value:url,readonly:true,'aria-label':t.copyManually});status.replaceChildren(p(t.copyManually),input);input.focus();input.select();},copy=async()=>{try{await navigator.clipboard.writeText(url);status.textContent=t.copied;}catch{fallback();}};
  const share=button(t.share,()=>{if(navigator.share){navigator.share({title,url}).catch(error=>{if(error.name!=='AbortError')fallback();});}else void copy();},'referral-share'),copyButton=button('▢ '+t.copy,()=>void copy(),'referral-copy');
  return e('div',{},e('div',{class:'native-share-actions'},share,copyButton),status);
@@ -10,7 +11,7 @@ export function shareActions(url,{language='en',title='MG Coaching'}={}){
 export async function referralsPage(root,{api,language='en',back=()=>{},refresh=()=>{}}){
  const t=referralCopy(language);root.append(button('‹ '+t.title,back,'quiet'),e('h1',{},t.title));const data=await api('referrals');
  root.append(e('section',{class:'referral-balance'},p(t.balance,'muted'),e('strong',{},money(data.balance,language)),p(t.automatic,'muted')),shareActions(data.url,{language}),p(data.code,'referral-personal-code'));
- if(data.claim?.state==='confirmed'||data.pendingAttribution)root.append(p(({en:'✓ Your referral is saved.',de:'✓ Deine Empfehlung ist gespeichert.',fr:'✓ Votre parrainage est enregistré.',sr:'✓ Tvoja preporuka je sačuvana.'})[language]||'✓ Your referral is saved.','referral-saved'));
+ if(data.claim?.state==='confirmed'||data.pendingAttribution)root.append(p(({en:'✓ Your referral is saved.',de:'✓ Deine Empfehlung ist gespeichert.',fr:'✓ Votre parrainage est enregistré.',sr:'✓ Tvoja preporuka je sačuvana.'})[language]||_mgText("✓ Your referral is saved."),'referral-saved'));
  root.append(p(t.synced+': '+new Date(data.syncedAt).toLocaleString(language),'muted'));
  root.append(p(t.pending,'muted'));
  if(data.manualVerification)root.append(p(data.verification?.state==='pending'?t.verificationPending:t.manual,'notice'));

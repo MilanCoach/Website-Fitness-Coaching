@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {claimSession} from '../session-owner.js';
 import {localeFor,normalizeLanguage} from '../i18n/core.js';
 import {openHomeMenu,dismissHomeMenu} from './home-menu.js';
@@ -37,10 +38,10 @@ let pwa=null,mutationEpoch=0,mutationCount=0;
 const mutationActions=new Set(['personal-save','personal-delete','personal-restore','day-save','profile','review','save-template','workout-import','workout-notes','training-save','nutrition-review','nutrition-upload','nutrition-request-withdraw','nutrition-food-delete','nutrition-shopping-save','schedule-apply','referral-claim','notification-state','notification-read-all','notification-preferences-save','push-subscribe','push-unsubscribe','push-test']);
 export const api=async(action,body={})=>{const mutation=mutationActions.has(action);if(mutation){mutationEpoch++;mutationCount++;}try{return await(pwa?pwa.request(action,body):rawApi(action,body));}finally{if(mutation){mutationEpoch++;mutationCount--;}}};
 async function rawApi(action,body={}){
- if(clientOwner&&!clientOwner.active&&!['authentication-options','authentication-verify','registration-options','registration-verify','setup-context','setup-code'].includes(action))throw Object.assign(new Error('Your account was opened in another tab or window.'),{code:'session_replaced'});
+ if(clientOwner&&!clientOwner.active&&!['authentication-options','authentication-verify','registration-options','registration-verify','setup-context','setup-code'].includes(action))throw Object.assign(new Error(_mgText("Your account was opened in another tab or window.")),{code:'session_replaced'});
  if(body.response?.clientExtensionResults?.prf?.results){const {results,...prf}=body.response.clientExtensionResults.prf;body={...body,response:{...body.response,clientExtensionResults:{...body.response.clientExtensionResults,prf}}};}
  const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json',...(pwa?.vault.meta?{'X-MG-Installation':pwa.vault.meta.id}:{})},body:JSON.stringify(body),cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout((action==='nutrition-upload'||action==='form'&&body.formAction==='checkin-upload')?90000:action==='form'&&['submit','view','checkin-records'].includes(body.formAction)?60000:15000)});
- let result;try{result=await response.json();}catch{throw new Error('The service is temporarily unavailable. Please try again.');}
+ let result;try{result=await response.json();}catch{throw new Error(_mgText("The service is temporarily unavailable. Please try again."));}
  if(!response.ok)throw makeApiError(result,{action:'client/'+action,messages,status:response.status});return result;
 }
 const today=()=>localDay();
@@ -49,35 +50,35 @@ let lastRefresh=0,personalPlans=[],nutritionChoice='coach',nutritionDefaultSet=f
 
 let data,view='home',selected={},daily=null,personal=null,ownPlan=null,editPlan=null,baseVersionId=null,editSource='adjustments',ownSelected=false,nutritionTab='plan',dayDate=today(),revision=0,dirty=false,saving=false,saveFailure=false,saveTimer,savePromise=null,saveStatus,refreshing=false,nutritionRender=0,loadGeneration=0,firstVisit=false,lastActivity=Date.now(),lastHeartbeat=0,signingOut=false;
 const lang=()=>normalizeLanguage(data?.profile.preferences.language||unlockLanguage()),t=key=>translate(lang(),key),foodLanguage=()=>lang();
-async function webauthn(){if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys. Use a current browser or contact your coach.');return import('/assets/vendor/simplewebauthn/index.js');}
+async function webauthn(){if(!window.PublicKeyCredential||!navigator.credentials)throw new Error(_mgText("This browser does not support passkeys. Use a current browser or contact your coach."));return import('/assets/vendor/simplewebauthn/index.js');}
 async function login({expired=false,auto=false,quiet=false}={}){
  clearTimeout(saveTimer);root.replaceChildren();const setupToken=new URLSearchParams(location.hash.slice(1)).get('setup');
  if(pwa&&!setupToken){pwa.lock(expired?'Logged out due to inactivity. Sign in again to continue.':null);if(auto)return pwa.unlock();return;}
- const standard=setupToken?null:loginScreen({onUnlock:()=>authenticate(),onRefresh:()=>login({expired}),message:expired?'Logged out due to inactivity. Sign in again to continue.':''}),box=standard?.screen||e('section',{class:'portal-login'},unlockMenu(()=>login({expired})),e('h1',{},'Set up your passkey'),p('Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key.','muted'));
- let setupCode='';const code=setupToken?field('Setup code','',value=>setupCode=value,{placeholder:'e.g. 1A2B3-4C5D6',required:true}):null;
+ const standard=setupToken?null:loginScreen({onUnlock:()=>authenticate(),onRefresh:()=>login({expired}),message:expired?_mgText("Logged out due to inactivity. Sign in again to continue."):''}),box=standard?.screen||e('section',{class:'portal-login'},unlockMenu(()=>login({expired})),e('h1',{},_mgText("Set up your passkey")),p(_mgText("Create a passkey on your device. Enter the separate setup code Milan sent you, then use your device PIN, fingerprint, Face ID or security key."),'muted'));
+ let setupCode='';const code=setupToken?field(_mgText("Setup code"),'',value=>setupCode=value,{placeholder:'e.g. 1A2B3-4C5D6',required:true}):null;
  let signingIn=false;
  let action=standard?.action;const authenticate=async()=>{
   if(signingIn)return;
   box.querySelector('[data-portal-error]')?.remove();
-  if(setupToken&&!setupCode.trim())throw new Error('Enter the separate setup code Milan sent you.');
-  signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await rawApi(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await (pwa?pwa.onlineAuthentication(options.options):client.startAuthentication({optionsJSON:options.options}));const authenticated=await rawApi(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:'My passkey'}:{})});if(pwa)await pwa.afterLogin(authenticated);history.replaceState(null,'',pwa?'/':'/client');lastActivity=Date.now();await open();if(pwa)void pwa.downloads();return !!data;}catch(error){pwa?.discardAuthentication();if(!setupToken||quiet)return false;if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error('Passkey creation was not completed. Tap Create passkey to try again.');throw error;}finally{signingIn=false;action.disabled=false;}
- };if(setupToken)action=button('Create passkey',safe(authenticate),'');
+  if(setupToken&&!setupCode.trim())throw new Error(_mgText("Enter the separate setup code Milan sent you."));
+  signingIn=true;action.disabled=true;try{const client=await webauthn(),options=await rawApi(setupToken?'register-options':'auth-options',setupToken?{setupToken,setupCode}:{}),response=setupToken?await client.startRegistration({optionsJSON:options.options}):await (pwa?pwa.onlineAuthentication(options.options):client.startAuthentication({optionsJSON:options.options}));const authenticated=await rawApi(setupToken?'register-verify':'auth-verify',{challengeId:options.challengeId,response,...(setupToken?{setupToken,setupCode,label:_mgText("My passkey")}:{})});if(pwa)await pwa.afterLogin(authenticated);history.replaceState(null,'',pwa?'/':'/client');lastActivity=Date.now();await open();if(pwa)void pwa.downloads();return !!data;}catch(error){pwa?.discardAuthentication();if(!setupToken||quiet)return false;if(error.name==='AbortError')return;if(error.name==='NotAllowedError'||error.code==='ERROR_PASSTHROUGH_SEE_CAUSE'&&error.cause?.name==='NotAllowedError')throw new Error(_mgText("Passkey creation was not completed. Tap Create passkey to try again."));throw error;}finally{signingIn=false;action.disabled=false;}
+ };if(setupToken)action=button(_mgText("Create passkey"),safe(authenticate),'');
  if(code){box.append(code);code.querySelector('input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();action.click();}});}
  if(setupToken)box.append(action,button(appText(unlockLanguage(),'cantSignIn'),()=>contactSelector(unlockLanguage()),'quiet'),contractActions(unlockLanguage()));root.append(box);
  if(setupToken){
   action.disabled=true;
-  const status=p('','portal-recovery-note'),requestCode=button('Request WhatsApp code',safe(async()=>{
+  const status=p('','portal-recovery-note'),requestCode=button(_mgText("Request WhatsApp code"),safe(async()=>{
     requestCode.disabled=true;
-    try{const result=await api('request-setup-code',{setupToken});status.textContent=result.deliveryMode==='manual'?'Milan has been notified. He will send your setup code on your verified WhatsApp number.':'Your setup code has been sent to your verified WhatsApp number.';action.disabled=false;}
+    try{const result=await api('request-setup-code',{setupToken});status.textContent=result.deliveryMode==='manual'?_mgText("Milan has been notified. He will send your setup code on your verified WhatsApp number."):_mgText("Your setup code has been sent to your verified WhatsApp number.");action.disabled=false;}
     finally{setTimeout(()=>{if(requestCode.isConnected)requestCode.disabled=false;},60000);}
   }),'secondary');
   const refresh=async()=>{
     const context=await api('setup-context',{setupToken});
-    status.textContent=context.whatsappVerified?(context.codeRequested?'Enter the setup code Milan sent on WhatsApp, or request a new one.':'Your WhatsApp number is verified. Request your separate setup code.'):'First confirm your WhatsApp number using the link Milan sends there. Then check verification here.';
+    status.textContent=context.whatsappVerified?(context.codeRequested?_mgText("Enter the setup code Milan sent on WhatsApp, or request a new one."):_mgText("Your WhatsApp number is verified. Request your separate setup code.")):_mgText("First confirm your WhatsApp number using the link Milan sends there. Then check verification here.");
     requestCode.disabled=!context.whatsappVerified;action.disabled=!context.whatsappVerified||!context.codeRequested;
     return context;
   };
-  try{const context=await refresh();code.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p('This replaces your previous passkeys and signs out your older sessions.','muted'):null),status,e('div',{class:'planner-actions'},requestCode,button('Check number verification',safe(refresh),'quiet')));}
+  try{const context=await refresh();code.before(e('div',{class:'portal-account-context'},e('strong',{},context.name),p(context.emailHint,'muted'),context.recovery?p(_mgText("This replaces your previous passkeys and signs out your older sessions."),'muted'):null),status,e('div',{class:'planner-actions'},requestCode,button(_mgText("Check number verification"),safe(refresh),'quiet')));}
   catch(error){action.before(p(error.message,'notice error'));}
  }
  if(auto)return authenticate();
@@ -108,11 +109,11 @@ export {guides as appGuides};
 function openGuide(area=null){return guides.open(area);}
 installKeyboardLayout();
 async function open(){
- clientOwner?.dispose();clientOwner=claimSession('client',()=>{if(pwa){pwa.lock('Your account was opened in another tab or window.');}else{data=null;root.replaceChildren(e('section',{class:'portal-login'},e('h1',{},'Signed out'),p('Your account was opened in another tab or window.'),button('Sign in here',()=>location.reload())));}});
+ clientOwner?.dispose();clientOwner=claimSession('client',()=>{if(pwa){pwa.lock(_mgText('Your account was opened in another tab or window.'));}else{data=null;root.replaceChildren(e('section',{class:'portal-login'},e('h1',{},_mgText("Signed out")),p(_mgText("Your account was opened in another tab or window.")),button(_mgText("Sign in here"),()=>location.reload())));}});
 try{const direct=!!requestedNotification||!!requestedStartView||!!requestedSettings;await loadData({initial:true});lastActivity=Date.now();lastHeartbeat=0;view=['referrals','updates','settings','guides'].includes(requestedStartView)?requestedStartView:'home';requestedStartView=null;nutritionTab='plan';await render();if(requestedSettings==='notifications'){requestedSettings=null;await showNotificationSettings();}if(requestedNotification){const id=requestedNotification;await notificationController.open(id);if(requestedNotification===id)requestedNotification=null;}if(!direct)guides.showWelcome();}catch(error){if(error.code==='client_sign_in_required'){await login();return;}showError(error);}}
 async function setView(next,{documentGroup=null}={}){if(!data)return;await settingsController.flush();if(next==='documents'&&view!=='documents')documentCategory=documentGroup;if(next==='settings'&&view!=='settings')settingsController.reset();await navigation.go(next);void refreshOnReturn({force:true});}
 function hasUpdate(key){const state=data.portalState||{};if(key==='checkins')return data.checkins.some(row=>(row.created_at||0)>(state.seen_checkin_at||0))||(data.checkinSummary?.last?.reviewedAt||0)>(state.seen_checkin_at||0);return ['nutrition','training'].includes(key)&&data.current[key]&&data.current[key].id!==state['seen_'+key];}
-function navLabel(key){return e('span',{},t(key),hasUpdate(key)?e('span',{class:'portal-ping','aria-label':'New update'}):null);}
+function navLabel(key){return e('span',{},t(key),hasUpdate(key)?e('span',{class:'portal-ping','aria-label':_mgText("New update")}):null);}
 let manualSchedule=false,homeRenderedDay='',homeRecordOpener=null,documentCategory=null;
 async function showNotificationSettings(){await setView('settings');await settingsController.show('notifications');}
 const notificationController=createClientNotifications({api,getData:()=>data,navigate:setView,openSettings:showNotificationSettings,backSettings:()=>settingsController.show('root'),openInvoices:async()=>{documentCategory='invoices';if(view==='documents')await render();else await setView('documents',{documentGroup:'invoices'});},openTarget:async item=>{
@@ -144,25 +145,25 @@ async function render({preserveTraining=false}={}){
  if(!data)return;
  document.documentElement.lang=lang()==='sr'?'sr-Latn':lang();
  nutritionRender++;root.replaceChildren();
- const header=e('header',{class:'portal-header'+(view==='home'?' portal-home-header':'')},view==='home'?homeHeading(data.profile,()=>setView('settings'),new Date(),data.departure?null:homeMenu):null),content=e('div',{class:'portal-content','data-view':view}),nav=e('nav',{class:'portal-nav','aria-label':'Client dashboard'}),shell=e('div',{class:'client-portal','data-view':view},header,content);
+ const header=e('header',{class:'portal-header'+(view==='home'?' portal-home-header':'')},view==='home'?homeHeading(data.profile,()=>setView('settings'),new Date(),data.departure?null:homeMenu):null),content=e('div',{class:'portal-content','data-view':view}),nav=e('nav',{class:'portal-nav','aria-label':_mgText("Client dashboard")}),shell=e('div',{class:'client-portal','data-view':view},header,content);
  for(const key of appTabs)nav.append(e('button',{type:'button','aria-current':view===key?'page':null,'aria-label':t(key),'aria-description':hasUpdate(key)?'New update available':null,onclick:safe(()=>setView(key))},icon(key),navLabel(key)));
  nav.append(e('a',{href:'https://wa.me/4915204380224',class:'portal-whatsapp-tab','aria-label':'WhatsApp',target:'_blank',rel:'noopener noreferrer'},icon('whatsapp')));root.append(shell,nav);
- if(data.departure)content.append(e('div',{class:'notice portal-departure'},p('Your portal access ends on '+new Intl.DateTimeFormat(localeFor(lang()),{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.departure.accessUntil))+' (Europe/Berlin).'),p('You have seven days after departure to download your plans and submitted documents.'),button('Download your documents',()=>setView('documents'),'quiet')));
+ if(data.departure)content.append(e('div',{class:'notice portal-departure'},p(_mgFormat("Your portal access ends on {value1} (Europe/Berlin).", {value1: new Intl.DateTimeFormat(localeFor(lang()),{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(data.departure.accessUntil))})),p(_mgText("You have seven days after departure to download your plans and submitted documents.")),button(_mgText("Download your documents"),()=>setView('documents'),'quiet')));
  if(view==='home'){await notificationController.home(content);await home(content);}else if(view==='updates')await notificationController.updates(content);else if(view==='notification-detail')await notificationController.details(content,notificationDetail);else if(view==='referrals')await referralsPage(content,{api,language:lang(),back:()=>setView('home'),refresh:()=>loadData()});else if(view==='nutrition')await nutritionPage(content);else if(view==='training')await training(content,{preserve:preserveTraining});else if(view==='checkins')await checkins(content);else if(view==='guides')guides.directory(content);else if(view==='documents')await documentsPage(content,{language:lang(),api,open:openDocument,download:downloadDocument,initialGroup:documentCategory,onGroupChange:key=>{documentCategory=key;},back:()=>{documentCategory=null;return setView('home');}});else await settingsController.render(content);
  trainingController??=createTrainingClient({api,getPWA:()=>pwa,onGuide:openGuide,onChanged:async()=>{if(view==='home')await render();}});await trainingController.attach(root,data);
 }
 function checkinState(content){
  const summary=data.checkinSummary||{},last=summary.last,ready=data.checkins.length&&!data.departure,box=e('button',{type:'button',class:'planner-home-card portal-card',onclick:safe(()=>view==='checkins'&&ready?openCheckin():setView('checkins'))},view==='checkins'?null:e('h2',{},t('checkins')));
- if(ready)box.append(p('Your current check-in is ready.'));
- else if(last)box.append(p(last.reviewedAt?'Latest check-in reviewed.':'Latest check-in submitted · awaiting coach review.'),p('Period: '+last.periodStart+' – '+last.periodEnd,'muted'));
- else box.append(p('Your next check-in will appear here when it is ready.','muted'));
- if(summary.nextDue&&!data.departure)box.append(p('Next check-in: '+summary.nextDue+' · every '+summary.intervalDays+' days','muted'));
- if(last&&!last.reviewedAt)box.append(p('Feedback is due within '+(data.profile.responseHours||48)+' hours after a complete check-in.','muted'));content.append(box);
+ if(ready)box.append(p(_mgText("Your current check-in is ready.")));
+ else if(last)box.append(p(last.reviewedAt?_mgText("Latest check-in reviewed."):_mgText("Latest check-in submitted · awaiting coach review.")),p(_mgFormat("Period: {value1} – {value2}", {value1: last.periodStart, value2: last.periodEnd}),'muted'));
+ else box.append(p(_mgText("Your next check-in will appear here when it is ready."),'muted'));
+ if(summary.nextDue&&!data.departure)box.append(p(_mgFormat("Next check-in: {value1} · every {value2} days", {value1: summary.nextDue, value2: summary.intervalDays}),'muted'));
+ if(last&&!last.reviewedAt)box.append(p(_mgFormat("Feedback is due within {value1} hours after a complete check-in.", {value1: data.profile.responseHours||48}),'muted'));content.append(box);
 }
 async function openCheckin(id){if(view!=='checkins')await setView('checkins');return checkinsController?.open(typeof id==='string'?id:data.checkinSummary?.active?.[0]?.id);}
 async function home(content){homeRenderedDay=new Date().toLocaleDateString('sv-SE');await homePage(content,{data,api,navigate:setView,openCheckin,manualSchedule,beforeScheduleChange:flush,onRecordReady:fn=>homeRecordOpener=fn,openRetrospective:async notice=>{const target=await api('schedule-retrospective',{noticeId:notice.id,manual:notice.manual===true,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'});if(target.resolved){manualSchedule=false;await render();return;}await setView('training');if(view==='training')await trainingController?.retrospective(target.entry,target.date);},openTemplate:async id=>{await setView('training');if(view==='training')await trainingController?.previewTemplate(id);},refresh:async()=>{manualSchedule=false;nutritionController?.dispose();nutritionController=null;await loadData();await render();}});}
 async function nutritionPage(content){
- nutritionController??=createNutritionClient({api,getPWA:()=>pwa,getData:()=>data,onGuide:openGuide,download:async(action,body)=>{if(pwa){const saved=await pwa.file(action,body);downloadBlob(saved.blob,saved.name);return;}const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'});if(!response.ok)throw new Error('Unavailable');downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'nutrition.pdf');}});return nutritionController.mount(content);
+ nutritionController??=createNutritionClient({api,getPWA:()=>pwa,getData:()=>data,onGuide:openGuide,download:async(action,body)=>{if(pwa){const saved=await pwa.file(action,body);downloadBlob(saved.blob,saved.name);return;}const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'});if(!response.ok)throw new Error(_mgText("Unavailable"));downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'nutrition.pdf');}});return nutritionController.mount(content);
 }
 async function flush(){await checkinsController?.flush();await nutritionController?.flush();await trainingController?.flush();}
 async function training(content,options){trainingController??=createTrainingClient({api,getPWA:()=>pwa,onGuide:openGuide,onChanged:async()=>{if(view==='home')await render();}});await trainingController.mount(content,data,options);}
@@ -171,12 +172,12 @@ async function documentBlob(file){
  const action=file.action||'document-file',body={id:file.id,...(file.file?{file:file.file}:{}),...(file.kind?{kind:file.kind}:{})};
  if(pwa)return (await pwa.file(action,body)).blob;
  const response=await fetch('/api/onboarding/client/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
- if(!response.ok)throw new Error('This document could not be opened. Try again or contact Milan.');return response.blob();
+ if(!response.ok)throw new Error(_mgText("This document could not be opened. Try again or contact Milan."));return response.blob();
 }
 async function openDocument(file){await openClientDocument(file,{load:documentBlob,language:lang()});if(file.planKind)await api('seen',{kind:file.planKind,id:file.id});}
 async function downloadDocument(file){downloadBlob(await documentBlob(file),file.name);}
 
-async function downloadPlan(version,file){if(pwa){try{const saved=await pwa.file('file',{id:version.id,file});downloadBlob(saved.blob,saved.name);}catch(error){showError(error);}return;}const response=await fetch('/api/onboarding/client/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:version.id,file})});if(!response.ok){showError(new Error('The plan download is unavailable.'));return;}downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'plan');}
+async function downloadPlan(version,file){if(pwa){try{const saved=await pwa.file('file',{id:version.id,file});downloadBlob(saved.blob,saved.name);}catch(error){showError(error);}return;}const response=await fetch('/api/onboarding/client/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:version.id,file})});if(!response.ok){showError(new Error(_mgText("The plan download is unavailable.")));return;}downloadBlob(await response.blob(),response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]||'plan');}
 async function refreshOnReturn({force=false}={}){
  if(data&&Date.now()-lastActivity>=3600000){await signOut(true);return;}
  if(!data||guides.active||view==='checkins'||document.hidden||refreshing||navigation.busy()||!force&&Date.now()-lastRefresh<30000||dirty||saving||saveFailure||trainingController?.pending()||nutritionController?.pending()||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;

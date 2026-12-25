@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {getLanguage} from '../i18n/core.js';
 import {nutritionText as nt} from './nutrition/locale.js';
 import {freshMealIdentities,repairMutableMealIds,planDay} from './nutrition/day-templates.js';
@@ -49,7 +50,7 @@ export function normaliseEditorPlan(root,plan){
 }
 export async function chooseMealTemplate(templates){return panel(nt('Saved meals'),(body,close)=>{
  const meals=templates.filter(t=>t.kind==='meal');if(!meals.length)body.append(p(nt('No saved meal templates yet.')));
- for(const item of meals){const recipe=item.snapshot,count=recipe.servings||1;body.append(e('div',{class:'saved-plan-row'},e('div',{},e('strong',{},item.title),p(nt('Whole recipe: ')+count+nt(' serving')+(count===1?'':'s')+' · '+macroText(nutrition([recipe])),'muted')),button(nt('Choose servings'),safe(async()=>{const servings=await askQuantity(item.title,nt('Servings to import'),1,{hint:'Saved ingredient quantities and nutrients describe the whole recipe ('+count+' servings). Importing 1 serving uses 1/'+count+' of that recipe.'});if(servings!==null)close(portionMeal(recipe,servings));}),'quiet')));}
+ for(const item of meals){const recipe=item.snapshot,count=recipe.servings||1;body.append(e('div',{class:'saved-plan-row'},e('div',{},e('strong',{},item.title),p(nt('Whole recipe: ')+count+nt(' serving')+(count===1?'':'s')+' · '+macroText(nutrition([recipe])),'muted')),button(nt('Choose servings'),safe(async()=>{const servings=await askQuantity(item.title,nt('Servings to import'),1,{hint:_mgFormat("Saved ingredient quantities and nutrients describe the whole recipe ({value1} servings). Importing 1 serving uses 1/{value2} of that recipe.", {value1: count, value2: count})});if(servings!==null)close(portionMeal(recipe,servings));}),'quiet')));}
 });}
 
 function multiDayEditor(options){

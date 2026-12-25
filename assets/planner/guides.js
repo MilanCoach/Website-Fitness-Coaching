@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {e,p,button} from './ui.js';
 import {guideText,guideProgress,latestGuideProgress,guidePlacement} from './guide-model.js';
 import {GUIDE_TOPICS,INTRO_STEPS,findGuideTopic,searchGuideTopics} from './guide-topics.js';
@@ -56,7 +57,7 @@ export function createAppGuides({root,getData,api,navigate,getView=()=>'',before
  function directory(content){
   content.classList.add('app-guide-directory');const search=e('input',{type:'search',class:'guide-search',placeholder:t('search'),'aria-label':t('search')}),list=e('div'),progress=read();
   content.append(e('h1',{},t('guide')),p(t('choose'),'guide-intro-note'),e('button',{type:'button',class:'guide-intro-button',onclick:()=>start('intro',{resume:progress.status==='started'}).catch(showFailure)},e('strong',{},t('intro'))),search);
-  if(area)content.append(button(({de:'Alle Anleitungen',fr:'Tous les guides',sr:'Svi vodiči'})[language()]||'All guides',()=>{area=null;draw();},'quiet'));
+  if(area)content.append(button(({de:'Alle Anleitungen',fr:'Tous les guides',sr:'Svi vodiči'})[language()]||_mgText("All guides"),()=>{area=null;draw();},'quiet'));
   content.append(list,e('a',{class:'guide-support',href:'https://wa.me/4915204380224',target:'_blank',rel:'noopener noreferrer'},e('strong',{},t('supportTitle')),e('span',{},t('supportLink'))));
   function draw(){list.replaceChildren();const terms=search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean),english=new Set(searchGuideTopics(search.value,search.value?null:area));const results=GUIDE_TOPICS.filter(topic=>english.has(topic)||(!area||search.value||topic.area===area)&&terms.length&&terms.every(term=>guideTopicTitle(language(),topic).toLocaleLowerCase().includes(term)));for(const section of ['home','training','nutrition','checkins','account']){
    const entries=results.filter(topic=>topic.area===section);if(!entries.length)continue;
@@ -67,10 +68,10 @@ export function createAppGuides({root,getData,api,navigate,getView=()=>'',before
  }
  async function start(id,{resume=false,settle=true}={}){
   await beforeStart();if(!getData())return;closeWelcome();if(workspace)stop();finished=false;mealSettled=false;
-  topic=id==='intro'?null:findGuideTopic(id);if(id!=='intro'&&!topic)throw new Error('Guide not found.');
+  topic=id==='intro'?null:findGuideTopic(id);if(id!=='intro'&&!topic)throw new Error(_mgText("Guide not found."));
   const preferences=getData().profile.preferences;
   practice=createGuidePractice({language:language(),weightUnit:preferences.weightUnit,name:String(getData().profile.name||'Alex').split(/\s+/)[0]});
-  const seed={...structuredClone(practice.data.current.nutrition.plan),title:'Example personal plan',defaultTemplateId:'practice-day',dayTemplates:[{id:'practice-day',name:'Day',meals:structuredClone(practice.data.current.nutrition.plan.meals)}]};practice.data.personalPlans.push({id:'practice-own',source:'own',baseVersionId:'practice-nutrition',plan:seed,revision:1});
+  const seed={...structuredClone(practice.data.current.nutrition.plan),title:_mgText("Example personal plan"),defaultTemplateId:'practice-day',dayTemplates:[{id:'practice-day',name:'Day',meals:structuredClone(practice.data.current.nutrition.plan.meals)}]};practice.data.personalPlans.push({id:'practice-own',source:'own',baseVersionId:'practice-nutrition',plan:seed,revision:1});
   steps=topic?topic.steps:INTRO_STEPS;index=0;if(!topic&&resume){const activity=read().activity;index=Math.max(0,steps.findIndex(row=>row.activity===activity));}
   returnFocus=document.activeElement;baselineDialogs=new Set(document.querySelectorAll('dialog'));oldHidden=root.hidden;oldInert=root.inert;realId=root.id;root.id='guide-underlying-portal';root.hidden=true;root.inert=true;
   workspace=createGuideWorkspace({practice,onView:onView,onGuide:section=>void open(section),onClose:()=>stop()});document.body.append(workspace.root);fullHeight=window.visualViewport?.height||window.innerHeight;
@@ -255,7 +256,7 @@ export function createAppGuides({root,getData,api,navigate,getView=()=>'',before
  async function finishSequence(node,stage,mark,content,circle,check,start){
   if(reduced()||!node.animate){start.focus({preventScroll:true});return;}
   start.disabled=true;content.style.visibility='hidden';content.style.opacity='0';mark.style.opacity='0';circle.style.strokeDashoffset='100';check.style.strokeDashoffset='100';const distance=Math.max(0,stage.getBoundingClientRect().height/2-40);mark.style.transform=`translateY(${distance}px)`;
-  const play=async(element,frames,options)=>{const animation=element.animate(frames,{fill:'forwards',easing:'ease-in-out',...options});await animation.finished;if(finishDialog!==node||!node.open)throw new Error('Finished screen closed');};
+  const play=async(element,frames,options)=>{const animation=element.animate(frames,{fill:'forwards',easing:'ease-in-out',...options});await animation.finished;if(finishDialog!==node||!node.open)throw new Error(_mgText("Finished screen closed"));};
   try{
    await play(node,[{opacity:0},{opacity:1}],{duration:700});mark.style.opacity='1';
    await play(circle,[{strokeDashoffset:100,opacity:0},{strokeDashoffset:0,opacity:1}],{duration:700});

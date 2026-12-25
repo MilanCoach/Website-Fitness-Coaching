@@ -64,8 +64,9 @@ at a particular call. A candidate may already be handled by the relevant DOM
 translation layer. Dynamic keys and generated prose still need manual review.
 Do not treat candidate totals as a translation completion percentage.
 
---check fails for incomplete registered dictionary rows, missing static keys or
-an unreadable registered source. It does not fail for heuristic UI candidates.
+--check fails for incomplete registered dictionary rows, missing static keys,
+interpolation mismatches, raw app/workspace display expressions or unreadable
+registered sources. The wider heuristic review queue remains informational.
 Some dictionary tables overlap, so their row totals must not be added as a
 count of unique repository strings. Text identical to English (such as Cardio
 or a brand name) is counted as present, not automatically marked untranslated.
@@ -75,14 +76,26 @@ node --test tests/i18n-selectors.test.mjs tests/i18n-app.test.mjs
 npm test
 npm run build
 
-Remaining work after this initial pass
-- Use the audit review queue to finish deeper coach-workspace task descriptions,
-  billing diagnostics, dialogs, legacy pages and additional generated messages.
-- Complete the food catalogue's missing names. Interface and search already use
-  the chosen language; English fallbacks must not be presented as complete
-  German/Serbian catalogue translation.
-- New or revised English text requires a matching translation update.
-- Perform a final visual and end-to-end pass once the English content stabilizes.
+App and workspace completion — 25 December 2026
+- App and coach workspace labels, dialogs, validation, billing, application
+  reviews, plan publication and reminder descriptions use authored translations.
+- New supplement tables: assets/admin/additional-copy.js and
+  assets/planner/nutrition/additional-copy.js. Shared API/validation messages:
+  assets/i18n/error-copy.js and error-locale.js. Finite status codes use status.js.
+- English machine keys, API routes, CSV headers, records, client names, answers,
+  notes and accepted documents remain unchanged. Authored labels in static
+  data tables translate at their display boundaries; stored custom titles do not.
+- The AST check in scripts/lib/ui-text-audit.mjs checks known display APIs and
+  text attributes, including whole interpolated phrases. New display helpers
+  must be registered. No static scan can prove every dynamic rendering path.
+- Guide source tables, nutrient schemas, notification hint keys and formatting
+  units have explicit handling. Existing guide translations are covered by tests.
+- --check is a regression guard for this interface scope, not a claim that the
+  entire repository or food catalogue is fully translated. The wider heuristic
+  queue includes public/onboarding/legacy code and data requiring human review.
+- The homepage and its approved authored copy were left unchanged.
+- The food catalogue still falls back to English for missing saved names;
+  completing interface translations does not translate catalogue records.
 
 Initial catalogue baseline (21 December 2026)
 The two active food sources contain 11,277 foods in total: 3,484 Ciqual foods

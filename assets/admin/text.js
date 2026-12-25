@@ -1,4 +1,6 @@
 import {getLanguage,normalizeLanguage} from '../i18n/core.js';
+import {additionalAdminRows} from './additional-copy.js';
+import {errorText} from '../i18n/error-locale.js';
 
 // Translate interface labels explicitly; client names, notes and saved plans stay untouched.
 const rows={
@@ -445,6 +447,7 @@ const rows={
  "Questionnaire":["Fragebogen","Questionnaire","Upitnik"],
  "Session":["Sitzung","Session","Sesija"]
 };
-export const adminText=(text,language=getLanguage())=>rows[text]?.[{de:0,fr:1,sr:2}[normalizeLanguage(language)]]||text;
+for(const [source,...translations]of additionalAdminRows)if(!Object.hasOwn(rows,source))rows[source]=translations;
+export const adminText=(text,language=getLanguage())=>Object.hasOwn(rows,text)?rows[text]?.[{de:0,fr:1,sr:2}[normalizeLanguage(language)]]||text:errorText(text,language);
 export const adminFormat=(text,values={},language=getLanguage())=>adminText(text,language).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(values,key)?String(values[key]):token);
 export const adminTranslationRows=rows;

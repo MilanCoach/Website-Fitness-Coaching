@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './locale.js';
 import {nutritionText as nt} from './locale.js';
 import {clone,foodName} from '../model.js';
 import {e,p,action,heading,line,ellipsis,menu,run,toast,swipeRemove,panel,confirm} from './components.js';
@@ -121,7 +122,7 @@ export function createShopping({screens,api,getPWA,getData,store,search,copying,
   slot.replaceChildren(root,suggestions);name.focus();root.scrollIntoView({block:'nearest'});
  }
  function importList(changed){
-  const node=e('section',{class:'nut-screen nut-shopping-import'}),text=e('textarea',{rows:4,placeholder:'2 packs of rice\n1 kg chicken breast\nBananas','aria-label':nt('Shopping list text'),maxlength:100000}),preview=e('div',{class:'nut-shopping-import-preview'}),notice=p('','nut-muted');let items=[];
+  const node=e('section',{class:'nut-screen nut-shopping-import'}),text=e('textarea',{rows:4,placeholder:_mgText("2 packs of rice\n1 kg chicken breast\nBananas"),'aria-label':nt('Shopping list text'),maxlength:100000}),preview=e('div',{class:'nut-shopping-import-preview'}),notice=p('','nut-muted');let items=[];
   const submit=action(nt('Add items'),run(async()=>{if(!items.length||items.some(row=>!row.name.trim()))return;for(const row of items)list.items.push({...row,order:list.items.length});await save();screens.back();changed();toast(items.length+nt(' items added'));}),'nut-primary nut-full');submit.disabled=true;
   function parse(){try{items=parseShoppingText(text.value);notice.textContent='';renderPreview();}catch(error){notice.textContent=error.message;items=[];preview.replaceChildren();submit.disabled=true;}}
   function renderPreview(){preview.replaceChildren();if(items.length)preview.append(p(nt('Preview'),'nut-muted'));for(const item of items){const name=e('input',{type:'text',value:item.name,'aria-label':nt('Imported item name'),maxlength:200}),amount=e('input',{type:'text',value:shoppingAmount(item),'aria-label':nt('Imported item amount'),maxlength:120}),check=e('input',{type:'checkbox',checked:item.checked,'aria-label':nt('Already checked ')+item.name});check.onchange=()=>item.checked=check.checked;name.oninput=()=>{item.name=name.value;submit.disabled=items.some(row=>!row.name.trim());};amount.oninput=()=>item.override=amount.value;preview.append(e('div',{class:'nut-shopping-import-row'},check,name,amount));}submit.textContent=nt('Add ')+items.length+' '+(items.length===1?nt('item'):nt('items'));submit.disabled=!items.length;}

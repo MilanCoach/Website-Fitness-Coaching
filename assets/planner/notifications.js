@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {appLocale} from './app-locale.js';
 import {foodName} from './model.js';
 import {exerciseName} from '../training/model.js';
@@ -58,7 +59,7 @@ export function createClientNotifications({api,getData,navigate,openTarget,openS
   if(invoice)heading.append(e('span',{class:'notification-location'},e('button',{type:'button',onclick:safe(()=>navigate('settings'))},t('settings')),e('button',{type:'button','aria-label':t('invoices'),onclick:safe(openInvoices)},icon('chevron'),e('span',{},t('invoices')))));
   const off=e('button',{type:'button',class:'notification-turn-off','aria-label':t('turnOff')+' · '+t(category),onclick:safe(async()=>{off.disabled=true;try{await turnOff(item,node);}finally{off.disabled=false;}})},t('turnOff'));
   const copy=e('div',{class:'notification-row-content'},e('div',{class:'notification-title'},heading,off));
-  if(invoice){const value=item.data||{},amount=Number.isFinite(value.total)?new Intl.NumberFormat(appLocale(lang()),{style:'currency',currency:value.currency||'eur'}).format(value.total/100):'';copy.append(e('div',{class:'notification-invoice'},e('span',{class:'notification-pdf','aria-hidden':'true'},'PDF'),e('span',{},e('strong',{},t('invoice')+' '+(value.number||value.invoiceId||'')),e('small',{},[amount,t(value.status==='paid'?'paid':value.status==='void'?'void':value.status==='uncollectible'?'uncollectible':'paymentPending')].filter(Boolean).join(' · ')))));}
+  if(invoice){const value=item.data||{},amount=Number.isFinite(value.total)?new Intl.NumberFormat(appLocale(lang()),{style:'currency',currency:value.currency||'eur'}).format(value.total/100):'';copy.append(e('div',{class:'notification-invoice'},e('span',{class:'notification-pdf','aria-hidden':'true'},_mgText("PDF")),e('span',{},e('strong',{},t('invoice')+' '+(value.number||value.invoiceId||'')),e('small',{},[amount,t(value.status==='paid'?'paid':value.status==='void'?'void':value.status==='uncollectible'?'uncollectible':'paymentPending')].filter(Boolean).join(' · ')))));}
   else copy.append(p(body,'notification-description'));
   if(!compact)copy.append(e('span',{class:'notification-time'},new Intl.DateTimeFormat(appLocale(lang()),{hour:'2-digit',minute:'2-digit'}).format(new Date(item.created_at))+(item.requires_action&&!item.resolved_at?' · '+t('action'):'')));
   if(!invoice)node.append(icon(notificationIcon(item)));node.append(copy,e('button',{type:'button',class:'notification-dismiss',onclick:safe(()=>dismiss(item,node)),'aria-label':t('dismiss')},t('dismiss')));

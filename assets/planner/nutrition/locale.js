@@ -1,4 +1,6 @@
 import {getLanguage,normalizeLanguage} from '../../i18n/core.js';
+import {additionalAppRows} from './additional-copy.js';
+import {errorText} from '../../i18n/error-locale.js';
 
 // Only source-owned interface strings are passed to this function. User notes,
 // plan names, food names and ingredient data are deliberately left untouched.
@@ -4402,7 +4404,9 @@ export const nutritionTranslations=[
   "Unesi broj od najmanje {min}."
  ]
 ];
+const existingSources=new Set(nutritionTranslations.map(row=>row[0]));
+nutritionTranslations.push(...additionalAppRows.filter(row=>!existingSources.has(row[0])));
 const lookup=new Map(nutritionTranslations.map(([en,...values])=>[en,[en,...values]]));
-export function nutritionText(text,language=getLanguage()){return lookup.get(text)?.[['en','de','fr','sr'].indexOf(normalizeLanguage(language))]??text;}
+export function nutritionText(text,language=getLanguage()){return lookup.get(text)?.[['en','de','fr','sr'].indexOf(normalizeLanguage(language))]??errorText(text,language);}
 
 export function nutritionMessage(text,values={},language=getLanguage()){return nutritionText(text,language).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(values,key)?String(values[key]):token);}

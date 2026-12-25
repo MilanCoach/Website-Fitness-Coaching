@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from '../planner/nutrition/locale.js';
 const frameId='mg-desktop-app';
 
 // Only our same-origin host participates in navigation and URL synchronization.
@@ -10,7 +11,7 @@ export function desktopFrameParent(win=window){
 
 export function mountDesktopApp(win=window){
  const doc=win.document,root=doc.querySelector('#portal'),frame=doc.createElement('iframe');
- frame.id=frameId;frame.className='desktop-app-frame';frame.title='MG Coaching';
+ frame.id=frameId;frame.className='desktop-app-frame';frame.title=_mgText("MG Coaching");
  frame.setAttribute('allow','publickey-credentials-get; publickey-credentials-create; fullscreen');
  frame.referrerPolicy='no-referrer';
  frame.src=win.location.href;

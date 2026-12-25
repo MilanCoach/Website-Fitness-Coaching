@@ -1,3 +1,4 @@
+import {errorText} from '../i18n/error-locale.js';
 // Shared user-facing API errors. Keep machine codes intact for callers.
 const common = {
   invalid_reminder_config: 'Check the start, time, frequency and duration. Times use Europe/Berlin; choose another time if the clock change skips it.',
@@ -212,7 +213,7 @@ const common = {
 };
 const own=(object,key)=>object&&Object.hasOwn(object,key)?object[key]:undefined;
 const admin = action => action.startsWith('admin/');
-export function apiErrorMessage(problem={}, {action='',messages={},status=0}={}) {
+function sourceApiErrorMessage(problem={}, {action='',messages={},status=0}={}) {
   const code=typeof problem?.code==='string'?problem.code:'';
   if(code==='planner_conflict'&&action.startsWith('admin/plans/reminder-'))return 'This reminder changed since you opened it. Your entries are still here. Refresh the list and review the latest version before saving.';
   if(code==='planner_conflict'&&action==='admin/plans/profile')return 'Client settings changed since you opened them. Your changes are still on this page. Copy any unsaved text, reopen Client access & Home, review the latest settings and reapply your changes.';
@@ -227,6 +228,9 @@ export function apiErrorMessage(problem={}, {action='',messages={},status=0}={})
   if(status===429)return common.rate_limited+reference;
   if(status>=500)return common.service_unavailable+reference;
   return 'The request could not be completed. Review the information you entered; if it persists, contact the coach or administrator.'+reference;
+}
+export function apiErrorMessage(problem={},options={}){
+  return errorText(sourceApiErrorMessage(problem,options),options.language);
 }
 export function isAdminSessionEnded(action,response,problem) {
   return admin(action)&&(response.type==='opaqueredirect'||response.status===302||response.status===401&&problem?.code==='unauthorised');

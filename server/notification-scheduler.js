@@ -7,6 +7,14 @@ import {readScheduleCalendar,scheduledWorkouts,calendarPrescription} from './sch
 import {sessionRecords} from '../assets/training/model.js';
 import {endOfZonedDay,hasRecordedIntake,shiftDay} from '../assets/planner/nutrition/core.js';
 import {sendWebPush} from './web-push.js';
+import {normalizeLanguage} from '../assets/i18n/core.js';
+
+const privatePushTitles={
+ en:{account:'Account update',checkins:'Your check-in reminder',coaching:'New coaching update'},
+ de:{account:'Konto-Update',checkins:'Deine Check-in-Erinnerung',coaching:'Neues Coaching-Update'},
+ fr:{account:'Mise à jour du compte',checkins:'Ton rappel de bilan',coaching:'Nouvelle mise à jour du coaching'},
+ sr:{account:'Obaveštenje o nalogu',checkins:'Tvoj check-in podsetnik',coaching:'Novo coaching obaveštenje'}
+};
 
 const rows=async(db,sql,...args)=>(await db.prepare(sql).bind(...args).all()).results||[];
 export async function refreshClientNotifications(env,clientId,at=Date.now()){
@@ -50,7 +58,7 @@ export async function drainClientPush(env,{at=Date.now(),fetch=globalThis.fetch,
   if(['plan','request','feedback'].includes(job.type)){const current=new Set((await rows(db,'SELECT id FROM client_notifications WHERE client_id=?1 AND created_at BETWEEN ?2 AND ?3 AND read_at IS NULL AND resolved_at IS NULL AND dismissed_at IS NULL',job.client_id,job.created_at-120000,job.created_at+120000)).map(row=>row.id)),siblings=jobs.filter(other=>other.subscription_id===job.subscription_id&&current.has(other.notification_id)&&['plan','request','feedback'].includes(other.type)&&p[notificationCategory(other.type)]&&Math.abs(other.created_at-job.created_at)<120000),leader=siblings.find(other=>other.type==='feedback')||siblings[0];if(leader&&leader.notification_id!==job.notification_id){await cancel();continue;}}
   const lease=crypto.randomUUID(),claimed=await db.prepare('UPDATE client_push_deliveries SET lease_id=?1,lease_until=?2,attempts=attempts+1 WHERE notification_id=?3 AND subscription_id=?4 AND sent_at IS NULL AND cancelled_at IS NULL AND (lease_until IS NULL OR lease_until<=?5) RETURNING attempts').bind(lease,at+120000,job.notification_id,job.subscription_id,at).first();if(!claimed)continue;
   const language=JSON.parse(job.profile_preferences||'{}').language||'en',item={...job,data:JSON.parse(job.data)},[title,body]=notificationText(item,language),count=await db.prepare('SELECT COUNT(*) AS n FROM client_notifications WHERE client_id=?1 AND read_at IS NULL AND dismissed_at IS NULL').bind(job.client_id).first();
-  try{const response=await sendWebPush(env,job,{title:p.previews?title:category==='account'?'Account update':category==='checkins'?'Your check-in reminder':'New coaching update',body:p.previews?body:notificationLabel(language,'openApp'),url:'/#view=updates&notification='+encodeURIComponent(job.notification_id),notificationId:job.notification_id,tag:'mg-'+job.notification_id,badge:count.n,expiresAt:job.expires_at},{at,ttl:Math.floor((job.expires_at-at)/1000),fetch});
+  try{const response=await sendWebPush(env,job,{language:normalizeLanguage(language),title:p.previews?title:privatePushTitles[normalizeLanguage(language)][category==='account'?'account':category==='checkins'?'checkins':'coaching'],body:p.previews?body:notificationLabel(language,'openApp'),url:'/#view=updates&notification='+encodeURIComponent(job.notification_id),notificationId:job.notification_id,tag:'mg-'+job.notification_id,badge:count.n,expiresAt:job.expires_at},{at,ttl:Math.floor((job.expires_at-at)/1000),fetch});
    if([404,410].includes(response.status)){await db.prepare('UPDATE client_push_subscriptions SET disabled_at=?1 WHERE id=?2').bind(at,job.subscription_id).run();await cancel();}
    else if(response.ok){await db.prepare('UPDATE client_push_deliveries SET sent_at=?1,lease_until=NULL,last_error=NULL WHERE notification_id=?2 AND subscription_id=?3 AND lease_id=?4').bind(at,job.notification_id,job.subscription_id,lease).run();sent++;}
    else throw new Error('push_http_'+response.status);

@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from '../planner/nutrition/locale.js';
 import {e} from '../planner/ui.js';
 import {tr} from './locale.js';
 export function durationText(seconds){
@@ -6,9 +7,9 @@ export function durationText(seconds){
 }
 export function compactSeconds(text){
  const value=String(text).trim();if(!value)return 0;
- if(!/^\d{1,5}(?::\d{1,2})?$/.test(value))throw new Error('Enter minutes and seconds, for example 130 or 1:30.');
+ if(!/^\d{1,5}(?::\d{1,2})?$/.test(value))throw new Error(_mgText("Enter minutes and seconds, for example 130 or 1:30."));
  const parts=value.split(':'),digits=parts.length===2?parts:null,minutes=digits?Number(digits[0]):Math.floor(Number(value)/100),seconds=digits?Number(digits[1]):Number(value)%100;
- const result=minutes*60+seconds;if(result>86400)throw new Error('Use a rest duration of at most 24 hours.');return result;
+ const result=minutes*60+seconds;if(result>86400)throw new Error(_mgText("Use a rest duration of at most 24 hours."));return result;
 }
 export function restRemaining(timer,now=Date.now()){
  if(!timer)return 0;return timer.paused?Math.max(0,Number(timer.remaining)||0):Math.max(0,Math.ceil(((Number(timer.endAt)||now)-now)/1000));

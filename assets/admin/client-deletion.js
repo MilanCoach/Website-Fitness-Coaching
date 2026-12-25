@@ -1,8 +1,9 @@
+import {adminText as _mgText} from './text.js';
 import {adminText as _mgAdminText,adminFormat} from './text.js';
 import {el as e,button,paragraph as p} from '../coaching/ui.js';
 
 function errorMessage(problem){
- const text=problem.code==='deletion_preview_required'?'Open a fresh deletion preview before removing this client.':problem.message;
+ const text=problem.code==='deletion_preview_required'?_mgText("Open a fresh deletion preview before removing this client."):problem.message;
  return _mgAdminText(text)+(problem.requestId?' '+adminFormat('Reference: {reference}',{reference:problem.requestId}):'');
 }
 

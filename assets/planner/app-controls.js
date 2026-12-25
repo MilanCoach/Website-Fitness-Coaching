@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {getLanguage,setLanguage,normalizeLanguage,subscribeLanguage} from '../i18n/core.js';
 import {e,p,button,panel,selectField,safe} from './ui.js';
 import {icon} from './icons.js';
@@ -23,12 +24,12 @@ export function contactSelector(lang='en'){
  return panel(t('contact'),body=>body.append(e('a',{href:'https://wa.me/4915204380224',target:'_blank',rel:'noopener noreferrer',class:'app-contact-option'},icon('whatsapp'),e('span',{},'WhatsApp'),icon('chevron')),e('a',{href:'mailto:info@milangrubor.com',class:'app-contact-option'},icon('mail'),e('span',{},t('email')),icon('chevron'))));
 }
 export function contractActions(lang='en',{compact=false}={}){
- const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':'Contract options'},e('a',{href:'/cancel?lang='+encodeURIComponent(lang),class:'button secondary',...(compact?{'aria-label':t('cancelContract')}:{})},t(compact?'cancelShort':'cancelContract')),e('a',{href:'/cancel?lang='+encodeURIComponent(lang)+'#withdraw',class:'button secondary',...(compact?{'aria-label':t('withdrawContract')}:{})},t(compact?'withdrawShort':'withdrawContract')));
+ const t=key=>appText(lang,key);return e('nav',{class:'portal-login-footer app-contract-actions','aria-label':_mgText("Contract options")},e('a',{href:'/cancel?lang='+encodeURIComponent(lang),class:'button secondary',...(compact?{'aria-label':t('cancelContract')}:{})},t(compact?'cancelShort':'cancelContract')),e('a',{href:'/cancel?lang='+encodeURIComponent(lang)+'#withdraw',class:'button secondary',...(compact?{'aria-label':t('withdrawContract')}:{})},t(compact?'withdrawShort':'withdrawContract')));
 }
 export function loginScreen({onUnlock,onRefresh,message=''}={}){
  const lang=unlockLanguage(),action=button(appText(lang,'unlock'),safe(onUnlock),'app-login-unlock'),notice=p(message,'app-login-notice');notice.hidden=!message;
  const screen=e('section',{class:'portal-login app-login-screen','aria-label':appText(lang,'unlockTitle')},
-  e('header',{class:'app-login-header'},e('span',{class:'monogram',role:'img','aria-label':'MG Coaching'}),unlockMenu(onRefresh)),
+  e('header',{class:'app-login-header'},e('span',{class:'monogram',role:'img','aria-label':_mgText("MG Coaching")}),unlockMenu(onRefresh)),
   e('div',{class:'app-login-content'},notice,action,button(appText(lang,'cantSignIn'),()=>contactSelector(lang),'quiet app-login-secondary app-login-help')),
   contractActions(lang,{compact:true}));
  return {screen,action};
@@ -46,7 +47,7 @@ export function settingsRow(label,onClick,{name,detail='',className=''}={}){
  const node=e('button',{type:'button',class:'app-settings-row '+className,onclick:onClick},name?icon(name):null,e('span',{class:'app-row-label'},label),detail?e('small',{},detail):null,icon('chevron'));return node;
 }
 export function nestedHeading(content,{title,trail=[],back,onTrail=()=>{}}){
- if(trail.length)content.append(e('nav',{class:'app-breadcrumb','aria-label':'Breadcrumb'},trail.map((label,i)=>e('span',{},i?e('span',{'aria-hidden':'true'},' › '):null,e('button',{type:'button',onclick:()=>onTrail(i)},label)))));
+ if(trail.length)content.append(e('nav',{class:'app-breadcrumb','aria-label':_mgText("Breadcrumb")},trail.map((label,i)=>e('span',{},i?e('span',{'aria-hidden':'true'},' › '):null,e('button',{type:'button',onclick:()=>onTrail(i)},label)))));
  const buttonNode=e('button',{type:'button',class:'app-back-icon','aria-label':appText(language,'back'),onclick:back},icon('back'));content.append(e('div',{class:'app-page-heading'},buttonNode,e('h1',{},title)));
 }
 export function installKeyboardLayout(){

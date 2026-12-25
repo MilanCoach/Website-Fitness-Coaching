@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 import {JSDOM} from 'jsdom';
+import {extract as extractUIStrings} from './lib/ui-text-audit.mjs';
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const languages=['en','de','fr','sr'];
@@ -41,6 +42,10 @@ const registry=[
  {file:'assets/pwa/locale.js',export:'pwaRows',functions:{pwaText:0}},
  {file:'assets/pwa/install-locale.js',export:'installRows',functions:{installText:0}},
  {file:'assets/admin/text.js',export:'adminTranslationRows',shape:'sourceObject',functions:{adminText:0,adminFormat:0}},
+ {file:'assets/i18n/error-copy.js',export:'errorRows'},
+ {file:'assets/i18n/status.js',export:'statusRows',shape:'keyObject',functions:{statusText:0}},
+ {file:'assets/pwa/sw.js',literal:'pushWords',shape:'languageObject'},
+ {file:'server/notification-scheduler.js',literal:'privatePushTitles',shape:'languageObject'},
  {file:'server/email-locale.js',export:'EMAIL_TRANSLATIONS',functions:{emailText:0}},
  {file:'assets/planner/app-locale.js',literal:'rows',shape:'keyObject',functions:{appText:1}},
  {file:'assets/planner/locale.js',literal:'words',shape:'languageObject',functions:{translate:1}},
@@ -89,7 +94,13 @@ async function filesIn(directory=''){
  }
  return result;
 }
-const candidates=[],keyReferences=[],missingKeys=[];
+const candidates=[],keyReferences=[],missingKeys=[],unlocalizedUI=[],interpolationErrors=[];
+const tokens=value=>[...String(value).matchAll(/\{(\w+)\}/gu)].map(match=>match[1]).sort().join(',');
+for(const definition of registry){
+ const data=definition.literal?dataLiteral(await read(definition.file),definition.literal):(await import(pathToFileURL(path.join(ROOT,definition.file)).href))[definition.export];
+ const rows=definition.shape==='sourceObject'?Object.entries(data).map(([source,row])=>[source,...row]):definition.shape==='keyObject'?Object.values(data):definition.shape==='languageObject'?Object.keys(data.en).map(key=>languages.map(language=>data[language]?.[key])):data;
+ for(const row of rows||[])for(let i=1;i<4;i++)if(tokens(row[i])!==tokens(row[0]))interpolationErrors.push({file:definition.file,key:row[0],language:languages[i]});
+}
 const literalValue=raw=>{try{return vm.runInNewContext(raw,Object.create(null),{timeout:50});}catch{return null;}};
 const stringLiteral=String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
 function callArguments(source,start){
@@ -107,6 +118,14 @@ function callArguments(source,start){
 for(const file of await filesIn()){
  if(registry.some(definition=>definition.file===file)||/-(?:copy|locale)\.js$|\/locale\.js$/.test(file))continue;
  const source=await read(file),lineAt=index=>source.slice(0,index).split('\n').length;
+ if(/^assets\/(?:admin|planner|training|check-in|pwa)\//u.test(file)&&file.endsWith('.js')&&!/-(?:copy|locale)\.js$/u.test(file)){
+  try{
+   const display=extractUIStrings(source,file);
+   for(const entry of display.entries)unlocalizedUI.push({file,line:entry.line,text:entry.text,kind:entry.reason});
+   const dictionary=file.startsWith('assets/admin/')?'assets/admin/text.js':'assets/planner/nutrition/locale.js';
+   for(const entry of display.sources||[])if(!dictionaryKeys.get(dictionary)?.has(entry.text))unlocalizedUI.push(entry);
+  }catch(error){warnings.push(file+': '+error.message);}
+ }
  if(file.endsWith('.html')){
   const dom=new JSDOM(source),doc=dom.window.document;
   const walker=doc.createTreeWalker(doc.documentElement,dom.window.NodeFilter.SHOW_TEXT);let node;
@@ -155,7 +174,7 @@ const report={languages,notes:[
  'Identical English and translated values are reported, not treated as missing (for example Cardio and brand names).',
  'Catalogue counts use explicit nonempty names[language] fields; English fallback never counts as a German or Serbian translation.',
  'Registered dictionary tables can overlap. Do not sum their row counts as unique repository strings.'
-],summary:{dictionaries:dictionaryStats.length,incompleteDictionaryRows:dictionaryStats.reduce((n,row)=>n+row.rows-row.completeRows,0),staticKeyReferences:keyReferences.length,missingStaticKeys:missingKeys.length,rawUICandidates:uniqueCandidates.length,candidatesWithoutDictionaryMatch:uniqueCandidates.filter(row=>!row.dictionaryKnown).length},dictionaries:dictionaryStats,catalogues,missingStaticKeys:missingKeys,candidates:uniqueCandidates,warnings};
+],summary:{dictionaries:dictionaryStats.length,incompleteDictionaryRows:dictionaryStats.reduce((n,row)=>n+row.rows-row.completeRows,0),staticKeyReferences:keyReferences.length,missingStaticKeys:missingKeys.length,unlocalizedUISources:unlocalizedUI.length,interpolationErrors:interpolationErrors.length,rawUICandidates:uniqueCandidates.length,candidatesWithoutDictionaryMatch:uniqueCandidates.filter(row=>!row.dictionaryKnown).length},dictionaries:dictionaryStats,catalogues,missingStaticKeys:missingKeys,unlocalizedUI,interpolationErrors,candidates:uniqueCandidates,warnings};
 const args=process.argv.slice(2),limit=Number(args.find(arg=>arg.startsWith('--limit='))?.split('=')[1]||30),output=args.find(arg=>arg.startsWith('--output='))?.slice(9);
 if(output)await writeFile(path.resolve(ROOT,output),JSON.stringify(report,null,2)+'\n');
 if(args.includes('--json'))console.log(JSON.stringify(report,null,2));
@@ -164,10 +183,13 @@ else{
  console.table(dictionaryStats.map(row=>({dictionary:row.file,rows:row.rows,complete:row.completeRows,uniqueKeys:row.uniqueKeys})));
  console.table(catalogues.map(row=>({catalogue:row.file,total:row.total,...row.explicitNames})));
  console.log('Static translation keys: '+keyReferences.length+' checked; '+missingKeys.length+' missing.');
+ console.log('App and coach workspace: '+unlocalizedUI.length+' raw display expressions; '+interpolationErrors.length+' interpolation mismatches.');
+ if(unlocalizedUI.length)console.table(unlocalizedUI.slice(0,Math.max(0,limit)));
+ if(interpolationErrors.length)console.table(interpolationErrors);
  console.log('Raw UI review candidates: '+uniqueCandidates.length+' ('+report.summary.candidatesWithoutDictionaryMatch+' without an exact dictionary match).');
  console.table((args.includes('--all')?uniqueCandidates:uniqueCandidates.slice(0,Math.max(0,limit))).map(row=>({file:row.file+':'+row.line,text:row.text,dictionaryKnown:row.dictionaryKnown})));
  if(missingKeys.length)console.table(missingKeys);
  for(const warning of warnings)console.warn('Warning: '+warning);
  console.log('Use --json for the complete machine-readable report, --all for every candidate, or --output=path.json to save it. Candidate counts are a review queue, not a translation completion percentage.');
 }
-if(args.includes('--check')&&(report.summary.incompleteDictionaryRows||missingKeys.length||warnings.length))process.exitCode=1;
+if(args.includes('--check')&&(report.summary.incompleteDictionaryRows||missingKeys.length||unlocalizedUI.length||interpolationErrors.length||warnings.length))process.exitCode=1;

@@ -1,3 +1,5 @@
+import {statusText} from '../i18n/status.js';
+import {adminText as _mgText, adminFormat as _mgFormat} from './text.js';
 import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
 import {inviteApplication,declineApplication,applicationDecision} from './application-actions.js';
@@ -6,9 +8,9 @@ import {cancelApplicantCall} from './cancellation-emails.js';
 const methods={video:'Video call',whatsapp_audio:'WhatsApp audio call',whatsapp_messaging:'WhatsApp messages',other:'Other'};
 const text=value=>value===undefined||value===null?'':String(value);
 const own=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
-const when=value=>{try{return value?dateTime(typeof value==='string'&&/^\d+$/.test(value)?Number(value):value):'Not recorded';}catch{return 'Not recorded';}};
+const when=value=>{try{return value?dateTime(typeof value==='string'&&/^\d+$/.test(value)?Number(value):value):_mgText("Not recorded");}catch{return _mgText("Not recorded");}};
 const timestamp=value=>{if(typeof value==='number'||/^\d+$/.test(text(value))){const number=Number(value);return number<1e11?number*1000:number;}return Date.parse(value);};
-const methodOf=(method,other)=>methods[method]==='Other'&&other?other:methods[method]||method||'Not recorded';
+const methodOf=(method,other)=>methods[method]==='Other'&&other?other:(methods[method]?_mgText(methods[method]):method)||_mgText("Not recorded");
 
 function emailHref(value){
  const email=text(value).trim();
@@ -26,12 +28,12 @@ function meetingHref(value){
 }
 function contactLink(kind,value,label){
  const href=kind==='email'?emailHref(value):whatsappHref(value);
- return href?e('a',{href,class:'applications-contact-link',...(kind==='whatsapp'?{target:'_blank',rel:'noopener noreferrer'}:{})},label||value):e('span',{},value||'Not provided');
+ return href?e('a',{href,class:'applications-contact-link',...(kind==='whatsapp'?{target:'_blank',rel:'noopener noreferrer'}:{})},label||value):e('span',{},value||_mgText("Not provided"));
 }
 function hasUpcomingCall(row){return !!row.managed_id&&row.booking_state==='confirmed'&&timestamp(row.appointment_at)>Date.now();}
-function fact(label,value){return e('div',{class:'applications-fact'},e('dt',{},label),e('dd',{},value||'Not provided'));}
+function fact(label,value){return e('div',{class:'applications-fact'},e('dt',{},_mgText(label)),e('dd',{},value||_mgText("Not provided")));}
 function action(label,name,fn,style='secondary'){
- const node=button(label,fn,style);node.dataset.applicationAction=name;return node;
+ const node=button(_mgText(label),fn,style);node.dataset.applicationAction=name;return node;
 }
 
 export async function renderApplications(ctx,page={},options={}){
@@ -43,11 +45,11 @@ export async function renderApplications(ctx,page={},options={}){
  if(!own(statuses,state.filter))state.filter='all';
  const requestedId=page.id&&page.id!==state.routeId?page.id:null;
  if(requestedId)state.selected=requestedId;state.routeId=page.id||null;
- const root=e('section',{class:'applications-page','aria-label':plural}),heading=e('div',{class:'applications-heading'},e('div',{},e(options.embedded?'h2':'h1',{},plural),p(enquiry?'General questions sent through the contact form.':'Applications and introduction bookings, in one place.','applications-description'))),total=e('span',{class:'applications-total'}),feedback=e('div',{class:'applications-feedback',role:'status','aria-live':'polite',hidden:true}),error=e('p',{class:'applications-error',role:'alert',hidden:true});
+ const root=e('section',{class:'applications-page','aria-label':_mgText(plural)}),heading=e('div',{class:'applications-heading'},e('div',{},e(options.embedded?'h2':'h1',{},_mgText(plural)),p(enquiry?_mgText("General questions sent through the contact form."):_mgText("Applications and introduction bookings, in one place."),'applications-description'))),total=e('span',{class:'applications-total'}),feedback=e('div',{class:'applications-feedback',role:'status','aria-live':'polite',hidden:true}),error=e('p',{class:'applications-error',role:'alert',hidden:true});
  heading.append(total);
- const filters=e('div',{class:'applications-filters',role:'group','aria-label':'Filter '+nouns}),search=e('input',{id:'applications-search',type:'search',placeholder:_mgAdminText('Search name or email'),'aria-label':'Search '+nouns,autocomplete:'off'});
+ const filters=e('div',{class:'applications-filters',role:'group','aria-label':_mgFormat("Filter {value1}", {value1: _mgText(nouns)})}),search=e('input',{id:'applications-search',type:'search',placeholder:_mgAdminText('Search name or email'),'aria-label':_mgFormat("Search {value1}", {value1: _mgText(nouns)}),autocomplete:'off'});
  search.value=state.query||'';
- const toolbar=e('div',{class:'applications-toolbar'},filters,e('label',{class:'applications-search'},e('span',{class:'applications-sr-only'},'Search '+nouns),search)),inbox=e('div',{class:'applications-inbox'}),queue=e('section',{class:'applications-queue','aria-label':singular+' list'}),queueHeading=e('div',{class:'applications-list-heading'}),list=e('div',{class:'applications-list'}),detail=e('article',{class:'applications-detail','aria-label':singular+' review'});
+ const toolbar=e('div',{class:'applications-toolbar'},filters,e('label',{class:'applications-search'},e('span',{class:'applications-sr-only'},_mgFormat("Search {value1}", {value1: _mgText(nouns)})),search)),inbox=e('div',{class:'applications-inbox'}),queue=e('section',{class:'applications-queue','aria-label':_mgFormat("{value1} list", {value1: _mgText(singular)})}),queueHeading=e('div',{class:'applications-list-heading'}),list=e('div',{class:'applications-list'}),detail=e('article',{class:'applications-detail','aria-label':_mgFormat("{value1} review", {value1: _mgText(singular)})});
  queue.append(queueHeading,list);inbox.append(queue,detail);root.append(heading,toolbar,feedback,error,inbox);ctx.content.append(root);
  state.rows=(await ctx.api(apiPath+'list',{}))[nouns]||[];
  if(requestedId){const requested=state.rows.find(row=>row.id===requestedId);if(requested){state.filter=statusOf(requested)==='archived'?'archived':'all';state.query='';search.value='';state.mobileDetail=true;}}
@@ -67,7 +69,7 @@ export async function renderApplications(ctx,page={},options={}){
   feedback.append(action('Dismiss','dismiss-notice',()=>{state.notice=null;drawFeedback();},'quiet'));
   for(const control of feedback.querySelectorAll('button'))control.disabled=busy;
  }
- function fail(problem){error.textContent=problem.message||'The '+noun+' could not be updated. Please try again.';error.hidden=false;}
+ function fail(problem){error.textContent=problem.message||_mgFormat("The {value1} could not be updated. Please try again.", {value1: noun});error.hidden=false;}
  async function run(fn){
   if(busy)return;busy=true;error.hidden=true;
   for(const control of detail.querySelectorAll('button'))control.disabled=true;
@@ -90,28 +92,28 @@ export async function renderApplications(ctx,page={},options={}){
  }
  function drawFilters(){
   filters.replaceChildren();for(const [id,label]of Object.entries(statuses)){
-   const count=state.rows.filter(row=>id==='all'?!['archived','declined'].includes(statusOf(row)):statusOf(row)===id).length,node=button([label,e('span',{class:'applications-filter-count'},count)],()=>{state.filter=id;state.mobileDetail=false;draw();},'quiet');
+   const count=state.rows.filter(row=>id==='all'?!['archived','declined'].includes(statusOf(row)):statusOf(row)===id).length,node=button([_mgText(label),e('span',{class:'applications-filter-count'},count)],()=>{state.filter=id;state.mobileDetail=false;draw();},'quiet');
    node.classList.add('applications-filter');node.dataset.applicationFilter=id;node.setAttribute('aria-pressed',String(state.filter===id));filters.append(node);
   }
-  const count=state.rows.filter(row=>!['archived','declined'].includes(statusOf(row))).length;total.textContent=count+' active '+(count===1?noun:nouns);
+  const count=state.rows.filter(row=>!['archived','declined'].includes(statusOf(row))).length;total.textContent=_mgFormat("{value1} active {value2}", {value1: count, value2: _mgText(count===1?noun:nouns)});
  }
  function draw(){
   drawFilters();drawFeedback();list.replaceChildren();const visible=visibleRows();
-  queueHeading.replaceChildren(e('span',{},state.filter==='all'?'All '+nouns:statuses[state.filter]+' '+nouns),e('span',{},visible.length));
+  queueHeading.replaceChildren(e('span',{},state.filter==='all'?_mgFormat("All {value1}", {value1: _mgText(nouns)}):_mgText(statuses[state.filter])+' '+_mgText(nouns)),e('span',{},visible.length));
   if(!visible.length){
-   const empty=e('div',{class:'applications-empty'},e('h2',{},state.query?'No matching '+nouns:state.filter==='archived'?'Nothing archived yet':'No '+(state.filter==='all'?'':statuses[state.filter].toLowerCase()+' ')+nouns),p(state.query?'Try a different name or email address.':state.filter==='archived'?plural+' you archive will appear here.':enquiry?'New contact messages will appear here.':'New applications and introduction bookings will appear here.'));
+   const empty=e('div',{class:'applications-empty'},e('h2',{},state.query?_mgFormat("No matching {value1}", {value1: _mgText(nouns)}):state.filter==='archived'?_mgText("Nothing archived yet"):_mgFormat("No {value1}{value2}", {value1: state.filter==='all'?'':_mgText(statuses[state.filter]).toLowerCase()+' ', value2: _mgText(nouns)})),p(state.query?_mgText("Try a different name or email address."):state.filter==='archived'?_mgFormat("{value1} you archive will appear here.", {value1: _mgText(plural)}):enquiry?_mgText("New contact messages will appear here."):_mgText("New applications and introduction bookings will appear here.")));
    if(state.query)empty.append(button(_mgAdminText('Clear search'),()=>{state.query='';search.value='';draw();},'quiet'));list.append(empty);drawEmptyDetail();return;
   }
   if(!visible.some(row=>row.id===state.selected))state.selected=visible[0].id;
   for(const row of visible){
-   const status=statusOf(row),preview=row.message||row.goals||row.obstacles||'',line=e('span',{class:'applications-name-line'},e('strong',{},row.name||(enquiry?'Unnamed sender':'Unnamed applicant')));
-   const item=button([line,e('span',{class:'applications-method'},enquiry?'Contact form':methodOf(row.contact_method,row.contact_other)),preview?e('span',{class:'applications-snippet'},preview):null,e('span',{class:'applications-list-end'},e('span',{class:'applications-status'},statuses[status]),e('time',{},when(row.created_at)))],()=>{state.selected=row.id;state.mobileDetail=true;draw();if(window.matchMedia?.('(max-width: 700px)').matches)detail.querySelector('h2')?.focus();},'quiet');
+   const status=statusOf(row),preview=row.message||row.goals||row.obstacles||'',line=e('span',{class:'applications-name-line'},e('strong',{},row.name||(enquiry?_mgText("Unnamed sender"):_mgText("Unnamed applicant"))));
+   const item=button([line,e('span',{class:'applications-method'},enquiry?_mgText("Contact form"):methodOf(row.contact_method,row.contact_other)),preview?e('span',{class:'applications-snippet'},preview):null,e('span',{class:'applications-list-end'},e('span',{class:'applications-status'},_mgText(statuses[status])),e('time',{},when(row.created_at)))],()=>{state.selected=row.id;state.mobileDetail=true;draw();if(window.matchMedia?.('(max-width: 700px)').matches)detail.querySelector('h2')?.focus();},'quiet');
    item.classList.add('applications-item');item.dataset.applicationId=row.id;item.setAttribute('aria-pressed',String(row.id===state.selected));list.append(item);
   }
   drawDetail(state.rows.find(row=>row.id===state.selected));
  }
  function drawEmptyDetail(){
-  inbox.classList.remove('applications-show-detail');detail.replaceChildren(e('div',{class:'applications-empty applications-empty-detail'},e('h2',{},'Your '+nouns+', in one place'),p(enquiry?'Select an enquiry to read their message and follow up.':'Select an application to read their introduction and decide how to follow up.')));
+  inbox.classList.remove('applications-show-detail');detail.replaceChildren(e('div',{class:'applications-empty applications-empty-detail'},e('h2',{},_mgFormat("Your {value1}, in one place", {value1: _mgText(nouns)})),p(enquiry?_mgText("Select an enquiry to read their message and follow up."):_mgText("Select an application to read their introduction and decide how to follow up."))));
  }
  function returnToList(){state.mobileDetail=false;inbox.classList.remove('applications-show-detail');list.querySelector('[aria-pressed=true]')?.focus();}
  function messageSection(label,value){
@@ -119,47 +121,47 @@ export async function renderApplications(ctx,page={},options={}){
  }
  function submittedDifferences(row){
   const original=row.submitted;if(!original)return null;const facts=e('dl',{class:'applications-facts'});
-  for(const [key,current,label,kind]of[['name',row.name,'Submitted name'],['email',row.email,'Submitted email','email'],['phone',row.whatsapp_phone,'Submitted WhatsApp number','whatsapp']])if(text(original[key])&&text(original[key])!==text(current))facts.append(fact(label,kind?contactLink(kind,original[key]):original[key]));
-  if(original.contactMethod&&original.contactMethod!==row.contact_method)facts.append(fact('Requested contact',methodOf(original.contactMethod)));
-  if(original.start&&timestamp(original.start)!==timestamp(row.appointment_at))facts.append(fact('Originally requested time',when(original.start)+' · Europe/Berlin'));
+  for(const [key,current,label,kind]of[['name',row.name,_mgText("Submitted name")],['email',row.email,_mgText("Submitted email"),'email'],['phone',row.whatsapp_phone,_mgText("Submitted WhatsApp number"),'whatsapp']])if(text(original[key])&&text(original[key])!==text(current))facts.append(fact(label,kind?contactLink(kind,original[key]):original[key]));
+  if(original.contactMethod&&original.contactMethod!==row.contact_method)facts.append(fact(_mgText("Requested contact"),methodOf(original.contactMethod)));
+  if(original.start&&timestamp(original.start)!==timestamp(row.appointment_at))facts.append(fact(_mgText("Originally requested time"),when(original.start)+' · Europe/Berlin'));
   if(!facts.childElementCount)return null;
   return e('section',{class:'applications-original'},e('h3',{},_mgAdminText('Original submitted details')),facts);
  }
  function drawDetail(row){
   detail.replaceChildren();if(!row)return drawEmptyDetail();const status=statusOf(row);
   inbox.classList.toggle('applications-show-detail',!!state.mobileDetail);
-  const title=e('div',{class:'applications-identity'},action(plural,'back',returnToList,'quiet applications-back'),e('div',{class:'applications-title-line'},e('h2',{tabindex:'-1'},row.name||(enquiry?'Unnamed sender':'Unnamed applicant')),e('span',{class:'applications-status'},statuses[status])),p('Received '+when(row.created_at)+' · Europe/Berlin','applications-received'));
+  const title=e('div',{class:'applications-identity'},action(_mgText(plural),'back',returnToList,'quiet applications-back'),e('div',{class:'applications-title-line'},e('h2',{tabindex:'-1'},row.name||(enquiry?_mgText("Unnamed sender"):_mgText("Unnamed applicant"))),e('span',{class:'applications-status'},_mgText(statuses[status]))),p(_mgFormat("Received {value1} · Europe/Berlin", {value1: when(row.created_at)}),'applications-received'));
   const remove=action('Delete','delete',()=>run(async()=>{
-   if(!enquiry&&hasUpcomingCall(row)){announce('Cancel the upcoming call before deleting this application.');return;}
-   const content=e('div',{class:'applications-confirm'},p('Delete the '+noun+' from '+(row.name||'this sender')+'? Their '+noun+' and its private notes will be removed.'),p(enquiry?'This does not send a message.':'This does not delete a client account or send a message.'));
-   if(!await ctx.confirmPanel('Delete '+noun+'?',content,'Delete '+noun))return;
+   if(!enquiry&&hasUpcomingCall(row)){announce(_mgText("Cancel the upcoming call before deleting this application."));return;}
+   const content=e('div',{class:'applications-confirm'},p(_mgFormat("Delete the {value1} from {value2}? Their {value3} and its private notes will be removed.", {value1: noun, value2: row.name||_mgText("this sender"), value3: noun})),p(enquiry?_mgText("This does not send a message."):_mgText("This does not delete a client account or send a message.")));
+   if(!await ctx.confirmPanel(_mgFormat("Delete {value1}?", {value1: noun}),content,_mgFormat("Delete {value1}", {value1: noun})))return;
    await ctx.api(apiPath+'delete',{id:row.id});
    state.rows=state.rows.filter(item=>item.id!==row.id);delete state.drafts[row.id];delete state.previousStatuses[row.id];state.mobileDetail=false;state.notice=null;
    announce(singular+' deleted.');draw();await reload();
   }),'danger');remove.classList.add('applications-delete');
   detail.append(e('header',{class:'applications-detail-heading'},title,remove));
-  const body=e('div',{class:'applications-detail-body'}),contacts=e('section',{class:'applications-contacts'},e('h3',{},_mgAdminText('Contact details')),e('dl',{class:'applications-facts'},fact('Email address',contactLink('email',row.email)),enquiry?null:fact('WhatsApp number',contactLink('whatsapp',row.whatsapp_phone)),enquiry?null:fact('Preferred contact',methodOf(row.contact_method,row.contact_other)),row.time_zone||row.submitted?.timeZone?fact('Applicant’s time zone',row.time_zone||row.submitted.timeZone):null,row.referral_name?fact('Referred by',row.referral_name):null));
+  const body=e('div',{class:'applications-detail-body'}),contacts=e('section',{class:'applications-contacts'},e('h3',{},_mgAdminText('Contact details')),e('dl',{class:'applications-facts'},fact(_mgText("Email address"),contactLink('email',row.email)),enquiry?null:fact(_mgText("WhatsApp number"),contactLink('whatsapp',row.whatsapp_phone)),enquiry?null:fact(_mgText("Preferred contact"),methodOf(row.contact_method,row.contact_other)),row.time_zone||row.submitted?.timeZone?fact(_mgText("Applicant’s time zone"),row.time_zone||row.submitted.timeZone):null,row.referral_name?fact(_mgText("Referred by"),row.referral_name):null));
   body.append(contacts);
-  if(!enquiry&&row.linked_client_status){const stage=row.linked_client_status==='active'?'Active client':row.linked_client_status==='left'?'Former client':'In onboarding';body.append(e('section',{class:'applications-client-stage'},e('h3',{},stage),p(_mgAdminText('Linked when the contract invitation was sent.'),'muted'),action('Open client','open-client',()=>ctx.go({view:'client',id:row.client_id}),'quiet')));}
+  if(!enquiry&&row.linked_client_status){const stage=row.linked_client_status==='active'?_mgText("Active client"):row.linked_client_status==='left'?_mgText("Former client"):_mgText("In onboarding");body.append(e('section',{class:'applications-client-stage'},e('h3',{},stage),p(_mgAdminText('Linked when the contract invitation was sent.'),'muted'),action(_mgText("Open client"),'open-client',()=>ctx.go({view:'client',id:row.client_id}),'quiet')));}
   const answers=e('div',{class:'applications-answers'});
-  for(const [label,value]of[[enquiry?'Message':'Anything you’d like me to know?',row.message],['Your introduction',row.goals],['What has got in the way?',row.obstacles]])if(text(value))answers.append(messageSection(label,text(value)));
-  if(!answers.childElementCount)answers.append(p(row.submission_available===false?'This older application did not retain its message.':'No introduction was provided.','applications-missing-message'));
+  for(const [label,value]of[[enquiry?'Message':_mgText("Anything you’d like me to know?"),row.message],[_mgText("Your introduction"),row.goals],[_mgText("What has got in the way?"),row.obstacles]])if(text(value))answers.append(messageSection(label,text(value)));
+  if(!answers.childElementCount)answers.append(p(row.submission_available===false?_mgText("This older application did not retain its message."):_mgText("No introduction was provided."),'applications-missing-message'));
   body.append(answers);
   const original=submittedDifferences(row);if(original)body.append(original);
   if(row.appointment_at||row.booking_state||row.meeting_url){
-   const facts=e('dl',{class:'applications-facts'},row.appointment_at?fact('Date and time',when(row.appointment_at)+' · Europe/Berlin'):null,row.booking_state?fact('Booking status',text(row.booking_state).replaceAll('_',' ')):null),href=meetingHref(row.meeting_url);
-   if(row.meeting_url)facts.append(fact('Call link',href?e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'applications-contact-link'},_mgAdminText('Open call link')):text(row.meeting_url)));
+   const facts=e('dl',{class:'applications-facts'},row.appointment_at?fact(_mgText("Date and time"),when(row.appointment_at)+' · Europe/Berlin'):null,row.booking_state?fact(_mgText("Booking status"),statusText(row.booking_state)):null),href=meetingHref(row.meeting_url);
+   if(row.meeting_url)facts.append(fact(_mgText("Call link"),href?e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'applications-contact-link'},_mgAdminText('Open call link')):text(row.meeting_url)));
    const booking=e('section',{class:'applications-booking'},e('h3',{},_mgAdminText('Introduction booking')),facts);
-   if(hasUpcomingCall(row))booking.append(action('Cancel call','cancel-call',()=>run(()=>cancelApplicantCall({...ctx,refresh:reload,error:fail},row)),'quiet'));
+   if(hasUpcomingCall(row))booking.append(action(_mgText("Cancel call"),'cancel-call',()=>run(()=>cancelApplicantCall({...ctx,refresh:reload,error:fail},row)),'quiet'));
    body.append(booking);
   }
   const note=e('textarea',{id:'applications-note',rows:3,maxlength:20000,'aria-label':_mgAdminText('Private note'),placeholder:_mgAdminText('Anything to remember before you get in touch…')});note.value=own(state.drafts,row.id)?state.drafts[row.id]:row.note||'';
-  const noteStatus=p(note.value!==(row.note||'')?'Unsaved changes':'Only you can see these notes.','applications-note-status');
-  note.addEventListener('input',()=>{state.drafts[row.id]=note.value;noteStatus.textContent=note.value!==(row.note||'')?'Unsaved changes':'Only you can see these notes.';});
-  const saveNote=action('Save note','save-note',()=>run(async()=>{
-   const value=note.value;state.drafts[row.id]=value;noteStatus.textContent='Saving…';
-   try{await update(row.id,{note:value});}catch(problem){noteStatus.textContent='Unsaved changes';throw problem;}
-   if(state.drafts[row.id]===value)delete state.drafts[row.id];announce('Private note saved.');await reload();
+  const noteStatus=p(note.value!==(row.note||'')?_mgText("Unsaved changes"):_mgText("Only you can see these notes."),'applications-note-status');
+  note.addEventListener('input',()=>{state.drafts[row.id]=note.value;noteStatus.textContent=note.value!==(row.note||'')?_mgText("Unsaved changes"):_mgText("Only you can see these notes.");});
+  const saveNote=action(_mgText("Save note"),'save-note',()=>run(async()=>{
+   const value=note.value;state.drafts[row.id]=value;noteStatus.textContent=_mgText("Saving…");
+   try{await update(row.id,{note:value});}catch(problem){noteStatus.textContent=_mgText("Unsaved changes");throw problem;}
+   if(state.drafts[row.id]===value)delete state.drafts[row.id];announce(_mgText("Private note saved."));await reload();
   }));
   body.append(e('section',{class:'applications-notes'},e('div',{class:'applications-section-heading'},e('label',{for:'applications-note'},_mgAdminText('Private notes')),e('span',{},_mgAdminText('Only you'))),note,e('div',{class:'applications-note-actions'},noteStatus,saveNote)));
   detail.append(body);
@@ -169,8 +171,8 @@ export async function renderApplications(ctx,page={},options={}){
    announce(singular+' archived.',{id:row.id,status:before,filter:previousFilter});await reload();
   }),'quiet');
   const actions=e('footer',{class:'applications-detail-actions'},archive);
-  if(status==='new')actions.append(action(enquiry?'Mark replied':'Mark contacted',contacted,()=>run(async()=>{await update(row.id,{status:contacted});announce(singular+(enquiry?' marked replied.':' marked contacted.'));await reload();if(!enquiry)await applicationDecision(ctx,{...row,review_status:'contacted',note:state.drafts[row.id]??row.note});}),''));
-  else if(status===contacted)actions.append(e('span',{class:'applications-action-hint'},statuses[contacted]));
+  if(status==='new')actions.append(action(enquiry?_mgText("Mark replied"):_mgText("Mark contacted"),contacted,()=>run(async()=>{await update(row.id,{status:contacted});announce(singular+(enquiry?_mgText(" marked replied."):_mgText(" marked contacted.")));await reload();if(!enquiry)await applicationDecision(ctx,{...row,review_status:'contacted',note:state.drafts[row.id]??row.note});}),''));
+  else if(status===contacted)actions.append(e('span',{class:'applications-action-hint'},_mgText(statuses[contacted])));
   if(!enquiry&&!row.linked_client_status&&row.status!=='invited'&&status!=='declined'){actions.append(action('Invite to coaching','invite',()=>run(()=>inviteApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),''),action('Do not invite','decline',()=>run(()=>declineApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),'quiet'));}
   if(!enquiry&&status==='declined')actions.append(action('Reconsider','reconsider',()=>run(async()=>{await update(row.id,{status:'contacted'});await reload();}),'quiet'));
   detail.append(actions);

@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {e,safe} from './ui.js';
 import {icon} from './icons.js';
 let current=null,serial=0;
@@ -5,7 +6,7 @@ export const dismissHomeMenu=()=>current?.close();
 export function openHomeMenu({anchor,items,focus=true}){
  if(!anchor)return null;
  if(current?.anchor===anchor){current.close();return null;}dismissHomeMenu();
- const node=e('div',{class:'planner home-context-menu',role:'menu',id:'home-menu-'+(++serial),'data-guide':'home-menu-popup','aria-label':anchor.getAttribute('aria-label')||'Home menu'});
+ const node=e('div',{class:'planner home-context-menu',role:'menu',id:'home-menu-'+(++serial),'data-guide':'home-menu-popup','aria-label':anchor.getAttribute('aria-label')||_mgText("Home menu")});
  if(typeof node.showPopover==='function')node.setAttribute('popover','manual');
  const controls=[];
  for(const item of items){

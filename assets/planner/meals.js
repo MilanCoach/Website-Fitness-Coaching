@@ -1,3 +1,4 @@
+import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {getLanguage} from '../i18n/core.js';
 import {nutritionText as nt} from './nutrition/locale.js';
 import {action,sheet,workoutEditor} from '../training/editor.js';
@@ -18,7 +19,7 @@ export function ingredientRow(ingredient,{api,language=getLanguage(),changed=()=
   const amount=e('input',{type:'text',inputmode:'decimal',value:format(displayQuantity()),'aria-label':nt('Quantity of ')+foodName(current.food,language)}),units=e('select',{'aria-label':nt('Unit for ')+foodName(current.food,language)},availableUnits(current.food).map(unit=>e('option',{value:unit},unit)));units.value=displayUnit;
   amount.disabled=!editable;units.disabled=!editable;
   const invalid=e('small',{class:'planner-field-error',hidden:true}),metric=e('small',{class:'ingredient-grams'}),macros=e('div',{class:'ingredient-macros'});
-  function update(){metric.textContent=Number(grams(current).toFixed(2))+' g'+(current.food.state?' · '+current.food.state:'')+(['cup','tbsp','tsp'].includes(current.unit)?' · 240 mL cup / 15 mL tbsp / 5 mL tsp':'');macros.replaceChildren();const totals=nutrition([{ingredients:[current]}]);for(const key of ['kcal','protein','carbs','fat'])macros.append(nutrientValue(totals[key],key==='kcal'?'kcal':({protein:'P',carbs:'C',fat:'F'}[key])));}
+  function update(){metric.textContent=Number(grams(current).toFixed(2))+' g'+(current.food.state?' · '+current.food.state:'')+(['cup','tbsp','tsp'].includes(current.unit)?_mgText(" · 240 mL cup / 15 mL tbsp / 5 mL tsp"):'');macros.replaceChildren();const totals=nutrition([{ingredients:[current]}]);for(const key of ['kcal','protein','carbs','fat'])macros.append(nutrientValue(totals[key],key==='kcal'?'kcal':({protein:'P',carbs:'C',fat:'F'}[key])));}
   amount.addEventListener('input',()=>{try{const n=quantity(amount.value);if(n>100000)throw new Error(nt('Quantity is too large.'));current.quantity=n;current.unit=displayUnit;canonicalMass=grams(current);amount.setCustomValidity('');amount.removeAttribute('aria-invalid');invalid.hidden=true;update();changed('client');}catch(error){amount.setCustomValidity(error.message);amount.setAttribute('aria-invalid','true');invalid.textContent=error.message+nt(' Last valid amount: ')+format(displayQuantity())+' '+displayUnit+'.';invalid.hidden=false;}});
   amount.addEventListener('change',()=>{if(!amount.checkValidity()){amount.value=format(displayQuantity());amount.setCustomValidity('');amount.removeAttribute('aria-invalid');invalid.textContent=nt('The quantity was not changed. Enter a valid amount to try again.');}});
   units.addEventListener('change',()=>{displayUnit=units.value;current.unit=displayUnit;const per=grams({...current,quantity:1});current.quantity=canonicalMass/per;amount.value=format(current.quantity);amount.setCustomValidity('');amount.removeAttribute('aria-invalid');invalid.hidden=true;update();changed('client');});
@@ -50,7 +51,7 @@ export function mealCard(meal,{api,language=getLanguage(),changed=()=>{},coach=f
  if(compact)heading.addEventListener('click',event=>event.preventDefault());
  if(editable)title.addEventListener('click',event=>event.stopPropagation());
  heading.append(e('span',{class:'meal-title'},title),summary);root.append(heading,body);
- if(coach&&meal.originalName&&meal.originalName!==meal.name)heading.querySelector('.meal-title').append(e('small',{class:'planner-authored-note'},'(Renamed from: '+meal.originalName+')'));
+ if(coach&&meal.originalName&&meal.originalName!==meal.name)heading.querySelector('.meal-title').append(e('small',{class:'planner-authored-note'},_mgFormat("(Renamed from: {value1})", {value1: meal.originalName})));
  if(editable){const menu=button('⋯',safe(async()=>{await panel(nt('Meal actions'),(box,close)=>{
   if(duplicate)box.append(button(nt('Duplicate meal'),()=>{duplicate();close(true);},'quiet'));
   if(move)box.append(button(nt('Move earlier'),()=>{move(-1);close(true);},'quiet'),button(nt('Move later'),()=>{move(1);close(true);},'quiet'));

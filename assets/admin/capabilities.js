@@ -1,7 +1,8 @@
+import {adminText as _mgText, adminFormat as _mgFormat} from './text.js';
 // The design contains aspirational controls. Never simulate a successful write.
 export const designOnly = [
- {id:'messages',area:'Work desk',label:'Send a general coaching message',reason:'Deferred. Use the existing WhatsApp tools.'},
- {id:'shared-exercises',area:'Plan library',label:'Shared custom-exercise catalogue',reason:'Deferred. Custom exercises remain available in each client’s training editor.'}
+ {id:'messages',area:'Work desk',get label(){return _mgText("Send a general coaching message");},reason:'Deferred. Use the existing WhatsApp tools.'},
+ {id:'shared-exercises',area:'Plan library',get label(){return _mgText("Shared custom-exercise catalogue");},reason:'Deferred. Custom exercises remain available in each client’s training editor.'}
 ];
 
 export const preservedExtras = [

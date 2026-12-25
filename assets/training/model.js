@@ -1,3 +1,4 @@
+import {nutritionText as _mgText} from '../planner/nutrition/locale.js';
 import {normalizeLanguage} from '../i18n/core.js';
 import {matchExercise,CATEGORIES,MUSCLE_GROUPS} from './catalogue.js';
 // Training snapshots use canonical kg, metres and seconds. Display units never rewrite history.
@@ -17,17 +18,17 @@ export const sessionDate=value=>value.historicalDate||new Intl.DateTimeFormat('s
 export function numeric(value, max=1e7) {
  if (value === '' || value == null) return null;
  const number=Number(String(value).replace(',','.'));
- if (!Number.isFinite(number) || number<0 || number>max) error('Enter a non-negative number within the supported range.');
+ if (!Number.isFinite(number) || number<0 || number>max) error(_mgText("Enter a non-negative number within the supported range."));
  return number;
 }
 export const notes = value => ({coach:text(value?.coach),client:text(value?.client)});
 export function exerciseDefinition(value) {
- const name=text(value?.name,200);if(!name)error('Enter an exercise name.');
+ const name=text(value?.name,200);if(!name)error(_mgText("Enter an exercise name."));
  const result={id:text(value.id,120)||id(),name,type:TYPES.includes(value.weightMode||value.type)?value.weightMode||value.type:'weighted',names:{},aliases:[]};
  for(const language of ['en','de','fr','sr'])if(value.names?.[language])result.names[language]=text(value.names[language],200);
  result.aliases=(value.aliases||[]).slice(0,30).map(alias=>text(alias,200));
- if(value.category!=null){if(!CATEGORIES.includes(value.category))error('Choose a valid exercise category.');result.category=value.category;}
- if(value.muscleGroups!=null){if(!Array.isArray(value.muscleGroups)||value.muscleGroups.some(key=>!MUSCLE_GROUPS.includes(key)))error('Choose valid muscle groups.');result.muscleGroups=[...new Set(value.muscleGroups)];}
+ if(value.category!=null){if(!CATEGORIES.includes(value.category))error(_mgText("Choose a valid exercise category."));result.category=value.category;}
+ if(value.muscleGroups!=null){if(!Array.isArray(value.muscleGroups)||value.muscleGroups.some(key=>!MUSCLE_GROUPS.includes(key)))error(_mgText("Choose valid muscle groups."));result.muscleGroups=[...new Set(value.muscleGroups)];}
  return result;
 }
 export const exerciseName=(exercise,language='en')=>exercise.names?.[normalizeLanguage(language)]||exercise.name;
@@ -49,17 +50,17 @@ export function restValue(value){if(value==null||value==='')return null;const ma
 export function normaliseExercise(value,language='en') {
  const match=matchExercise(value.name),definition=exerciseDefinition({...match,...value,id:value.exerciseId||match?.id||legacyExerciseId(value.name),type:value.type||match?.type});
  const legacyNotes=value.instructions?.[normalizeLanguage(language)]||value.instructions?.en||Object.values(value.instructions||{}).find(Boolean)||'';
- const legacyGuidance=[legacyNotes,value.effort && 'Intensity guidance: '+text(value.effort,200),value.reps && !/^\d+$/.test(String(value.reps)) && 'Repetition guidance: '+text(value.reps,100),value.rest && !/^\d+$/.test(String(value.rest)) && 'Rest guidance: '+text(value.rest,100),value.sets && !/^\d+$/.test(String(value.sets)) && 'Set guidance: '+text(value.sets,100)].filter(Boolean).join('\n');
+ const legacyGuidance=[legacyNotes,value.effort && _mgText("Intensity guidance: ")+text(value.effort,200),value.reps && !/^\d+$/.test(String(value.reps)) && _mgText("Repetition guidance: ")+text(value.reps,100),value.rest && !/^\d+$/.test(String(value.rest)) && _mgText("Rest guidance: ")+text(value.rest,100),value.sets && !/^\d+$/.test(String(value.sets)) && _mgText("Set guidance: ")+text(value.sets,100)].filter(Boolean).join('\n');
  let rows=value.setRows;
  if(!Array.isArray(rows)){const count=/^\d+$/.test(String(value.sets))?Math.min(100,Number(value.sets)):1;rows=Array.from({length:count},(_,index)=>({id:text(value.id,70)+'-set-'+index,reps:/^\d+$/.test(String(value.reps))?Number(value.reps):null}));}
- if(rows.length>200)error('Use at most 200 sets in one exercise.');
+ if(rows.length>200)error(_mgText("Use at most 200 sets in one exercise."));
  return {id:text(value.id,100)||id(),exerciseId:definition.id,name:definition.name,names:definition.names,type:definition.type,...(value.category!=null?{category:definition.category}:{}),...(value.muscleGroups!=null?{muscleGroups:definition.muscleGroups}:{}),notes:{...notes(value.notes),coach:text(value.notes?.coach||legacyGuidance)},sessionNote:text(value.sessionNote),restSeconds:numeric(value.restSeconds??restValue(value.rest),86400),group:text(value.group,100),alternatives:(value.alternatives||[]).slice(0,30).map(exerciseDefinition),...(value.rir!=null&&value.rir!==''?{rir:numeric(value.rir,10)}:{}),setRows:rows.map(setRow),instructions:copy(value.instructions||{})};
 }
 export function templateCardio(value){
  if(!value)return null;const minutes=numeric(value.minutes,1440);if(!minutes)return null;return {minutes,bpmMin:numeric(value.bpmMin,250),bpmMax:numeric(value.bpmMax,250),intensity:text(value.intensity,500),activity:text(value.activity,500)};
 }
 export function template(value={},language='en') {
- if(!Array.isArray(value.exercises||[])||(value.exercises||[]).length>100)error('Use at most 100 exercises in one template.');
+ if(!Array.isArray(value.exercises||[])||(value.exercises||[]).length>100)error(_mgText("Use at most 100 exercises in one template."));
  return {id:text(value.id,100)||id(),name:text(value.name||value.title,200)||'New template',notes:notes(value.notes||{coach:value.instructions||''}),...(value.cardio?{cardio:templateCardio(value.cardio)}:{}),exercises:(value.exercises||[]).map(row=>normaliseExercise(row,language)),restSeconds:numeric(value.restSeconds,86400),folder:text(value.folder,200),order:numeric(value.order??0,1e9)||0};
 }
 export function legacyRoutine(value,language='en') {
@@ -98,15 +99,15 @@ export function normaliseSession(value) {
  const result=template(value);result.id=text(value.id,100)||id();
  result.status=value.status==='complete'?'complete':'active';
  for(const key of ['startedAt','completedAt','durationSeconds'])result[key]=numeric(value[key],key==='durationSeconds'?31536000:1e15);
- if(result.startedAt==null)error('Set a workout start date.');
+ if(result.startedAt==null)error(_mgText("Set a workout start date."));
  result.date=day(result.startedAt);
- if(value.recordingTimeZone){result.recordingTimeZone=text(value.recordingTimeZone,100);try{result.date=sessionDate(result);}catch{error('Set a valid workout time zone.');}}
- if(value.historicalDate){const date=String(value.historicalDate);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00Z').toISOString().slice(0,10)!==date)error('Set a valid historical workout date.');result.historicalDate=date;result.date=date;}
- if(result.status==='complete'&&(result.completedAt==null||result.durationSeconds==null))error('Set the workout duration and completion date.');
+ if(value.recordingTimeZone){result.recordingTimeZone=text(value.recordingTimeZone,100);try{result.date=sessionDate(result);}catch{error(_mgText("Set a valid workout time zone."));}}
+ if(value.historicalDate){const date=String(value.historicalDate);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date+'T12:00Z').toISOString().slice(0,10)!==date)error(_mgText("Set a valid historical workout date."));result.historicalDate=date;result.date=date;}
+ if(result.status==='complete'&&(result.completedAt==null||result.durationSeconds==null))error(_mgText("Set the workout duration and completion date."));
  result.source=value.source?{kind:['coach','personal'].includes(value.source.kind)?value.source.kind:'personal',id:text(value.source.id,100),versionId:text(value.source.versionId,100)||null,templateVersion:text(value.source.templateVersion,150)||null,name:text(value.source.name,200)}:null;
  result.startingTemplate=value.startingTemplate?template(value.startingTemplate):null;
  result.workoutNote=text(value.workoutNote);result.report=text(value.report);result.timer=value.timer?{endAt:numeric(value.timer.endAt,1e15),remaining:numeric(value.timer.remaining,86400),exerciseId:text(value.timer.exerciseId,100),...(value.timer.setId?{setId:text(value.timer.setId,100)}:{}),...(value.timer.durationSeconds!=null?{durationSeconds:numeric(value.timer.durationSeconds,86400)}:{}),paused:value.timer.paused===true}:null;
- for(const exercise of result.exercises)for(const set of exercise.setRows)if(set.completed&&!validCompleted(exercise,set))error('Complete the values for each checked set, or uncheck it.');
+ for(const exercise of result.exercises)for(const set of exercise.setRows)if(set.completed&&!validCompleted(exercise,set))error(_mgText("Complete the values for each checked set, or uncheck it."));
  return result;
 }
 export function editedMarkers(previous,next) {
@@ -140,13 +141,13 @@ export function sessionRecords(session,previous) {
  const result=[];for(const exercise of session.exercises){const before=records(previous,exercise.exerciseId),after=records([session],exercise.exerciseId);for(const [metric,value]of Object.entries(after))if(before[metric]==null||(metric==='assistanceKg'?value<before[metric]:value>before[metric]))result.push({exercise:exercise.name,metric,value});}return result;
 }
 export function plateLoad(total,bar=20,available=[25,20,15,10,5,2.5,1.25]) {
- total=numeric(total);bar=numeric(bar);if(total==null||bar==null||total<bar)error('The total must be at least the bar weight.');let remainder=(total-bar)/2;const plates=[];
+ total=numeric(total);bar=numeric(bar);if(total==null||bar==null||total<bar)error(_mgText("The total must be at least the bar weight."));let remainder=(total-bar)/2;const plates=[];
  for(const weight of [...available].filter(value=>value>0).sort((a,b)=>b-a)){const count=Math.floor((remainder+1e-8)/weight);if(count){plates.push({weight,count});remainder-=weight*count;}}return {plates,remainder:rounded(remainder*2)};
 }
 export const warmupLoad=weight=>[.4,.6,.8].map((factor,index)=>({weight:rounded(numeric(weight)*factor),reps:[8,5,3][index]}));
 export function csv(sessions,legacy=[]) {
  const cell=value=>'"'+String(value??'').replace(/^[\s]*[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
- const rows=[['Session ID','Date','Started at','Session','Duration seconds','Exercise ID','Exercise','Exercise type','Set ID','Set type','Completed','Weight kg','Assistance kg','Reps','Seconds','Distance m','RPE','Coach notes','Client template notes','Session notes','Workout note','Report to coach','Template source','Template ID','Template version','Edited after completion']];
+ const rows=[['Session ID','Date','Started at','Session','Duration seconds','Exercise ID','Exercise',_mgText("Exercise type"),'Set ID','Set type','Completed','Weight kg','Assistance kg','Reps','Seconds','Distance m','RPE',_mgText("Coach notes"),'Client template notes',_mgText("Session notes"),'Workout note',_mgText("Report to coach"),'Template source','Template ID','Template version','Edited after completion']];
  for(const session of sessions.filter(row=>row.status==='complete'&&!row.deleted))for(const exercise of session.exercises)for(const set of exercise.setRows)rows.push([session.id,session.date,new Date(session.startedAt).toISOString(),session.name,session.durationSeconds,exercise.exerciseId,exercise.name,exercise.type,set.id,set.type,set.completed,set.weightKg,set.assistanceKg,set.reps,set.seconds,set.distanceM,set.rpe,exercise.notes.coach,exercise.notes.client,exercise.sessionNote,session.workoutNote,session.report,session.source?.kind||'empty',session.source?.id,session.source?.templateVersion||session.source?.versionId,!!(session.edited?.workout||session.edited?.exercises?.includes(exercise.id)||session.edited?.sets?.[set.id])]);
  for(const set of legacy)rows.push(['',set.date,set.timestamp,set.workout||'Workout','',legacyExerciseId(set.exercise),set.exercise,'legacy',set.identity||'',set.setType||'normal',true,set.weightKg,'',set.reps,set.seconds,set.distanceM,'','','',set.notes||'','','','legacy','','',false]);
  return '\uFEFF'+rows.map(row=>row.map(cell).join(',')).join('\r\n');
