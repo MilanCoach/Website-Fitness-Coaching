@@ -66,7 +66,7 @@ export function mealCard(meal,{api,language=getLanguage(),changed=()=>{},coach=f
  renderIngredients();refresh();return root;
 }
 export function newMeal(){return {id:uid(),name:nt('New Meal'),notes:{coach:'',client:''},instructions:'',ingredients:[],servings:1};}
-export function trainingView(plan,{language=getLanguage()}={}){
+export function trainingView(plan,{language=getLanguage(),weightUnit='kg'}={}){
  const root=e('div',{class:'training-view training-surface'});if(plan.instructions)root.append(action(tr(language,'instructions'),()=>sheet(tr(language,'instructions'),body=>body.append(p(plan.instructions,'planner-prose')),language)));
- for(const routine of plan.routines)root.append(e('section',{class:'training-template-card'},e('h2',{},routine.name),workoutEditor({value:template(routine,language),mode:'reference',language})));return root;
+ for(const routine of plan.routines)root.append(e('section',{class:'training-template-card'},e('h2',{},routine.name),workoutEditor({value:template(routine,language),mode:'reference',language,weightUnit})));return root;
 }

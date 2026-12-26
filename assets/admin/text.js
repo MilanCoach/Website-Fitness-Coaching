@@ -1,3 +1,4 @@
+import {uxTranslationRows} from '../i18n/ux-copy.js';
 import {getLanguage,normalizeLanguage} from '../i18n/core.js';
 import {additionalAdminRows} from './additional-copy.js';
 import {errorText} from '../i18n/error-locale.js';
@@ -453,7 +454,7 @@ const rows={
  "Questionnaire":["Fragebogen","Questionnaire","Upitnik"],
  "Session":["Sitzung","Session","Sesija"]
 };
-for(const [source,...translations]of additionalAdminRows)if(!Object.hasOwn(rows,source))rows[source]=translations;
+for(const [source,...translations]of [...uxTranslationRows,...additionalAdminRows])if(!Object.hasOwn(rows,source))rows[source]=translations;
 export const adminText=(text,language=getLanguage())=>Object.hasOwn(rows,text)?rows[text]?.[{de:0,fr:1,sr:2}[normalizeLanguage(language)]]||text:errorText(text,language);
 export const adminFormat=(text,values={},language=getLanguage())=>adminText(text,language).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(values,key)?String(values[key]):token);
 export const adminTranslationRows=rows;

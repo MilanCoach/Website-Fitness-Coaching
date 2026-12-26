@@ -1,4 +1,5 @@
 import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
+import {statusText} from '../i18n/status.js';
 import {appLocale} from './app-locale.js';
 import {foodName} from './model.js';
 import {exerciseName} from '../training/model.js';
@@ -92,7 +93,7 @@ export function createClientNotifications({api,getData,navigate,openTarget,openS
   if(item.type==='plan'){root.append(p(t('publication')+' · '+new Intl.DateTimeFormat(appLocale(lang()),{dateStyle:'medium',timeStyle:'short'}).format(new Date(target.published_at)),'notification-detail-time'),e('h2',{},target.title));if(target.publication_note)root.append(e('blockquote',{class:'notification-coach-note'},e('strong',{},t('changes')),p(target.publication_note)));else root.append(p(t('noPublicationNote'),'muted'));
    const entities=target.kind==='training'?target.plan.routines||[]:target.plan.meals||[];for(const entry of entities)root.append(e('section',{class:'notification-plan-entry'},e('h3',{},entry.name||entry.title||t('plan')),p(target.kind==='training'?(entry.exercises||[]).map(ex=>exerciseName(ex,lang())).filter(Boolean).join(' · '):(entry.ingredients||[]).map(ingredient=>ingredient.food?foodName(ingredient.food,lang()):ingredient.name).filter(Boolean).join(' · '),'muted')));
   }else if(item.type==='schedule'){if(target.fromDate&&target.toDate)root.append(e('section',{class:'notification-plan-entry'},e('h2',{},target.entry?.template?.name||notificationLabel(lang(),'schedule')),p(target.undone?target.toDate+' → '+target.fromDate:target.fromDate+' → '+target.toDate)));else root.append(p(notificationText(item,lang())[1],'muted'));
-  }else root.append(p(target.coach_reply||target.coachReply||target.status||t('pending'),'notification-coach-note'),target.note?p(target.note,'muted'):null);
+  }else root.append(p(target.coach_reply||target.coachReply||(target.status?statusText(target.status,lang()):t('pending')),'notification-coach-note'),target.note?p(target.note,'muted'):null);
   root.append(button(t('current'),safe(()=>navigate(item.action==='training'?'training':'nutrition')),''),button(t('contact'),()=>contactSelector(lang()),'quiet'));
   const related=items.filter(row=>row.id!==item.id&&['plan','feedback','request'].includes(row.type)&&Math.abs(row.created_at-item.created_at)<120000);if(related.length)root.append(e('section',{class:'notification-related'},...related.map(row=>card(row,{compact:true}))));
  }

@@ -92,6 +92,7 @@ const additionalLabels=[
  ['noPublicationNote','Öffne deinen Plan, um seinen aktuellen Inhalt zu sehen.','Ouvre ton programme pour consulter son contenu actuel.','Otvori svoj plan da vidiš njegov aktuelni sadržaj.']
 ];
 for(const [key,...values]of additionalLabels)for(const [index,language]of ['de','fr','sr'].entries())translations[language][key]=values[index];
+for(const [key,values]of Object.entries({current:['Aktuellen Plan öffnen','Ouvrir le plan actuel','Otvori trenutni plan'],pending:['Ausstehend','En attente','Na čekanju']}))for(const [index,language]of ['de','fr','sr'].entries())translations[language][key]=values[index];
 export const notificationLabel=(language,key)=>translations[normalizeLanguage(language)]?.[key]||english[key]||key;
 export function notificationText(item,language='en'){
  if(item.type==='invoice')return [notificationLabel(language,'newInvoice'),({de:'Deine Rechnung ist in den Dokumenten verfügbar. Öffne die App, um sie anzusehen.',fr:'Ta facture est disponible dans les documents. Ouvre l’app pour la consulter.',sr:'Tvoj račun je dostupan u dokumentima. Otvori aplikaciju da ga pogledaš.'})[language]||'Your invoice is available in Documents. Open the app to view it.'];

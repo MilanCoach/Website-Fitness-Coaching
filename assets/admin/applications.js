@@ -53,9 +53,9 @@ export async function renderApplications(ctx,page={},options={}){
  queue.append(queueHeading,list);inbox.append(queue,detail);root.append(heading,toolbar,feedback,error,inbox);ctx.content.append(root);
  state.rows=(await ctx.api(apiPath+'list',{}))[nouns]||[];
  if(requestedId){const requested=state.rows.find(row=>row.id===requestedId);if(requested){state.filter=statusOf(requested)==='archived'?'archived':'all';state.query='';search.value='';state.mobileDetail=true;}}
- let busy=false;
+ state.notice=null;let busy=false;
 
- function announce(message,undo=null){state.notice={message,undo};drawFeedback();}
+ let noticeTimer;function announce(message,undo=null){clearTimeout(noticeTimer);state.notice={message,undo};drawFeedback();noticeTimer=setTimeout(()=>{state.notice=null;if(feedback.isConnected)drawFeedback();},undo?15000:6000);noticeTimer.unref?.();}
  function drawFeedback(){
   feedback.replaceChildren();feedback.hidden=!state.notice;
   if(!state.notice)return;
@@ -139,16 +139,16 @@ export async function renderApplications(ctx,page={},options={}){
    state.rows=state.rows.filter(item=>item.id!==row.id);delete state.drafts[row.id];delete state.previousStatuses[row.id];state.mobileDetail=false;state.notice=null;
    announce(singular+' deleted.');draw();await reload();
   }),'danger');remove.classList.add('applications-delete');
-  detail.append(e('header',{class:'applications-detail-heading'},title,remove));
+  detail.append(e('header',{class:'applications-detail-heading'},title));
   const body=e('div',{class:'applications-detail-body'}),contacts=e('section',{class:'applications-contacts'},e('h3',{},_mgAdminText('Contact details')),e('dl',{class:'applications-facts'},fact(_mgText("Email address"),contactLink('email',row.email)),enquiry?null:fact(_mgText("WhatsApp number"),contactLink('whatsapp',row.whatsapp_phone)),enquiry?null:fact(_mgText("Preferred contact"),methodOf(row.contact_method,row.contact_other)),row.time_zone||row.submitted?.timeZone?fact(_mgText("Applicant’s time zone"),row.time_zone||row.submitted.timeZone):null,row.referral_name?fact(_mgText("Referred by"),row.referral_name):null));
-  body.append(contacts);
+  body.append(contacts);if(!enquiry&&row.contact_method==='whatsapp_messaging')body.append(e('section',{class:'applications-booking'},e('h3',{},_mgText('Message request received')),p(_mgText('Contact the applicant on WhatsApp. No appointment is booked.'))));if(enquiry){const matches=row.email?.trim()?(ctx.clients||[]).filter(client=>client.email?.trim().toLowerCase()===row.email?.trim().toLowerCase()):[];for(const client of matches)body.append(e('section',{class:'applications-client-stage'},p(_mgFormat('Possible matching client: {value1}',{value1:client.name}),'muted'),action(_mgText('Open client'),'possible-client',()=>ctx.go({view:'client',id:client.id}),'quiet')));}
   if(!enquiry&&row.linked_client_status){const stage=row.linked_client_status==='active'?_mgText("Active client"):row.linked_client_status==='left'?_mgText("Former client"):_mgText("In onboarding");body.append(e('section',{class:'applications-client-stage'},e('h3',{},stage),p(_mgAdminText('Linked when the contract invitation was sent.'),'muted'),action(_mgText("Open client"),'open-client',()=>ctx.go({view:'client',id:row.client_id}),'quiet')));}
   const answers=e('div',{class:'applications-answers'});
   for(const [label,value]of[[enquiry?'Message':_mgText("Anything you’d like me to know?"),row.message],[_mgText("Your introduction"),row.goals],[_mgText("What has got in the way?"),row.obstacles]])if(text(value))answers.append(messageSection(label,text(value)));
   if(!answers.childElementCount)answers.append(p(row.submission_available===false?_mgText("This older application did not retain its message."):_mgText("No introduction was provided."),'applications-missing-message'));
   body.append(answers);
   const original=submittedDifferences(row);if(original)body.append(original);
-  if(row.appointment_at||row.booking_state||row.meeting_url){
+  if(row.contact_method!=='whatsapp_messaging'&&(row.appointment_at||row.booking_state||row.meeting_url)){
    const facts=e('dl',{class:'applications-facts'},row.appointment_at?fact(_mgText("Date and time"),when(row.appointment_at)+' · Europe/Berlin'):null,row.booking_state?fact(_mgText("Booking status"),statusText(row.booking_state)):null),href=meetingHref(row.meeting_url);
    if(row.meeting_url)facts.append(fact(_mgText("Call link"),href?e('a',{href,target:'_blank',rel:'noopener noreferrer',class:'applications-contact-link'},_mgAdminText('Open call link')):text(row.meeting_url)));
    const booking=e('section',{class:'applications-booking'},e('h3',{},_mgAdminText('Introduction booking')),facts);
@@ -175,7 +175,7 @@ export async function renderApplications(ctx,page={},options={}){
   else if(status===contacted)actions.append(e('span',{class:'applications-action-hint'},_mgText(statuses[contacted])));
   if(!enquiry&&!row.linked_client_status&&row.status!=='invited'&&status!=='declined'){actions.append(action('Invite to coaching','invite',()=>run(()=>inviteApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),''),action('Do not invite','decline',()=>run(()=>declineApplication(ctx,{...row,note:state.drafts[row.id]??row.note})),'quiet'));}
   if(!enquiry&&status==='declined')actions.append(action('Reconsider','reconsider',()=>run(async()=>{await update(row.id,{status:'contacted'});await reload();}),'quiet'));
-  detail.append(actions);
+  detail.insertBefore(actions,body);const management=e('details',{class:'applications-management'},e('summary',{},_mgText('Manage application')),remove);detail.append(management);
   for(const control of detail.querySelectorAll('button'))control.disabled=busy;
  }
  search.addEventListener('input',()=>{state.query=search.value;state.mobileDetail=false;draw();});

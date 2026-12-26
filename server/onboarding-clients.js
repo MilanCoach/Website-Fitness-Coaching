@@ -1,13 +1,13 @@
 import {stripeMode} from './billing-stripe.js';
 export async function listClients(env,now){
  const invites=(await env.ONBOARDING_DB.prepare("SELECT id,client_id,kind,email,name,created_at,expires_at,status,submission_id,started_at,json_extract(snapshot,'$.startDate') AS start_date FROM onboarding_invites ORDER BY created_at,id").all()).results||[];
- const submissions=(await env.ONBOARDING_DB.prepare('SELECT id,client_id,kind,email,name,created_at,payment_route,payment_status,contract_state,current,archive_requested_at,archived_at,superseded_at,payment_event_at FROM onboarding_submissions ORDER BY created_at,id').all()).results||[];
+ const submissions=(await env.ONBOARDING_DB.prepare('SELECT id,invite_id,client_id,kind,email,name,created_at,payment_route,payment_status,contract_state,current,archive_requested_at,archived_at,superseded_at,payment_event_at FROM onboarding_submissions ORDER BY created_at,id').all()).results||[];
  const events=(await env.ONBOARDING_DB.prepare('SELECT client_id,subject_id,kind,created_at,actor,detail FROM onboarding_events ORDER BY created_at,id').all()).results||[];
  const downloads=(await env.ONBOARDING_DB.prepare("SELECT id,submission_id,created_at,expires_at,used_at,revoked_at,manual_requested_at,otp_sent_at,otp_expires_at FROM onboarding_downloads WHERE scope='email' ORDER BY created_at").all()).results||[];
  const replacements=(await env.ONBOARDING_DB.prepare("SELECT client_id,status FROM onboarding_replacements WHERE status<>'complete'").all()).results||[];
  const syncReceipts=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_sync_receipts').all()).results||[];
  const metadata=(await env.ONBOARDING_DB.prepare('SELECT * FROM coaching_clients').all()).results||[];
- const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT client_id,kind,MAX(published_at) AS published_at FROM planner_versions GROUP BY client_id,kind').all()).results||[];
+ const publishedPlans=(await env.ONBOARDING_DB.prepare('SELECT v.client_id,v.kind,v.id,v.title,v.sequence,v.published_at FROM planner_versions v WHERE NOT EXISTS(SELECT 1 FROM planner_versions newer WHERE newer.client_id=v.client_id AND newer.kind=v.kind AND newer.sequence>v.sequence)').all()).results||[];
  const billing=(await env.ONBOARDING_DB.prepare('SELECT client_id,status,payment_method,method_summary,next_payment_at,next_payment_amount,cancel_at FROM billing_accounts WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const exemptions=(await env.ONBOARDING_DB.prepare('SELECT client_id,state,version,last_error FROM billing_payment_exemptions WHERE mode=?1').bind(stripeMode(env)).all()).results||[];
  const clients=new Map();
@@ -25,9 +25,10 @@ export async function listClients(env,now){
   client.contract=client.submissions.findLast(row=>row.kind==='contract'&&row.current===1)||null;
   client.portalSetups=portalSetups.filter(row=>row.client_id===client.id);
   client.questionnaire=client.submissions.findLast(row=>row.kind==='questionnaire'&&row.current===1)||null;
-  client.publishedPlanKinds=publishedPlans.filter(row=>row.client_id===client.id).map(row=>row.kind);
+  client.publishedPlans=publishedPlans.filter(row=>row.client_id===client.id);client.publishedPlanKinds=client.publishedPlans.map(row=>row.kind);
   client.reviewedDocumentIds=client.events.filter(event=>event.kind==='document_reviewed').map(event=>event.subject_id);
   client.contractInvite=client.invites.findLast(row=>row.kind==='contract')||null;
+  client.coachingStart=client.invites.find(row=>row.id===client.contract?.invite_id)?.start_date||client.contractInvite?.start_date||null;
   client.questionnaireInvite=client.invites.findLast(row=>row.kind==='questionnaire')||null;
   client.lastAt=Math.max(...client.invites.map(row=>row.created_at),...client.submissions.map(row=>row.created_at),0);
   for(const invite of client.invites){if(!client.events.some(event=>event.subject_id===invite.id&&event.kind==='invitation_issued'))client.events.push({subject_id:invite.id,kind:'invitation_issued',created_at:invite.created_at,detail:invite.kind});if(invite.started_at&&!client.events.some(event=>event.subject_id===invite.id&&event.kind==='invitation_started'))client.events.push({subject_id:invite.id,kind:'invitation_started',created_at:invite.started_at,detail:invite.kind});}

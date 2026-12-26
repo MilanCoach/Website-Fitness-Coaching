@@ -16,13 +16,13 @@ test('past documents stay scoped to the signed-in client and departure allows do
  assert.equal((await f.service.route(f.request('client/document-file',{id:own,file:'document'},false,headers),f.env)).status,200);
  f.setNow(until-1);const fresh=await session(f,inv.invite.clientId);assert.equal((await f.api('client/bootstrap',{},false,fresh)).status,200);f.setNow(until);assert.equal((await f.api('client/documents',{},false,fresh)).status,401);
 });
-test('automatic activation needs paid, completed onboarding and respects a manual onboarding override',async()=>{
+test('automatic activation needs the signed contract and start date and respects a manual onboarding override',async()=>{
  const f=intakeFixture(),inv=await f.invite();await f.api('submit',f.contract(inv.token));const id=inv.invite.clientId;
- await f.env.ONBOARDING_DB.prepare("INSERT INTO onboarding_submissions(id,invite_id,client_id,kind,name,email,created_at,manifest_key,receipt_hash,receipt_expires_at,request_hash,result_key) VALUES('test-questionnaire','test-questionnaire-invite',?1,'questionnaire','Client Example','client@example.com',?2,'test-manifest','test-receipt',?3,'test-request','test-result')").bind(id,f.now,f.now+100000).run();
  await activateReadyClients(f.env,f.now,id);assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT status FROM coaching_clients WHERE id=?1').bind(id).first()).status,'onboarding');
- await f.env.ONBOARDING_DB.prepare("UPDATE onboarding_submissions SET payment_status='paid' WHERE client_id=?1 AND kind='contract'").bind(id).run();
+ f.setNow(Date.parse('2026-12-25T10:00:00Z'));
  await f.api('admin/client-status',{clientId:id,status:'onboarding'},true);await activateReadyClients(f.env,f.now,id);assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT status FROM coaching_clients WHERE id=?1').bind(id).first()).status,'onboarding');
  await f.api('admin/client-status',{clientId:id,status:'automatic'},true);assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT status FROM coaching_clients WHERE id=?1').bind(id).first()).status,'active');
+ assert.equal((await f.env.ONBOARDING_DB.prepare("SELECT COUNT(*) n FROM onboarding_submissions WHERE client_id=?1 AND kind='questionnaire'").bind(id).first()).n,0);
 });
 test('withdrawal is recorded immediately and verified without automatically altering the contract or issuing a refund',async()=>{
  const f=intakeFixture(),inv=await f.invite();await f.api('submit',f.contract(inv.token));const stamp=f.now;

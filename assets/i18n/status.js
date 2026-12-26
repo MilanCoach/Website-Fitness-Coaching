@@ -277,4 +277,5 @@ export const statusRows = {
   "Preskočeno"
  ]
 };
+Object.assign(statusRows,{approved:['Approved','Freigegeben','Accepté','Odobreno'],pending:['Pending','Ausstehend','En attente','Na čekanju'],declined:['Declined','Abgelehnt','Refusé','Odbijeno'],recorded:['Recorded','Erfasst','Enregistré','Zabeleženo'],undone:['Undone','Rückgängig gemacht','Annulé','Poništeno']});
 export function statusText(code,language=getLanguage()){const source=typeof code==='string'?code:'';return Object.hasOwn(statusRows,source)?statusRows[source][['en','de','fr','sr'].indexOf(normalizeLanguage(language))]:source.replaceAll('_',' ');}

@@ -8,7 +8,7 @@ import {permanentQuestions} from '../check-in/model.js';
 
 // An isolated transport, with no fetch, PWA vault, or production API fallback.
 // The same real UI components use this transport during every walkthrough.
-export function createGuidePractice({language='en',weightUnit='kg',name='Alex'}={}){
+export function createGuidePractice({language='en',weightUnit='kg',name='Alex',feedbackReady=false}={}){
  const date=localDay(),listeners=new Set(),days=new Map(),templates=[],personalPlans=[];
  const foods=[
   {id:'practice:banana',name:'Banana',names:{de:'Banane',fr:'Banane',sr:'Banana'},source:_mgText("Practice example"),sourceVersion:'1',conversions:{piece:120},nutrientBasis:{quantity:100,unit:'g'},nutrients:{kcal:89,protein:1.1,carbs:22.8,fat:.3,fibre:2.6,potassium:358}},
@@ -24,6 +24,8 @@ export function createGuidePractice({language='en',weightUnit='kg',name='Alex'}=
  const state={settings:{defaultRestSeconds:90,timeUnit:'s',distanceUnit:'km'},programme:{title:_mgText("Your training plan")},coachTemplates:[coachTemplate],pastTemplates:[],templates:[],archivedTemplates:[],drafts:[],requests:[],exercises:[],pins:[],sessions:[completed],legacy:[],cardioLogs:[],bodyWeights:Array.from({length:7},(_,i)=>({id:'practice-weight-'+i,date:localDay(Date.now()-(7-i)*86400000),recordedAt:Date.now()-(7-i)*86400000,valueKg:75+(i%3)*.1,revision:1}))};
  const period={start:localDay(Date.now()-6*86400000),end:date},invite={id:'practice-checkin',period,due:date,total:6,answered:0,percent:0,questions:permanentQuestions()};
  const data={firstVisit:true,departure:null,portalState:{},profile:{clientId:'guide-practice',name,email:'',phone:'',enabled:true,revision:0,coachingStart:localDay(Date.now()-60*86400000),preferences:{language,exerciseLanguage:language,weightUnit,massUnit:'g',theme:'black',nutritionDefault:'coach',homeSchedule:{weightDaily:true,workouts:[{templateId:workout.id,weekdays:[0,1,2,3,4,5,6]}],cardio:{weeklyMinutes:60,bpmMin:120,bpmMax:140,intensity:_mgText("Comfortable pace")}}},guides:{}},current:{nutrition:version,training:{id:'practice-training',kind:'training',title:_mgText("Your training plan"),plan:{kind:'training',title:_mgText("Your training plan"),routines:[]}}},versions:[version],personalPlan:null,ownPlan:null,personalPlans,reviews:[],templates,checkins:[{id:invite.id}],checkinSummary:{active:[invite],previous:[],nextDue:date,intervalDays:7}};
+ const reviewed={id:'practice-feedback',period,status:'feedback',submittedAt:Date.now()-86400000,reviewedAt:Date.now(),feedback:_mgText('Practice feedback: your check-in has been reviewed.'),checkin:{scores:{},photos:[],notes:'',automaticSnapshot:{training:{sessions:[completed]},weights:state.bodyWeights,nutrition:{days:[]},cardio:{sessions:[]}}}};
+ if(feedbackReady){data.checkinSummary={active:[],previous:[reviewed],last:reviewed,nextDue:null,intervalDays:7};data.checkins=[];}
  let draft={},draftRevision=0,shopping=null,shoppingRevision=0,disposed=false;
  function getDay(selected=date){if(!days.has(selected))days.set(selected,upgradeDay({date:selected,nutritionVersion:2,revision:0,meals:clone(planDay(plan).meals),source:{type:'coach',id:version.id,title:plan.title,templateId:'default'},baseline:clone(version),prescribed:clone(version),complete:false,foodConfirmed:false,supplementEntries:[],supplementIntake:{},noteEdits:{}}));return days.get(selected);}
  async function request(action,input={}){
@@ -58,6 +60,7 @@ export function createGuidePractice({language='en',weightUnit='kg',name='Alex'}=
   else if(action==='nutrition-review'){const row={id:'practice-request',status:'pending',note:input.note};data.reviews.push(row);result=row;}
   else if(action==='checkin-link')result={url:'https://practice.invalid/check-in#token=practice-only'};
   else if(action==='checkin-list')result=data.checkinSummary;
+  else if(action==='checkin-submission')result=reviewed;
   else if(action==='form'){
    if(input.formAction==='view')result={inviteId:invite.id,kind:'checkin',snapshot:{checkinWeek:period},configuration:{questions:permanentQuestions(),removed:[]},draft:clone(draft),records:{training:{sessions:[completed],target:3},weights:clone(state.bodyWeights),nutrition:{days:[]},cardio:{sessions:[],target:60}},permissions:{media:false},limits:{maxBytes:10485760,photos:6,files:10}};
    else if(input.formAction==='checkin-draft-save'){draft=clone(input.formBody.draft);result={revision:++draftRevision};}

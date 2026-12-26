@@ -70,7 +70,7 @@ export function createAppGuides({root,getData,api,navigate,getView=()=>'',before
   await beforeStart();if(!getData())return;closeWelcome();if(workspace)stop();finished=false;mealSettled=false;
   topic=id==='intro'?null:findGuideTopic(id);if(id!=='intro'&&!topic)throw new Error(_mgText("Guide not found."));
   const preferences=getData().profile.preferences;
-  practice=createGuidePractice({language:language(),weightUnit:preferences.weightUnit,name:String(getData().profile.name||'Alex').split(/\s+/)[0]});
+  practice=createGuidePractice({feedbackReady:id==='checkin-feedback',language:language(),weightUnit:preferences.weightUnit,name:String(getData().profile.name||'Alex').split(/\s+/)[0]});
   const seed={...structuredClone(practice.data.current.nutrition.plan),title:_mgText("Example personal plan"),defaultTemplateId:'practice-day',dayTemplates:[{id:'practice-day',name:'Day',meals:structuredClone(practice.data.current.nutrition.plan.meals)}]};practice.data.personalPlans.push({id:'practice-own',source:'own',baseVersionId:'practice-nutrition',plan:seed,revision:1});
   steps=topic?topic.steps:INTRO_STEPS;index=0;if(!topic&&resume){const activity=read().activity;index=Math.max(0,steps.findIndex(row=>row.activity===activity));}
   returnFocus=document.activeElement;baselineDialogs=new Set(document.querySelectorAll('dialog'));oldHidden=root.hidden;oldInert=root.inert;realId=root.id;root.id='guide-underlying-portal';root.hidden=true;root.inert=true;

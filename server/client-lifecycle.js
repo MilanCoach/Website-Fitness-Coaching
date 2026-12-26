@@ -1,18 +1,17 @@
 import {fail} from './onboarding-core.js';
-import {stripeMode} from './billing-stripe.js';
 import {recordEvent} from './onboarding-events.js';
 
 export async function activateReadyClients(env,stamp,clientId=null){
+ const today=new Date(stamp).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
  const ready=await env.ONBOARDING_DB.prepare(`UPDATE coaching_clients SET status='active',updated_at=?1
  WHERE deleted_at IS NULL AND status='onboarding' AND lifecycle_override IS NULL AND (?2 IS NULL OR id=?2)
- AND EXISTS(SELECT 1 FROM onboarding_submissions s WHERE s.client_id=coaching_clients.id
-   AND s.kind='contract' AND s.current=1 AND (s.payment_status='paid' OR EXISTS
-    (SELECT 1 FROM billing_payment_exemptions e WHERE e.client_id=coaching_clients.id AND e.mode=?3 AND e.state='enabled'))
+ AND EXISTS(SELECT 1 FROM onboarding_submissions s JOIN onboarding_invites i ON i.id=s.invite_id
+   WHERE s.client_id=coaching_clients.id AND s.kind='contract' AND s.current=1
+   AND json_extract(i.snapshot,'$.startDate')<=?3
    AND (s.contract_state='complete_verified' OR (s.contract_state='complete' AND NOT EXISTS
-    (SELECT 1 FROM onboarding_invites i WHERE i.client_id=s.client_id AND i.kind='guardian'))))
- AND EXISTS(SELECT 1 FROM onboarding_submissions q WHERE q.client_id=coaching_clients.id
-   AND q.kind='questionnaire' AND q.current=1) RETURNING id`).bind(stamp,clientId,stripeMode(env)).all();
- for(const row of ready.results||[])await recordEvent(env,{clientId:row.id,subjectId:row.id,kind:'client_activated',at:stamp,actor:'Automatic onboarding',detail:'Contract, billing requirements, questionnaire and required guardian checks complete.',key:'client-activated:'+row.id+':'+stamp});
+    (SELECT 1 FROM onboarding_invites g WHERE g.client_id=s.client_id AND g.kind='guardian'))))
+ RETURNING id`).bind(stamp,clientId,today).all();
+ for(const row of ready.results||[])await recordEvent(env,{clientId:row.id,subjectId:row.id,kind:'client_activated',at:stamp,actor:'Automatic onboarding',detail:'Signed contract complete and agreed coaching start date reached.',key:'client-activated:'+row.id+':'+stamp});
  return ready.results||[];
 }
 export async function notifyDepartures(env,mail,stamp,origin){

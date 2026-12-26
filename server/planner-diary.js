@@ -3,7 +3,7 @@ import {json,fail,clean} from './onboarding-core.js';
 import {clone,uid,normaliseMeal,normalisePlan,makeDiary,diaryTotals,dayStatus,dateRange,NUTRIENTS,csvCell,shoppingList,planChanges,nutrientText} from '../assets/planner/model.js';
 import {validate,plannerEvent} from './planner-store.js';
 import {planDay,planTemplates,templateFor} from '../assets/planner/nutrition/day-templates.js';
-import {upgradeDay,validDay,endOfZonedDay,hasRecordedIntake} from '../assets/planner/nutrition/core.js';
+import {upgradeDay,validDay,endOfZonedDay,hasRecordedIntake,dayTotals} from '../assets/planner/nutrition/core.js';
 import {readScheduleCalendar,calendarPrescription} from './schedule-calendar.js';
 import {templateForDate} from '../assets/planner/nutrition/day-templates.js';
 export function createPlannerDiary({now=()=>Date.now(),store}){
@@ -82,7 +82,7 @@ export function createPlannerDiary({now=()=>Date.now(),store}){
  }
  async function week(env,id,start,end,{maxDays=62,timeZone='UTC'}={}){
   const dates=validate(()=>dateRange(start,end,maxDays)),rows=(await db(env).prepare('SELECT date,snapshot,revision FROM planner_diaries WHERE client_id=?1 AND date>=?2 AND date<=?3 ORDER BY date').bind(id,start,end).all()).results||[],days=[];
-  for(const date of dates){const row=rows.find(row=>row.date===date),day=row?{...JSON.parse(row.snapshot),revision:row.revision}:null,version=day?null:await baseForDate(env,id,date,timeZone),recorded=hasRecordedIntake(day);days.push({date,status:recorded?'with-entries':'unlogged',targets:day?.targets||version?.plan.targets||{},day,totals:recorded?diaryTotals(day):null});}
+  for(const date of dates){const row=rows.find(row=>row.date===date),day=row?{...JSON.parse(row.snapshot),revision:row.revision}:null,version=day?null:await baseForDate(env,id,date,timeZone),recorded=hasRecordedIntake(day);days.push({date,status:recorded?'with-entries':'unlogged',targets:day?.targets||version?.plan.targets||{},day,savedEntries:(day?.meals||[]).reduce((sum,meal)=>sum+meal.ingredients.length,0),progress:day?.foodConfirmed||day?.complete?'complete':day?.meals?.some(meal=>meal.ingredients.length)?'in-progress':'empty',provisionalTotals:day&&!day.foodConfirmed&&day.nutritionVersion===2?dayTotals(day):null,totals:recorded?diaryTotals(day):null});}
   const completed=days.filter(day=>day.status==='with-entries'),averages={};
   for(const key of Object.keys(NUTRIENTS)){const totals=completed.map(day=>day.totals[key]);averages[key]={value:completed.length&&totals.every(t=>t.value!==null)?totals.reduce((sum,t)=>sum+t.value,0)/completed.length:null,partial:totals.some(t=>t.partial),...(completed.length&&totals.every(t=>!t.unknown&&(t.value!==null||t.bounded))?{upperBound:totals.reduce((sum,t)=>sum+(t.value||0)+(t.upperBound||0),0)/completed.length,lowerBound:totals.reduce((sum,t)=>sum+(t.value||0),0)/completed.length,bounded:totals.some(t=>t.bounded)?1:0,unknown:0,trace:totals.some(t=>t.trace)?1:0}:{}),days:completed.length};}
   const versions=await store.versions(env,id);return {start,end,days,averages,daysWithEntries:completed.length,currentPlan:versions.find(v=>v.kind==='nutrition')||null,personalPlan:await personalPlan(env,id),ownPlan:await personalPlan(env,id,{source:'own'})};
