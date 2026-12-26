@@ -5,7 +5,7 @@ import {createReadSession,syncMessage} from '../assets/read-session.js';
 import {captureView,restoreView} from '../assets/view-state.js';
 import {formDraft,clearSessionDrafts} from '../assets/session-drafts.js';
 import {interfaceShell} from '../server/interface-shell.js';
-import {bootInterface} from '../assets/interface-loader.js';
+import {interfaceBootstrapSource} from '../assets/interface-loader.js';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 
@@ -62,7 +62,7 @@ test('the independent bootstrap is permitted by its exact CSP hash without allow
 
 test('six failed interface loads show only the translated close-and-open instruction and no button',async()=>{
  const dom=new JSDOM('<!doctype html><html lang="fr"><body><div>Broken interface</div></body></html>',{url:'https://coaching.example',runScripts:'outside-only'});await new Promise(done=>dom.window.document.addEventListener('DOMContentLoaded',done,{once:true}));
- let attempts=0;dom.window.loadModule=async()=>{attempts++;throw new Error('Missing module');};const script=new vm.Script('('+bootInterface.toString()+')('+JSON.stringify('/interface.js')+',{loadModule:window.loadModule})');
+ let attempts=0;dom.window.loadModule=async()=>{attempts++;throw new Error('Missing module');};const script=new vm.Script('('+interfaceBootstrapSource+')('+JSON.stringify('/interface.js')+',{loadModule:window.loadModule})');
  dom.window.setTimeout=(fn,ms)=>{queueMicrotask(fn);return ms;};dom.window.clearTimeout=()=>{};
  await script.runInContext(dom.getInternalVMContext());assert.equal(attempts,6);assert.equal(dom.window.document.body.textContent,'Ferme l’application, puis ouvre-la à nouveau.');assert.equal(dom.window.document.querySelectorAll('button').length,0);dom.window.close();
 });
@@ -73,5 +73,5 @@ test('interface initialization also gets five spaced retries without importing a
  const dom=new JSDOM('<!doctype html><html lang="fr"><body></body></html>',{url:'https://coaching.example',runScripts:'outside-only'});await new Promise(done=>dom.window.document.addEventListener('DOMContentLoaded',done,{once:true}));let loads=0,starts=0;const pauses=[];
  dom.window.loadModule=async()=>{loads++;return {startInterface:async()=>{starts++;if(starts<6)throw new Error('Interface not ready');}};};
  dom.window.setTimeout=(fn,ms)=>{if(ms!==8000||starts===5){pauses.push(ms);queueMicrotask(fn);}return ms;};dom.window.clearTimeout=()=>{};
- const script=new vm.Script('('+bootInterface.toString()+')('+JSON.stringify('/interface.js')+',{loadModule:window.loadModule})');await script.runInContext(dom.getInternalVMContext());assert.equal(loads,1);assert.equal(starts,6);assert.deepEqual(pauses,[500,1000,2000,4000,8000]);assert.equal(dom.window.document.querySelector('[role=alert]'),null);dom.window.close();
+ const script=new vm.Script('('+interfaceBootstrapSource+')('+JSON.stringify('/interface.js')+',{loadModule:window.loadModule})');await script.runInContext(dom.getInternalVMContext());assert.equal(loads,1);assert.equal(starts,6);assert.deepEqual(pauses,[500,1000,2000,4000,8000]);assert.equal(dom.window.document.querySelector('[role=alert]'),null);dom.window.close();
 });

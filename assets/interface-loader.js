@@ -1,6 +1,6 @@
-// Self contained: the server embeds this bootstrap and hashes its exact bytes
-// into the CSP. It does not depend on the app's modules or styles.
-export async function bootInterface(entry,{loadModule=url=>import(url)}={}){
+// Browser source is data, never a serialized server function. Bundlers may
+// otherwise add helpers outside the function that are absent from the HTML.
+export const interfaceBootstrapSource=String.raw`async function bootInterface(entry,{loadModule=url=>import(url)}={}){
  const root=document.documentElement,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));let loadedModule=null;root.dataset.mgInterfaceManaged='true';
  const words={en:'Close the application, then open it again.',de:'Schließe die Anwendung und öffne sie erneut.',fr:'Ferme l’application, puis ouvre-la à nouveau.',sr:'Zatvori aplikaciju, pa je ponovo otvori.'};
  function fallback(){
@@ -30,4 +30,4 @@ export async function bootInterface(entry,{loadModule=url=>import(url)}={}){
   }catch(error){/* Retry interface initialization, never a submitted form. */}
  }
  fallback();
-}
+}`;
