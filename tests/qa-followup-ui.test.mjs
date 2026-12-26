@@ -26,14 +26,14 @@ function environment(t,url='https://coaching.example/client'){
 }
 const button=text=>[...document.querySelectorAll('button')].find(node=>node.textContent.trim()===text);
 
-test('Nutrition shows an initial loading error and recovers on retry or reopening',async t=>{
+test('Nutrition leaves a recoverable loading screen without a manual retry button',async t=>{
  const w=environment(t);const plan=normalisePlan({...emptyPlan(),meals:[{id:'m',name:'Breakfast',ingredients:[{id:'i',food:{id:'oats',name:'Oats',nutrients:{kcal:370,protein:13,carbs:60,fat:7}},quantity:100,unit:'g'}]}]}),version={id:'v1',plan};
  const data={profile:{clientId:'a',preferences:{language:'en'},guides:{}},current:{nutrition:version},personalPlans:[],reviews:[]};let fail=true,reads=0;
  const controller=createNutritionClient({getData:()=>data,initialDate:'2026-12-25',api:async action=>{if(action==='day'){reads++;if(fail)throw new Error('Temporary day loading failure.');return {date:'2026-12-25',baseline:clone(version),targets:{},meals:[],revision:0};}return {foods:[],recent:[],days:[]};}});w.cleanup(()=>controller.dispose());
  const content=document.querySelector('#portal');await controller.mount(content);
- assert.match(content.textContent,/Temporary day loading failure/);assert.ok(button('Try again'));
- fail=false;button('Try again').click();await until(()=>content.querySelector('.nut-home'),'Retry must restore the day.');assert.equal(reads,2);
- controller.dispose();fail=true;await controller.mount(content);assert.ok(content.querySelector('.notice.error'));
+ assert.equal(button('Try again'),undefined);assert.equal(content.querySelector('.notice.error'),null);
+ fail=false;await controller.mount(content);assert.ok(content.querySelector('.nut-home'));assert.equal(reads,2);
+ controller.dispose();fail=true;await controller.mount(content);assert.equal(button('Try again'),undefined);
  fail=false;await controller.mount(content);assert.ok(content.querySelector('.nut-home'),'Reopening must retry a failed first load.');
 });
 

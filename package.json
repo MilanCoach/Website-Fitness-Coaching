@@ -57,7 +57,8 @@
     "test:i18n": "node --test tests/i18n-*.test.mjs",
     "test:i18n-browser": "npm run build && node tests/i18n-browser.mjs",
     "test:colours-browser": "npm run build && node tests/colour-system-browser.mjs",
-    "test:ux-audit": "node --test tests/ux-audit-2026-12-25.test.mjs tests/qa-followup-ui.test.mjs tests/app-guides.test.mjs tests/nutrition-redesign.test.mjs tests/training.test.mjs tests/admin-workspace.test.mjs tests/planner-ui.test.mjs tests/portal-records.test.mjs tests/schedule-changes.test.mjs tests/client-requests.test.mjs tests/admin-access.test.mjs tests/admin-applications-ui.test.mjs tests/desktop-app.test.mjs tests/i18n-current-workspace.test.mjs tests/client-notifications-ui.test.mjs tests/billing-lifecycle.test.mjs tests/billing-rules.test.mjs"
+    "test:ux-audit": "node --test tests/ux-audit-2026-12-25.test.mjs tests/qa-followup-ui.test.mjs tests/app-guides.test.mjs tests/nutrition-redesign.test.mjs tests/training.test.mjs tests/admin-workspace.test.mjs tests/planner-ui.test.mjs tests/portal-records.test.mjs tests/schedule-changes.test.mjs tests/client-requests.test.mjs tests/admin-access.test.mjs tests/admin-applications-ui.test.mjs tests/desktop-app.test.mjs tests/i18n-current-workspace.test.mjs tests/client-notifications-ui.test.mjs tests/billing-lifecycle.test.mjs tests/billing-rules.test.mjs",
+    "test:session": "node --test tests/session-loading.test.mjs tests/session-app-runtime.test.mjs tests/session-admin-runtime.test.mjs"
   },
   "devDependencies": {
     "acorn": "8.19.0",

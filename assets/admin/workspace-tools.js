@@ -24,8 +24,8 @@ export async function editContacts(ctx,client){
 export function privateNote(ctx,target){
  const root=e('section',{class:'panel panelbody'},e('h3',{},_mgAdminText('Private onboarding note')));
  void guarded(ctx,async()=>{
-  let saved=await api(ctx,'onboarding-note',target);const input=e('textarea',{rows:3,maxlength:20000,'aria-label':_mgAdminText('Private onboarding note')});input.value=saved.note;
-  const status=p(_mgAdminText('Visible only to administrators.'),'muted'),save=button(_mgAdminText('Save note'),guarded(ctx,async()=>{save.disabled=true;try{saved=await api(ctx,'onboarding-note-save',{...target,note:input.value,revision:saved.revision});status.textContent=_mgFormat("Saved {value1}", {value1: dateTime(saved.updated_at)});}finally{save.disabled=false;}}));root.append(input,status,save);
+  let saved=await api(ctx,'onboarding-note',target);const input=e('textarea',{rows:3,maxlength:20000,'aria-label':_mgAdminText('Private onboarding note')});const drafts=ctx.workspaceState.privateNotes??=new Map(),key=JSON.stringify(target);input.value=drafts.get(key)??saved.note;input.addEventListener('input',()=>drafts.set(key,input.value));
+  const status=p(_mgAdminText('Visible only to administrators.'),'muted'),save=button(_mgAdminText('Save note'),guarded(ctx,async()=>{save.disabled=true;try{const sent=input.value;saved=await api(ctx,'onboarding-note-save',{...target,note:sent,revision:saved.revision});if(input.value===sent)drafts.delete(key);status.textContent=_mgFormat("Saved {value1}", {value1: dateTime(saved.updated_at)});}finally{save.disabled=false;}}));root.append(input,status,save);
  })();return root;
 }
 export async function followup(ctx,row=null){

@@ -14,7 +14,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const nam
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/')||!allowed.has(url.pathname))return;
- event.respondWith((async()=>{const cache=await caches.open(CACHE),cached=await cache.match(url.pathname);if(cached)return cached;const response=await fetch(request);if(response.ok&&!response.headers.get('Set-Cookie'))await cache.put(url.pathname,response.clone());return response;})());
+ event.respondWith((async()=>{const cache=await caches.open(CACHE),cached=await cache.match(url.pathname);if(cached&&!url.searchParams.has('mg-interface'))return cached;const response=await fetch(request);if(response.ok&&!response.headers.get('Set-Cookie'))await cache.put(url.pathname,response.clone());return response;})());
 });
 self.addEventListener('push',event=>event.waitUntil((async()=>{
  let payload={};try{payload=event.data?.json()||{};}catch{}

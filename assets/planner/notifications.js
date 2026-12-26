@@ -67,7 +67,7 @@ export function createClientNotifications({api,getData,navigate,openTarget,openS
   node.addEventListener('keydown',event=>{if(event.key==='Delete'&&event.target.matches('.notification-hit')){event.preventDefault();void dismiss(item,node).catch(showError);}});swipe(node,item);return node;
  }
  async function home(root){
-  try{await load();}catch(error){if(error.code==='client_sign_in_required')throw error;const retry=button(t('updates')+' · '+t('retry'),safe(async()=>{retry.remove();await home(root);}), 'quiet');root.append(retry);return;}
+  try{await load();}catch(error){if(error.code==='client_sign_in_required')throw error;}
   const area=e('section',{class:'home-updates notification-home','aria-label':t('updates')});root.append(area);
   function draw(){if(!area.isConnected)return false;area.replaceChildren();const seen=new Set(),pending=items.filter(active).filter(item=>{if(!['checkin','checkinFollowup'].includes(item.type))return true;if(seen.has(item.entity_id))return false;seen.add(item.entity_id);return true;});area.hidden=!pending.length;if(!pending.length)return true;
    area.append(e('div',{class:'notification-section-heading'},e('h2',{},t('updates')),button(t('viewAll')+(unread()?' · '+unread():''),()=>navigate('updates'),'quiet')),...[...pending].sort((a,b)=>Number(!!b.requires_action)-Number(!!a.requires_action)||b.created_at-a.created_at).slice(0,3).map(item=>card(item,{compact:true})));return true;

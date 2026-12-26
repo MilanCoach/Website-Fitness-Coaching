@@ -24,7 +24,7 @@ export function unavailable(id) {
  return e('span',{class:'design-only-control'},control,e('small',{class:'muted'},_mgAdminText('Not available yet')));
 }
 export async function loadWorkspaceStyles(){
- for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css']){if(document.querySelector('link[href="'+href+'"]'))continue;
+ for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css']){if([...document.querySelectorAll('link[href]')].some(link=>new URL(link.href,document.baseURI).pathname===href))continue;
   await new Promise((resolve,reject)=>{const link=e('link',{rel:'stylesheet',href});link.onload=resolve;link.onerror=()=>reject(new Error(_mgText("Workspace styles could not be loaded. Refresh to retry.")));document.head.append(link);});
  }
 }
@@ -65,7 +65,7 @@ export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext
    const checkin=ctx.checkinData.checkins.find(row=>row.submission_id===next.id);const label=next.view==='checkins'&&checkin?checkin.name+' · Check-in':c?c.name+' · '+(next.planTab==='portal'?'App access':(next.planTab&&next.planTab!=='editor'?next.planTab:next.kind||next.tab||'Overview').replace(/^./,x=>x.toUpperCase())):next.view==='checkins'?'Check-in review':'First conversation';
    recent=recent.filter(row=>routeKey(row.page)!==routeKey(next));recent.unshift({page:canonical(next),label});try{sessionStorage.setItem('mg_admin_recent',JSON.stringify(recent));}catch{}
   }
-  redraw();requestAnimationFrame(()=>stage.scrollTop=positions.get(routeKey(page))?.scroll||0);
+  redraw();
  }
  function search(){
   if(activeSearch?.open){activeSearch.querySelector('input').focus();return;}
@@ -77,7 +77,7 @@ export function mountWorkspace({shell,sidebar,main,content,nav,footer,getContext
   const close=button(_mgAdminText('Close'),()=>dialog.close(),'quiet');dialog.append(e('div',{class:'quick-heading'},e('h2',{id:'quick-find-title'},_mgAdminText('Quick Find')),close),input,list,e('small',{class:'muted'},_mgAdminText('↑ ↓ to choose · Enter to open · Esc to close')));document.body.append(dialog);activeSearch=dialog;dialog.addEventListener('close',()=>{dialog.remove();activeSearch=null;shortcut.focus();},{once:true});update();dialog.showModal();input.focus();
  }
  const keydown=event=>{if(event.key==='Escape')closeSettings();if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();search();}else if(event.key==='/'&&!event.metaKey&&!event.ctrlKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)){const query=content.querySelector('[data-desk-search]');if(query){event.preventDefault();query.focus();}}};document.addEventListener('keydown',keydown);
- const workspace={get page(){return page;},get recent(){return recent;},stage,panes,refsButton:refs,redraw,remember,search,references:null,dispose(){languageUnsubscribe();mainTabShortcuts.dispose();document.removeEventListener('pointerdown',dismissSettings);document.removeEventListener('keydown',keydown);activeSearch?.close();workspace.references?.dispose();recent=[];positions.clear();}};return workspace;
+ const workspace={get page(){return page;},get recent(){return recent;},stage,panes,refsButton:refs,redraw,remember,restoreScroll:()=>{stage.scrollTop=positions.get(routeKey(page))?.scroll||0;},search,references:null,dispose(){languageUnsubscribe();mainTabShortcuts.dispose();document.removeEventListener('pointerdown',dismissSettings);document.removeEventListener('keydown',keydown);activeSearch?.close();workspace.references?.dispose();recent=[];positions.clear();}};return workspace;
 }
 
 export function renderDesk(ctx,page={}) {

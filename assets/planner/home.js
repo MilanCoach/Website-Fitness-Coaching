@@ -9,7 +9,7 @@ export function homeHeading(profile,onSettings,now=new Date(),onMenu=null){
  const language=profile.preferences.language||'en',{key,firstName}=greeting(profile.name,now),text=appText(language,key),wrap=Array.from(text+(firstName?', '+firstName:'')).length>24;
  return e('div',{class:'home-heading'},e('h1',{class:wrap?'home-greeting home-greeting-wrap':'home-greeting'},e('span',{},text+(firstName?',':'')),firstName?e('span',{class:'home-first-name'},(wrap?'':' ')+firstName):null),e('div',{class:'home-heading-actions'},onMenu?e('button',{type:'button',class:'home-menu-button','data-guide':'home-menu-button','aria-label':appText(language,'homeMenu'),onclick:safe(onMenu)},'☰'):e('button',{type:'button',class:'portal-settings-button','aria-label':appText(language,'settings'),onclick:safe(onSettings)},icon('settings'))),p(new Intl.DateTimeFormat(appLocale(language),{weekday:'long'}).format(now)+', '+new Intl.DateTimeFormat(appLocale(language),{day:'numeric',month:'long'}).format(now),'home-date'));
 }
-export async function homePage(content,{data,api,navigate,openCheckin,openTemplate,refresh,manualSchedule=false,openRetrospective,beforeScheduleChange,onRecordReady}){
+export async function homePage(content,{data,api,navigate,openCheckin,openTemplate,openCardio=null,refresh,manualSchedule=false,openRetrospective,beforeScheduleChange,onRecordReady}){
  const language=data.profile.preferences.language||'en',t=key=>appText(language,key),locale=appLocale(language),[state,status]=await Promise.all([api('training-state'),data.departure?null:api('schedule-state',{timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC',...(manualSchedule?{manual:true}:{})})]);if(!content.isConnected)return;
  const schedule=homeSchedule(status?.schedule||data.profile.preferences.homeSchedule),now=new Date(),formatDate=value=>new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(new Date(value+'T12:00'));
  schedule.cardio=cardioPrescription(schedule,state);
@@ -31,6 +31,7 @@ export async function homePage(content,{data,api,navigate,openCheckin,openTempla
  for(const row of items.sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4))upcoming.append(e('button',{type:'button',class:'home-upcoming-item',onclick:safe(row.open)},e('span',{},e('strong',{},row.label),p(formatDate(row.date),'home-secondary')),icon('chevron')));
  if(!items.length)upcoming.append(p(t('noUpcoming'),'home-secondary'));content.append(upcoming);onRecordReady?.(record);
  async function record(kind,recordDate=localDay()){
+  if(kind==='cardio'&&openCardio)return openCardio(recordDate);
   if(data.departure)return;let number='',activity='',averageBpm='',date=recordDate;const entryId=uid(),operationId=uid();
   return panel(t(kind==='weight'?'logWeight':'cardio'),(body,close)=>{
    body.append(field(t(kind==='weight'?'bodyWeight':'minutes')+(kind==='weight'?' ('+unit+')':''),number,value=>number=value,{type:'number',min:0.1,step:'any',required:true}),field(t('date'),date,value=>date=value,{type:'date',required:true}));if(kind==='cardio')body.append(field(t('activity'),activity,value=>activity=value),field(t('averageHeartRate'),averageBpm,value=>averageBpm=value,{type:'number',min:20,max:250,step:1}));

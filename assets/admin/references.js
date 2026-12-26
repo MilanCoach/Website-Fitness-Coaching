@@ -1,4 +1,5 @@
 import {adminUnits,displayedWeight} from './ux-state.js';
+import {transientReadError} from '../read-session.js';
 import {getLanguage} from '../i18n/core.js';
 import {statusText} from '../i18n/status.js';
 import {adminText as _mgText, adminFormat as _mgFormat} from './text.js';
@@ -69,7 +70,7 @@ export function createReferences({workspace,getContext}){
     const data=await ctx.api('admin/billing/client',{clientId:id});if(data.bank)target.append(simpleTable(['Received','Amount','State'],data.bank.payments.map(row=>[row.received_date,(row.amount/100).toFixed(2)+' €',row.reversed_at?_mgText('Corrected'):_mgText('Confirmed')])));else target.append(simpleTable(['Invoice','Amount','State'],(data.invoices||[]).map(row=>[row.number||row.id,(row.total/100).toFixed(2)+' €',statusText(row.status)])));
    }else{const data=await api('activity'),events=[...(client?.events||[]),...data.events].sort((a,b)=>b.created_at-a.created_at);target.append(simpleTable(['Date','Event'],events.map(row=>[dateTime(row.created_at),e('div',{},p(row.kind.replaceAll('_',' ')),row.detail?e('details',{},e('summary',{},_mgAdminText('Technical details')),e('pre',{},row.detail)):null)])));}
    if(!isCurrent())return;body.replaceChildren(target);updateDraftTotals();body.scrollTop=scroll;body.onscroll=()=>state.scroll=body.scrollTop;
-  }catch(error){if(isCurrent())body.replaceChildren(p(error.message,'notice error'),button(_mgAdminText('Retry'),()=>void load(index,body),'quiet'));}
+  }catch(error){if(isCurrent())body.replaceChildren(...(transientReadError(error)?[]:[p(error.message,'notice error')]));}
  }
  function keepCheckin(id,submissionId,kind){states.set(id+':'+kind,{visible:true,slots:[{record:'checkin',checkinId:submissionId,pinned:true},{record:kind==='nutrition'?'diary':'workouts'}]});}
  function adjust(ctx,id,kind,submission){if(submission)keepCheckin(id,submission.submission_id,kind);ctx.workspaceState.returnTo=submission?{view:'checkins',id:submission.submission_id}:({...workspace.page});ctx.go({view:'client',id,tab:'plans',kind});}

@@ -14,7 +14,7 @@ export function tabNavigation({cover,show,current,onError=()=>{},motion=()=>wind
  async function drain(){
   try{
    while(requested!==null&&!cancelled){
-    await fade(1,320);
+    await fade(1,160);
     do{
      const next=requested;requested=null;phase='render';
      try{if(next!==current())await show(next);}catch(error){onError(error);}
@@ -23,14 +23,14 @@ export function tabNavigation({cover,show,current,onError=()=>{},motion=()=>wind
     // Let the new screen paint under the fully opaque cover before revealing it.
     if(cover.animate&&!motion()){await nextFrame();await nextFrame();}
     if(requested!==null)continue;
-    await fade(0,700);
+    await fade(0,240);
    }
   }finally{
    animation?.cancel();animation=null;cover.style.opacity='0';cover.hidden=true;phase='idle';running=null;
   }
  }
  function go(next){
-  if(cancelled||next===(requested??current())&&phase==='idle')return running||Promise.resolve();
+  if(cancelled||next===(requested??current()))return running||Promise.resolve();
   requested=next;
   if(phase==='out'){
    // Freeze at the current opacity; drain() will fade back from that exact value.

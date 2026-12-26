@@ -1,3 +1,4 @@
+import {interfaceShell} from './interface-shell.js';
 import {clientWebsiteOrigin} from './client-address.js';
 import {paymentExemption,exemptionSnapshot,restartBillingSnapshot} from './payment-exemptions.js';
 import {normalizeLanguage} from '../assets/i18n/core.js';
@@ -309,7 +310,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
     if(!allowed.includes(path))fail('not_found',404);
     const source=await env.ASSETS.fetch(new Request(new URL(path==='/client'?'/client.html':'/onboarding.html',url.origin)));
     const headers=path==='/client'?{...pageHeaders,'Content-Security-Policy':pageHeaders['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'")}:pageHeaders;
-    return new Response(request.method==='HEAD'?null:source.body,{status:source.status,headers});
+    const shell=await interfaceShell(source,headers['Content-Security-Policy']);return new Response(request.method==='HEAD'?null:shell.html,{status:source.status,headers:{...headers,'Content-Security-Policy':shell.csp}});
    }
    services(env);
    env=await defaultsEnvironment(env);

@@ -1,4 +1,5 @@
 import {getLanguage} from '../i18n/core.js';
+import {formDraft} from '../session-drafts.js';
 import {nutritionText as nt,nutritionMessage as nf} from './nutrition/locale.js';
 import {el as e,button,paragraph as p,downloadBlob} from '../coaching/ui.js';
 import {NUTRIENTS,nutrition,nutrientText,foodName,availableUnits,grams,selectedIngredient,quantity,clone,uid,MASS_UNITS,referencePercent,normaliseIngredient} from './model.js';
@@ -6,6 +7,7 @@ import {loadCatalogue,searchFoods} from './catalogue.js';
 export {e,button,p,downloadBlob};
 export const safe=fn=>{let previousError;return async(...args)=>{previousError?.remove();previousError=null;try{return await fn(...args);}catch(error){previousError=showError(error);}};};
 export function showError(error){
+ if(error?.syncReadFailure)return null;
  const target=document.querySelector('dialog[open]')||document.querySelector('.portal-login')||document.querySelector('.portal-content');
  if(target){target.querySelector('[data-portal-error]')?.remove();const box=e('div',{class:'notice error',role:'alert','data-portal-error':true},p(nt(error.message||String(error))));target.append(box);setTimeout(()=>box.remove(),30000);return box;}
  const box=e('div',{class:'planner-toast',role:'alert'},nt(error.message||String(error)));document.body.append(box);setTimeout(()=>box.remove(),30000);return box;
@@ -26,7 +28,14 @@ export function validateFields(root){
  if(input){for(let node=input.parentElement;node&&node!==root;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;input.focus();input.reportValidity();throw new Error(input.validationMessage||nt('Check the highlighted field.'));}
 }
 export function selectField(label,value,options,onChange){const input=e('select',{'aria-label':label},options.map(([v,name])=>e('option',{value:v},name)));input.value=value;input.addEventListener('change',()=>onChange(input.value));return e('label',{class:'planner-field'},e('span',{},label),input);}
-export function panel(title,build,{wide=false}={}){return new Promise(resolve=>{const dialog=e('dialog',{class:'planner admin-dialog planner-dialog'+(wide?' planner-wide':'')}),body=e('div'),close=value=>{resolve(value);dialog.close();dialog.remove();};dialog.append(e('div',{class:'planner-dialog-head'},e('h2',{},title),button(nt('Close'),()=>close(null),'quiet')),body);dialog.addEventListener('cancel',event=>{event.preventDefault();close(null);});dialog.addEventListener('close',()=>{if(dialog.isConnected){dialog.remove();resolve(null);}},{once:true});document.body.append(dialog);Promise.resolve(build(body,close)).catch(error=>{body.replaceChildren(p(error.message,'notice error'));});dialog.showModal();});}
+export function panel(title,build,{wide=false,draftKey=null}={}){return new Promise(resolve=>{
+ const dialog=e('dialog',{class:'planner admin-dialog planner-dialog'+(wide?' planner-wide':'')}),body=e('div'),draft=formDraft(body,draftKey||document.defaultView.location.pathname+':'+document.defaultView.location.hash+':'+title);
+ const close=value=>{if(value===null){if(!draft.canClose())return;draft.remember();}else draft.clear();resolve(value);dialog.close();dialog.remove();};
+ dialog.append(e('div',{class:'planner-dialog-head'},e('h2',{},title),button(nt('Close'),()=>close(null),'quiet')),body);
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close(null);});dialog.addEventListener('close',()=>{if(dialog.isConnected){draft.remember();dialog.remove();resolve(null);}},{once:true});
+ document.body.append(dialog);Promise.resolve(build(body,close)).then(()=>draft.restore()).catch(error=>{body.replaceChildren(p(error.message,'notice error'));});dialog.showModal();
+});}
+
 export async function askText(title,label,value='',{multiline=false}={}){return panel(title,(body,close)=>{const f=field(label,value,v=>value=v,{multiline});body.append(f,button(nt('Save'),()=>close(value),''));f.querySelector('input,textarea').focus();});}
 export function askQuantity(title,label,value=1,{hint=''}={}){return panel(title,(body,close)=>{const input=e('input',{type:'text',inputmode:'decimal',value,'aria-label':label,required:true}),error=p('','planner-field-error'),form=e('form',{},e('label',{class:'planner-field'},e('span',{},label),input),hint?p(hint,'muted'):null,error,e('button',{type:'submit',class:'button primary'},nt('Use servings')));form.addEventListener('submit',event=>{event.preventDefault();try{const amount=quantity(input.value);if(amount<=0||amount>10000)throw new Error(nt('Enter a number greater than zero and at most 10,000.'));close(amount);}catch(value){error.textContent=value.message;input.focus();}});body.append(form);input.focus();});}
 export function confirm(title,text){return panel(title,(body,close)=>body.append(p(text),e('div',{class:'planner-actions'},button(nt('Cancel'),()=>close(false)),button(nt('Continue'),()=>close(true),''))));}

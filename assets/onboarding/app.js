@@ -539,4 +539,5 @@ async function init(){
  const check=async()=>{if(finished)return;if(Date.now()>=view.expiresAt){await expire(errorText.invitation_unavailable);return;}try{await api('view',{token});}catch(error){if(error.code==='invitation_unavailable')await expire(error.message);}};
  pollTimer=setInterval(check,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});window.addEventListener('pageshow',check);
 }
-init().catch(error=>{app.replaceChildren(opening('Document unavailable',error.message),notice('Contact Milan at milan@milangrubor.com if you need help.','error'));});
+export async function startInterface(){await init().catch(error=>{app.replaceChildren(opening('Document unavailable',error.message),notice('Contact Milan at milan@milangrubor.com if you need help.','error'));});}
+if(document.documentElement.dataset.mgInterfaceManaged!=='true')void startInterface();

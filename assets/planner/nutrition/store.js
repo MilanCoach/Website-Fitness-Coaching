@@ -17,6 +17,6 @@ export function createNutritionStore({api,getPWA,getData}){
  }
  async function loadMonth(month){const cached=months.get(month);if(cached?.epoch===epoch)return cached.value;const marker=epoch,{start,end}=monthBounds(month);const value=await api('week',{start,end,timeZone:zone()});if(marker!==epoch)return loadMonth(month);const result=overlay(value);months.set(month,{epoch,value:result});return result;}
  function overlay(summary){const result=clone(summary);for(const row of result.days||[])if(days.has(row.date)){row.day=clone(days.get(row.date));const agg=monthSummary([row.day]);row.totals=agg.days?agg.totals:null;row.status=agg.days?'with-entries':'unlogged';}return result;}
- function invalidate(){epoch++;months.clear();}
+ function invalidate(){epoch++;months.clear();for(const date of days.keys())if(!dirty.has(date))days.delete(date);}
  return {get,change,restore,flush,month:loadMonth,invalidate,peek:date=>days.get(date),pending:()=>dirty.size>0||!!saving,failed:()=>failure,subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},dispose(){disposed=true;days.clear();months.clear();dirty.clear();listeners.clear();},get epoch(){return epoch;}};
 }
