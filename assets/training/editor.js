@@ -1,3 +1,6 @@
+import {strongPlateCalculator} from './strong-calculators.js';
+import {strongWorkoutEditor} from './strong-editor.js';
+import {strongExercisePicker} from './strong-library.js';
 import {renderCoachProgramme} from './coach-programme.js';
 import {coachText} from './coach-copy.js';
 import {nutritionText as _mgText, nutritionMessage as _mgFormat} from '../planner/nutrition/locale.js';
@@ -9,7 +12,7 @@ import {tr} from './locale.js';
 
 export const action=(label,fn,{primary=false,icon=false}={})=>e('button',{type:'button',class:'training-action'+(primary?' training-primary':'')+(icon?' training-icon':''),onclick:safe(fn)},label);
 export function sheet(title,build,language='en'){
- return panel(title,(body,close)=>{const dialog=body.closest('dialog');dialog.classList.add('training-surface');dialog.querySelector('.planner-dialog-head button').textContent=tr(language,'close');return build(body,close);},{wide:true});
+ return panel(title,(body,close)=>{const dialog=body.closest('dialog');dialog.classList.add('training-surface');if(document.body.classList.contains('mg-client'))dialog.classList.add('training-strong');const closeButton=dialog.querySelector('.planner-dialog-head button');closeButton.textContent=dialog.classList.contains('training-strong')?'×':tr(language,'close');closeButton.setAttribute('aria-label',tr(language,'close'));return build(body,close);},{wide:true});
 }
 export function promptText(title,label,value='',language='en',multiline=false,submitLabel=null){
  return sheet(title,(body,close)=>{let text=value;const input=field(label,value,value=>text=value,{multiline});body.append(input,action(submitLabel||tr(language,'save'),()=>close(text)));input.querySelector('input,textarea').focus();},language);
@@ -21,7 +24,7 @@ export const confirmAction=(title,text,language='en')=>choose(title,[[true,tr(la
 export function noteBlock(title,note){return note?e('details',{class:'training-notes',open:true},e('summary',{},title),p(note,'planner-prose')):document.createDocumentFragment();}
 export const editedMark=(language='en')=>action('*',()=>sheet(tr(language,'edited'),body=>body.append(p(tr(language,'edited'))),language),{icon:true});
 export function markEdited(language='en'){const node=editedMark(language);node.setAttribute('aria-label',tr(language,'edited'));node.classList.add('training-edited');return node;}
-export async function exercisePicker({language='en',exerciseLanguage=language,custom=[],approved=[],onCustom,onDetails}={}){
+export async function exercisePicker({language='en',exerciseLanguage=language,custom=[],approved=[],onCustom,onDetails,multiple=false}={}){
  const t=key=>tr(language,key),muscleLabel=key=>t(key==='back'?'backMuscles':key);
  async function editExercise(exercise={}){
   const meta=exerciseMetadata(exercise);let name=exerciseName(exercise,exerciseLanguage)||'',type=exercise.type||'weighted',category=meta.category||'freeWeights',muscleGroups=[...meta.muscleGroups];
@@ -32,6 +35,7 @@ export async function exercisePicker({language='en',exerciseLanguage=language,cu
   },language);
   if(!result)return null;const saved=await onCustom(result)||result,index=custom.findIndex(row=>row.id===saved.id);if(index<0)custom.push(saved);else custom[index]=saved;return saved;
  }
+ if(document.body.classList.contains('mg-client'))return strongExercisePicker({language,exerciseLanguage,custom,approved,onCustom,onDetails,multiple,createExercise:name=>editExercise({name}),tools:{sheet,action}});
  return sheet(t('addExercise'),(body,close)=>{
   const dialog=body.closest('dialog');dialog.classList.add('training-exercise-picker');
   if(onCustom){const create=action(t('newExercise'),async()=>{const saved=await editExercise({name:search.value});if(saved)close(saved);});create.classList.add('training-picker-new');dialog.querySelector('.planner-dialog-head').prepend(create);}
@@ -58,6 +62,7 @@ function reorder(container,values,changed,render){
  for(const name of ['pointercancel','lostpointercapture'])container.addEventListener(name,clean);
 }
 export function workoutEditor({value,mode='template',actor='client',language='en',exerciseLanguage=language,weightUnit='kg',settings={},history=[],custom=[],pins=[],changed=()=>{},onTimer=()=>{},onExercise=()=>{},onCustom,onPin}={}){
+ if(actor==='client'&&!document.body.classList.contains('mg-workspace'))return strongWorkoutEditor({value,mode,language,exerciseLanguage,weightUnit,settings,history,custom,pins,changed,onTimer,onExercise,onCustom,onPin,tools:{action,sheet,promptText,exercisePicker,calculators}});
  if(mode==='reference')value=template(structuredClone(value),language);
  const t=key=>tr(language,key),readOnly=mode==='read'||mode==='reference',session=mode==='session'||mode==='read',root=e('div',{class:'training-editor'}),exercises=e('div',{class:'training-exercises'}),mass=massFactor(weightUnit),distanceUnit=settings.distanceUnit||'km',distance=distanceFactor(distanceUnit),timeUnit=settings.timeUnit||'s',time=timeFactor(timeUnit);
  const restState=new Map(),restControls=[],expanded=new Set([value.exercises[0]?.id]);let openRest=null;const compactCoach=actor==='coach'&&!readOnly&&!session&&document.body.classList.contains('mg-workspace');
@@ -107,6 +112,7 @@ export function workoutEditor({value,mode='template',actor='client',language='en
  render();if(session&&!readOnly){const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}for(const control of restControls)control.tick();},1000);timer.unref?.();}return root;
 }
 export function calculators(kind,{language='en',weightUnit='kg'}={}){
+ if(kind==='plates'&&document.body.classList.contains('mg-client'))return strongPlateCalculator({language,weightUnit,sheet,action});
  const t=key=>tr(language,key);return sheet(t('plates')+' / '+t('warmupCalc'),body=>{let mode=kind,total='',bar=weightUnit==='lb'?45:20,increment=weightUnit==='lb'?5:2.5;const tabs=e('div',{class:'training-row'}),result=e('div'),rounding=field(_mgText('Rounding increment'),increment,value=>increment=Number(value),{type:'number',min:.001,step:'any'});for(const id of ['plates','warmupCalc']){const control=action(t(id),()=>{mode=id;rounding.hidden=mode==='plates';result.replaceChildren();for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===control));});control.setAttribute('aria-pressed',String(mode===id));tabs.append(control);}rounding.hidden=mode==='plates';body.append(tabs,field(t('total')+' ('+weightUnit+')',total,value=>total=value,{type:'number',min:0,step:'any'}),field(t('bar')+' ('+weightUnit+')',bar,value=>bar=Number(value),{type:'number',min:0,step:'any'}),rounding,action(t('calculate'),()=>{const amount=numeric(total);if(amount==null||!Number.isFinite(bar)||bar<0||amount<bar)throw new Error(t('newValue'));result.replaceChildren();if(mode==='plates'){const load=plateLoad(amount,bar,weightUnit==='lb'?[45,35,25,10,5,2.5]:undefined);result.append(e('h3',{},t('perSide')),p(load.plates.map(row=>row.count+' × '+row.weight+' '+weightUnit).join(' · ')||'—'));if(load.remainder)result.append(p(t('remainder')+': '+load.remainder+' '+weightUnit));}else{if(!Number.isFinite(increment)||increment<=0)throw new Error(t('newValue'));for(const row of warmupLoad(amount))result.append(p(rounded(Math.max(bar,Math.round(row.weight/increment)*increment))+' '+weightUnit+' × '+row.reps));result.append(p(_mgText('Warm-up amounts are estimates. Check equipment and adjust before prescribing.'),'muted'));}}),result);},language);
 }
 

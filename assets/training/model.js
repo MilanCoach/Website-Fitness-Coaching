@@ -1,6 +1,7 @@
 import {nutritionText as _mgText} from '../planner/nutrition/locale.js';
 import {normalizeLanguage} from '../i18n/core.js';
 import {matchExercise,CATEGORIES,MUSCLE_GROUPS} from './catalogue.js';
+import {normaliseHomeEntry} from '../planner/home-model.js';
 // Training snapshots use canonical kg, metres and seconds. Display units never rewrite history.
 export const copy = value => structuredClone(value);
 export const id = () => crypto.randomUUID();
@@ -36,6 +37,8 @@ export const legacyExerciseId=name=>'legacy:'+text(name,200).normalize('NFKC').t
 export function setRow(value={}) {
  const row={id:text(value.id,100)||id(),type:SET_TYPES.includes(value.type)?value.type:'normal',completed:value.completed===true};
  for(const key of VALUES){row[key]=numeric(value[key],key==='rpe'?10:key==='reps'?10000:1e7);}
+ if(value.restHidden===true)row.restHidden=true;
+ if(value.restSeconds!=null)row.restSeconds=numeric(value.restSeconds,86400);
  return row;
 }
 export function columns(type) {
@@ -107,7 +110,16 @@ export function normaliseSession(value) {
  result.source=value.source?{kind:['coach','personal'].includes(value.source.kind)?value.source.kind:'personal',id:text(value.source.id,100),versionId:text(value.source.versionId,100)||null,templateVersion:text(value.source.templateVersion,150)||null,name:text(value.source.name,200)}:null;
  result.startingTemplate=value.startingTemplate?template(value.startingTemplate):null;
  result.workoutNote=text(value.workoutNote);result.report=text(value.report);result.timer=value.timer?{endAt:numeric(value.timer.endAt,1e15),remaining:numeric(value.timer.remaining,86400),exerciseId:text(value.timer.exerciseId,100),...(value.timer.setId?{setId:text(value.timer.setId,100)}:{}),...(value.timer.durationSeconds!=null?{durationSeconds:numeric(value.timer.durationSeconds,86400)}:{}),paused:value.timer.paused===true}:null;
+ if(value.programmeDecision){const decision=value.programmeDecision;if(!['rotation','calendar'].includes(decision.mode))error('Invalid programme mode.');const expectedDate=text(decision.expectedDate,10);if(expectedDate&&!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate))error('Invalid programme date.');result.programmeDecision={mode:decision.mode,expectedTemplateId:text(decision.expectedTemplateId,150),expectedDate,afterTemplateId:text(decision.afterTemplateId,150),advance:decision.advance!==false};}
+ if(value.cardioEntries!=null){if(!Array.isArray(value.cardioEntries)||value.cardioEntries.length>100)error('Use at most 100 cardio entries per workout.');const seen=new Set();result.cardioEntries=value.cardioEntries.map(entry=>{const key=text(entry.id,100);if(!key||seen.has(key))error('Cardio entries need unique identifiers.');seen.add(key);return {id:key,...normaliseHomeEntry('cardio',{...entry,date:result.date})};});}
  for(const exercise of result.exercises)for(const set of exercise.setRows)if(set.completed&&!validCompleted(exercise,set))error(_mgText("Complete the values for each checked set, or uncheck it."));
+ return result;
+}
+export function trainingSettings(value={}){
+ const result={id:'settings',defaultRestSeconds:Number(value.defaultRestSeconds??90),restEnabled:value.restEnabled!==false,timeUnit:value.timeUnit==='min'?'min':'s',distanceUnit:['m','km','mi','yd'].includes(value.distanceUnit)?value.distanceUnit:'km'};
+ if(!Number.isFinite(result.defaultRestSeconds)||result.defaultRestSeconds<0||result.defaultRestSeconds>86400)error('Invalid rest duration.');
+ if(value.folders!=null){if(!Array.isArray(value.folders)||value.folders.length>100)error('Use at most 100 folders.');const seen=new Set();result.folders=value.folders.map(folder=>{const key=text(folder.id,200),name=text(folder.name,200);if(!key||!name||seen.has(key))error('Invalid folder.');seen.add(key);return {id:key,name,collapsed:folder.collapsed===true};});}
+ if(value.folderOrder!=null){if(!Array.isArray(value.folderOrder)||value.folderOrder.length>102)error('Invalid folder order.');result.folderOrder=[...new Set(value.folderOrder.map(key=>text(key,210)).filter(Boolean))];}
  return result;
 }
 export function editedMarkers(previous,next) {
@@ -117,7 +129,7 @@ export function editedMarkers(previous,next) {
   if(!old||old.exerciseId!==exercise.exerciseId||old.type!==exercise.type||old.setRows.length!==exercise.setRows.length||old.group!==exercise.group||old.sessionNote!==exercise.sessionNote||JSON.stringify(old.notes)!==JSON.stringify(exercise.notes)||JSON.stringify(old.setRows.map(row=>row.id))!==JSON.stringify(exercise.setRows.map(row=>row.id))){if(!markers.exercises.includes(exercise.id))markers.exercises.push(exercise.id);}
   for(const set of exercise.setRows){const was=old?.setRows.find(row=>row.id===set.id);if(was){const fields=[...VALUES,'type','completed'].filter(key=>was[key]!==set[key]);if(fields.length)markers.sets[set.id]=[...new Set([...(markers.sets[set.id]||[]),...fields])];}}
  }
- if(previous.name!==next.name||previous.startedAt!==next.startedAt||previous.durationSeconds!==next.durationSeconds||previous.workoutNote!==next.workoutNote||previous.report!==next.report||JSON.stringify(previous.exercises.map(row=>row.id))!==JSON.stringify(next.exercises.map(row=>row.id)))markers.workout=true;
+ if(previous.name!==next.name||previous.startedAt!==next.startedAt||previous.durationSeconds!==next.durationSeconds||previous.workoutNote!==next.workoutNote||previous.report!==next.report||JSON.stringify(previous.cardioEntries||[])!==JSON.stringify(next.cardioEntries||[])||JSON.stringify(previous.exercises.map(row=>row.id))!==JSON.stringify(next.exercises.map(row=>row.id)))markers.workout=true;
  return markers;
 }
 export const completeSets=session=>session.exercises.flatMap(exercise=>exercise.setRows.filter(set=>validCompleted(exercise,set)).map(set=>({exercise,set})));

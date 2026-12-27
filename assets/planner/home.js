@@ -1,3 +1,4 @@
+import {nextWorkout,programmeMode} from '../training/programme.js';
 import {recordChart} from './record-chart.js';
 import {e,p,button,field,panel,safe,validateFields,confirm} from './ui.js';
 import {icon} from './icons.js';
@@ -14,7 +15,8 @@ export async function homePage(content,{data,api,navigate,openCheckin,openTempla
  const schedule=homeSchedule(status?.schedule||data.profile.preferences.homeSchedule),now=new Date(),formatDate=value=>new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(new Date(value+'T12:00'));
  schedule.cardio=cardioPrescription(schedule,state);
  const card=status?scheduleCard(status,{language,api,refresh,openRetrospective,beforeChange:beforeScheduleChange}):null;if(card)content.append(card);
- const tasks=data.departure?[]:homeTasks({schedule,state,checkins:data.checkins,checkinSummary:data.checkinSummary,now,prescribed:status?.workouts}),pending=tasks.filter(row=>!row.complete&&!(row.kind==='checkin'&&content.querySelector('[data-notification-type=checkin],[data-notification-type=checkinFollowup]'))),done=tasks.filter(row=>row.complete),today=e('section',{class:'home-section home-today'},e('h2',{},t('today')));
+ const rotation=programmeMode(schedule)==='rotation'?nextWorkout(state,data.profile.preferences,status):null;
+ const tasks=data.departure?[]:homeTasks({schedule,state,checkins:data.checkins,checkinSummary:data.checkinSummary,now,prescribed:rotation?[rotation]:status?.workouts}),pending=tasks.filter(row=>!row.complete&&!(row.kind==='checkin'&&content.querySelector('[data-notification-type=checkin],[data-notification-type=checkinFollowup]'))),done=tasks.filter(row=>row.complete),today=e('section',{class:'home-section home-today'},e('h2',{},t('today')));
  const openTask=row=>row.kind==='weight'?record('weight'):row.kind==='checkin'?openCheckin():openTemplate(row.entry||row.templateId);
  const taskRow=row=>e('button',{type:'button',class:'home-task'+(row.complete?' home-task-complete':''),onclick:safe(()=>openTask(row))},e('span',{class:'home-task-circle','aria-hidden':'true'},row.complete?icon('check'):null),e('span',{},row.label||t(row.key)),icon('chevron'));
  today.append(...pending.map(taskRow));if(!tasks.length)today.append(p(t('nothing'),'muted'));

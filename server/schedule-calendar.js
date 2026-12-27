@@ -27,6 +27,7 @@ async function baseWorkouts(versions,calendar,date,timeZone){
  return entries;
 }
 export async function scheduledWorkouts(versions,calendar,date,timeZone){
+ if(calendarPrescription(calendar,date,timeZone).schedule.trainingMode==='rotation')return [];
  const overrides=(calendar.state?.overrides||[]).filter(row=>!row.undone);
  // Track the original occurrence through later client shifts, rather than
  // suppressing only its former display date and accidentally duplicating it.

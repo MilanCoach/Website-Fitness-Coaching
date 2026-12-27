@@ -1,6 +1,6 @@
-import {normaliseHomeEntry} from '../assets/planner/home-model.js';
+import {normaliseHomeEntry,cardioEntries} from '../assets/planner/home-model.js';
 import {fail,hash,clean} from './onboarding-core.js';
-import {template,normaliseSession,exerciseDefinition,notes,editedMarkers,copy,summary,csv,day} from '../assets/training/model.js';
+import {template,normaliseSession,exerciseDefinition,notes,editedMarkers,copy,summary,csv,day,trainingSettings} from '../assets/training/model.js';
 import {matchExercise} from '../assets/training/catalogue.js';
 
 const kinds=['session','template','draft','exercise','pin','settings','request','weight','cardio'];
@@ -23,7 +23,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   const of=kind=>all.filter(row=>row.kind===kind&&!row.value.deleted).map(row=>row.value);
   const legacyRows=((await db(env).prepare('SELECT snapshot FROM planner_workout_sets WHERE client_id=?1 ORDER BY date,identity').bind(clientId).all()).results||[]).map(row=>{const set=JSON.parse(row.snapshot);return {...set,exerciseId:matchExercise(set.exercise)?.id||'legacy:'+String(set.exercise||'').trim().toLowerCase()};});
   const adopted=new Set(all.filter(row=>row.kind==='session').flatMap(row=>row.value.legacyIdentities||[])),legacy=legacyRows.filter(row=>!adopted.has(row.identity));
-  return {...await programme(env,clientId),sessions:of('session'),bodyWeights:of('weight'),cardioLogs:of('cardio'),templates:of('template'),archivedTemplates:all.filter(row=>row.kind==='template'&&row.value.deleted).map(row=>row.value),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
+  return {...await programme(env,clientId),sessions:of('session'),bodyWeights:of('weight'),cardioLogs:cardioEntries({cardioLogs:of('cardio'),sessions:of('session')}),templates:of('template'),archivedTemplates:all.filter(row=>row.kind==='template'&&row.value.deleted).map(row=>row.value),drafts:of('draft'),exercises:of('exercise'),pins:of('pin'),requests:of('request'),settings:of('settings')[0]||{id:'settings',revision:0,defaultRestSeconds:90,restEnabled:true,distanceUnit:'km'},legacy,tombstones:all.filter(row=>row.value.deleted).map(row=>({kind:row.kind,id:row.value.id,revision:row.value.revision}))};
  }
  function protect(snapshot,reference){
   snapshot.notes={...notes(snapshot.notes),coach:reference?.notes?.coach||''};
@@ -37,6 +37,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   if(kind==='weight'||kind==='cardio'){snapshot={id,...normaliseHomeEntry(kind,value,now())};
   }else if(kind==='session'){
    snapshot=normaliseSession({...value,id});if(previous?.status==='complete'&&snapshot.status!=='complete')fail('training_completed',409);
+   if(snapshot.cardioEntries)for(const entry of snapshot.cardioEntries)normaliseHomeEntry('cardio',entry,now());
    if(previous&&JSON.stringify(snapshot.source)!==JSON.stringify(previous.source))fail('training_source_changed',409);
    if(previous?.historicalDate&&snapshot.historicalDate!==previous.historicalDate)fail('training_historical_date_changed',409);
    if(snapshot.historicalDate&&!deleted){const duplicate=await db(env).prepare("SELECT id FROM training_items WHERE client_id=?1 AND kind='session' AND deleted=0 AND date=?2 AND id<>?3 AND json_extract(snapshot,'$.source.kind')='coach' AND json_extract(snapshot,'$.source.id')=?4 AND (state='complete' OR json_extract(snapshot,'$.historicalDate') IS NOT NULL)").bind(clientId,snapshot.date,id,snapshot.source?.id||'').first();if(duplicate)fail('training_retrospective_exists',409);}
@@ -56,7 +57,7 @@ export function createTraining({now=()=>Date.now(),store}={}){
   }else if(kind==='exercise'){
    snapshot=exerciseDefinition({...value,id});
   }else if(kind==='pin'){snapshot={id,note:clean(value.note||'',12000)};
-  }else if(kind==='settings'){snapshot={id,defaultRestSeconds:Number(value.defaultRestSeconds??90),restEnabled:value.restEnabled!==false,timeUnit:value.timeUnit==='min'?'min':'s',distanceUnit:['m','km','mi','yd'].includes(value.distanceUnit)?value.distanceUnit:'km'};if(!Number.isFinite(snapshot.defaultRestSeconds)||snapshot.defaultRestSeconds<0||snapshot.defaultRestSeconds>86400)fail('training_invalid',400);
+  }else if(kind==='settings'){snapshot={...trainingSettings(value),id};
   }else{
    const source=value.source;if(!source?.versionId)fail('training_invalid',400);
    const base=await store.version(env,source.versionId,clientId),original=base.plan.routines.find(row=>row.id===source.id);if(!original)fail('template_not_found',404);
