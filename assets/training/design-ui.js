@@ -11,7 +11,7 @@ export function shortDuration(seconds){return Number(seconds)<60?Math.round(Numb
 export function bpmText(value){return value?.bpmMin&&value?.bpmMax?value.bpmMin+'–'+value.bpmMax+' BPM':value?.bpmMin?'≥ '+value.bpmMin+' BPM':value?.bpmMax?'≤ '+value.bpmMax+' BPM':'';}
 export function singleWorkoutNote(value,{language='en',onChange,disabled=false}={}){const input=e('input',{type:'text',class:'strong-workout-note',value:value.workoutNote||'',placeholder:designText('notePlaceholder',language),'aria-label':tr(language,'workoutNote'),maxlength:12000,disabled:disabled||!onChange});input.oninput=()=>{if(input.isConnected)onChange?.(input.value);};return input;}
 export function setText(exercise,set,weightUnit='kg',settings={}){
- if(!set)return '—';const mass=massFactor(weightUnit);
+ if(!set)return '—';weightUnit=exercise.displayWeightUnit||weightUnit;const mass=massFactor(weightUnit);
  if(exercise.type==='weighted')return rounded(set.weightKg/mass)+' '+weightUnit+' × '+set.reps;
  if(exercise.type==='assisted')return rounded(set.assistanceKg/mass)+' '+weightUnit+' × '+set.reps;
  if(['bodyweight','reps'].includes(exercise.type))return String(set.reps);
@@ -24,7 +24,7 @@ export function summaryStats(value,{language='en',weightUnit='kg',prs=0,onDurati
 }
 export function compactWorkout(value,{language='en',exerciseLanguage=language,weightUnit='kg',settings={},prs=0,onOpen,onDuration}={}){
  const t=key=>tr(language,key),card=e('section',{class:'strong-summary-card'},e('h3',{},value.name),p(formatTrainingDate(value.date,language),'strong-date'),summaryStats(value,{language,weightUnit,prs,onDuration})),grid=e('div',{class:'strong-summary-grid'},e('strong',{},t('exercise')),e('strong',{},designText('bestSet',language)));
- for(const exercise of value.exercises){const sets=exercise.setRows.filter(set=>set.completed);if(!sets.length)continue;const best=[...sets].sort((a,b)=>(b.weightKg||b.assistanceKg||b.distanceM||b.seconds||1)*(b.reps||1)-(a.weightKg||a.assistanceKg||a.distanceM||a.seconds||1)*(a.reps||1))[0],name=sets.length+' × '+exerciseName(exercise,exerciseLanguage),title=onOpen?e('button',{type:'button',onclick:onOpen,title:name},name):e('span',{title:name},name);grid.append(title,e('span',{},setText(exercise,best,weightUnit,settings)));}
+ for(const exercise of value.exercises){const sets=exercise.setRows.filter(set=>set.completed);if(!sets.length)continue;const best=[...sets].sort((a,b)=>exercise.type==='assisted'?(a.assistanceKg??Infinity)-(b.assistanceKg??Infinity)||(b.reps||0)-(a.reps||0):exercise.type==='time'?(b.seconds||0)-(a.seconds||0):exercise.type==='distance'?(b.distanceM||0)-(a.distanceM||0):exercise.type==='weighted'?(b.weightKg||0)*(b.reps||0)-(a.weightKg||0)*(a.reps||0):(b.reps||0)-(a.reps||0))[0],name=sets.length+' × '+exerciseName(exercise,exerciseLanguage),title=onOpen?e('button',{type:'button',onclick:onOpen,title:name},name):e('span',{title:name},name);grid.append(title,e('span',{},setText(exercise,best,weightUnit,settings)));}
  card.append(grid);
  if(value.cardioEntries?.length)card.append(cardioSummary(value.cardioEntries,language));return card;
 }
@@ -49,6 +49,7 @@ export function monthControls(state,render,{language='en',sheet,action}={}){
 }
 
 Object.assign(paths,{
+ link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',dots:'M5 12h.01M12 12h.01M19 12h.01',
  check:'m4 12 5 5L20 6',copy:'M8 8h13v13H8zM4 16H3V3h13v1',send:'M3 3l18 9-18 9 4-9zm4 9h14',
  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
  note:'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h4',

@@ -1,6 +1,10 @@
 import {normalizeLanguage} from '../i18n/core.js';
 
 const words={
+ exercisePreferences:['Preferences','Einstellungen','Préférences','Podešavanja'],
+ weightUnit:['Weight unit','Gewichtseinheit','Unité de charge','Jedinica težine'],
+ exerciseGroup:['Superset / circuit','Supersatz / Zirkel','Superset / circuit','Superserija / krug'],
+ assistanceShort:['Assist.','Hilfe','Aide','Pomoć'],
  targetBpm:['Target BPM','Zielpuls · BPM','BPM visés','Ciljani BPM'],
  summaryTitle:['Summary','Zusammenfassung','Bilan','Pregled'],
  dateOnly:['Date','Datum','Date','Datum'],

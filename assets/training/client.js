@@ -6,7 +6,7 @@ import {exerciseMetadata} from './catalogue.js';
 import {workoutCelebration} from './strong-review.js';
 import {nutritionText as _mgText, nutritionMessage as _mgFormat} from '../planner/nutrition/locale.js';
 import {e,p,field,selectField,downloadBlob,showError,validateFields} from '../planner/ui.js';
-import {action,sheet,choose,promptText,confirmAction,workoutEditor,noteBlock,exercisePicker} from './editor.js';
+import {action,sheet,choose,promptText,confirmAction,workoutEditor,noteBlock,exercisePicker,editCustomExercise} from './editor.js';
 import {historyView,statisticsView,workoutDetails,cardioHistoryView,totals,metricLabel,metricValue} from './strong-review.js';
 import {copy,id,template,rounded,validCompleted,startWorkout,structure,reusable,normaliseSession,completeSets,summary,sessionRecords,legacySessions,csv,day,exerciseName,sessionDate} from './model.js';
 import {tr} from './locale.js';
@@ -270,10 +270,22 @@ export function createTrainingClient({api,getPWA=()=>null,onChanged=async()=>{},
   for(const draft of state.drafts.filter(row=>!state.coachTemplates.some(entry=>entry.id===row.id)))container.append(e('section',{class:'training-template-card'},p(draft.name+' · '+t('draft')),action(t('copy'),()=>personalCopy(draft,draft.source)),action(t('restore'),async()=>{if(await confirmAction(t('restore'),t('restoreConfirm'),language())){await mutate('draft',draft,{deleted:true});render();}})));
  }
  async function openHistory(value){return workoutDetails(value,{language:language(),exerciseLanguage:exerciseLanguage(),weightUnit:weightUnit(),settings:settings(),history:sessions(),cardioRows:cardioEntries(state).filter(row=>row.sessionId===value.id),onNote:readOnly()||value.legacy?null:text=>{const row=record('session',value);row.value.workoutNote=text;touch(row);},onDuration:readOnly()||value.legacy?null:()=>editRecordedDuration(value),onEdit:readOnly()?null:async value=>{document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());if(value.legacy){const adopted={...copy(value),id:id(),revision:0};delete adopted.legacy;openSession(adopted);}else openSession(value);},onDelete:readOnly()?null:async value=>{if(!await confirmAction(t('remove'),t('removeConfirm'),language()))return;if(value.legacy){const adopted={...copy(value),id:id(),revision:0};delete adopted.legacy;await mutate('session',adopted,{deleted:true});}else await mutate('session',value,{deleted:true});document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());await refresh();},onCopy:readOnly()?null:value=>personalCopy(value),onRequest:!readOnly()&&value.source?.kind==='coach'&&structure(value)!==structure(value.startingTemplate||value)?value=>requestChanges(value.source,reusable(value)):null});}
- function exerciseDetails(exercise){return sheet(exerciseName(exercise,exerciseLanguage()),body=>body.append(statisticsView({sessions:sessions(),language:language(),exerciseLanguage:exerciseLanguage(),weightUnit:weightUnit(),settings:settings(),exerciseId:exercise.exerciseId||exercise.id,exercise})),language());}
+ async function exerciseDetails(exercise){
+  const custom=state.exercises.find(row=>row.id===(exercise.exerciseId||exercise.id));
+  const result=await sheet(exerciseName(exercise,exerciseLanguage()),(body,close)=>{
+   const dialog=body.closest('dialog');dialog.classList.add('strong-exercise-details');
+   if(custom&&!readOnly())dialog.querySelector('.planner-dialog-head').append(action(t('edit'),()=>close('edit')));
+   body.append(statisticsView({sessions:sessions(),language:language(),exerciseLanguage:exerciseLanguage(),weightUnit:exercise.displayWeightUnit||weightUnit(),settings:settings(),exerciseId:exercise.exerciseId||exercise.id,exercise}));
+  },language());
+  if(result==='edit'){
+   const updated=await editCustomExercise(custom,{language:language(),exerciseLanguage:exerciseLanguage(),custom:state.exercises,onCustom:value=>mutate('exercise',{...value,revision:state.exercises.find(row=>row.id===value.id)?.revision||0})});
+   return exerciseDetails(updated||exercise);
+  }
+  return result;
+ }
  async function downloadTemplate(entry){const input={id:entry.id,source:entry.kind==='personal'?'personal':'coach',...(entry.kind==='personal'?{revision:entry.revision}:{templateVersion:entry.templateVersion})};let result;if(pwa())result=await pwa().file('training-pdf',input);else{const response=await fetch('/api/onboarding/client/training-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store'});if(!response.ok)throw new Error(_mgText("The template could not be downloaded. Try again when online."));result={blob:await response.blob(),name:entry.template.name+'.pdf'};}downloadBlob(result.blob,result.name);}
  async function exportHistory(){await flush();downloadBlob(new Blob([csv(state.sessions,state.legacy)],{type:'text/csv;charset=utf-8'}),'training-history.csv');}
- function trainingSettings(){return sheet(t('settings'),(body,close)=>{const value=copy(settings());body.append(field(t('defaultRest'),value.defaultRestSeconds,text=>value.defaultRestSeconds=Number(text),{type:'number',min:0,step:1}),selectField(t('time'),value.timeUnit||'s',[['s','s'],['min','min']],text=>value.timeUnit=text),selectField(t('distanceUnit'),value.distanceUnit||'km',[['km','km'],['mi','mi'],['m','m'],['yd','yd']],text=>value.distanceUnit=text),action(t('save'),async()=>{validateFields(body);await mutate('settings',{...value,id:'settings'});close();}));},language());}
+ function trainingSettings(){return sheet(t('settings'),(body,close)=>{const value=copy(settings());body.append(field(t('defaultRest'),value.defaultRestSeconds,text=>value.defaultRestSeconds=Number(text),{type:'number',min:0,step:1}),selectField(t('time'),value.timeUnit||'s',[['s','s'],['min','min']],text=>value.timeUnit=text),selectField(t('distanceUnit'),value.distanceUnit||'km',[['km','km'],['mi','mi'],['m','m'],['yd','yd']],text=>value.distanceUnit=text),action(t('save'),async()=>{validateFields(body);await mutate('settings',{...value,id:'settings'});close();},{primary:true}));},language());}
  async function refresh(){await flush();state=await api('training-state');render();}
  async function retrospective(entry,date){
   if(readOnly())return;await flush();

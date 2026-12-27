@@ -9,13 +9,14 @@ import {copy,id,template,setRow,normaliseExercise,exerciseDefinition,exerciseNam
 import {searchExercises,exerciseMetadata,MUSCLE_GROUPS,CATEGORIES} from './catalogue.js';
 import {inlineRest,durationText} from './rest.js';
 import {tr} from './locale.js';
+import {trainingIcon} from './design-ui.js';
 
-export const action=(label,fn,{primary=false,icon=false}={})=>e('button',{type:'button',class:'training-action'+(primary?' training-primary':'')+(icon?' training-icon':'')+(label==='⋯'?' training-overflow-menu':''),onclick:safe(fn)},label);
+export const action=(label,fn,{primary=false,icon=false}={})=>e('button',{type:'button',class:'training-action'+(primary?' training-primary':'')+(icon?' training-icon':'')+(label==='⋯'?' training-overflow-menu':''),onclick:safe(fn)},label==='⋯'&&document.body.classList.contains('mg-client')?[trainingIcon('dots'),e('span',{class:'training-overflow-glyph','aria-hidden':'true'},label)]:label);
 export function sheet(title,build,language='en'){
  return panel(title,(body,close)=>{const dialog=body.closest('dialog');dialog.classList.add('training-surface');if(document.body.classList.contains('mg-client'))dialog.classList.add('training-strong');const closeButton=dialog.querySelector('.planner-dialog-head button');closeButton.textContent=dialog.classList.contains('training-strong')?'×':tr(language,'close');closeButton.setAttribute('aria-label',tr(language,'close'));return build(body,close);},{wide:true});
 }
 export function promptText(title,label,value='',language='en',multiline=false,submitLabel=null){
- return sheet(title,(body,close)=>{let text=value;const input=field(label,value,value=>text=value,{multiline});body.append(input,action(submitLabel||tr(language,'save'),()=>close(text)));input.querySelector('input,textarea').focus();},language);
+ return sheet(title,(body,close)=>{let text=value;const input=field(label,value,value=>text=value,{multiline});body.append(input,action(submitLabel||tr(language,'save'),()=>close(text),{primary:document.body.classList.contains('mg-client')}));input.querySelector('input,textarea').focus();},language);
 }
 export function choose(title,options,language='en',message=''){
  return sheet(title,(body,close)=>{if(message)body.append(p(message));for(const [key,label]of options)body.append(action(label,()=>close(key)));},language);
@@ -24,17 +25,20 @@ export const confirmAction=(title,text,language='en')=>choose(title,[[true,tr(la
 export function noteBlock(title,note){return note?e('details',{class:'training-notes',open:true},e('summary',{},title),p(note,'planner-prose')):document.createDocumentFragment();}
 export const editedMark=(language='en')=>action('*',()=>sheet(tr(language,'edited'),body=>body.append(p(tr(language,'edited'))),language),{icon:true});
 export function markEdited(language='en'){const node=editedMark(language);node.setAttribute('aria-label',tr(language,'edited'));node.classList.add('training-edited');return node;}
-export async function exercisePicker({language='en',exerciseLanguage=language,custom=[],approved=[],onCustom,onDetails,multiple=false}={}){
+export async function editCustomExercise(exercise={}, {language='en',exerciseLanguage=language,custom=[],onCustom}={}){
  const t=key=>tr(language,key),muscleLabel=key=>t(key==='back'?'backMuscles':key);
- async function editExercise(exercise={}){
   const meta=exerciseMetadata(exercise);let name=exerciseName(exercise,exerciseLanguage)||'',type=exercise.type||'weighted',category=meta.category||'freeWeights',muscleGroups=[...meta.muscleGroups];
   const result=await sheet(exercise.id?t('edit'):t('custom'),(body,close)=>{
    body.append(field(t('name'),name,value=>name=value,{required:true}),selectField(t('category'),category,CATEGORIES.map(key=>[key,t(key)]),value=>category=value),selectField(t('weightMode'),type,TYPES.map(key=>[key,t(key)]),value=>type=value));
    const groups=e('fieldset',{class:'training-muscle-choices'},e('legend',{},t('muscleGroup')));
-   for(const key of MUSCLE_GROUPS){const input=e('input',{type:'checkbox',value:key});input.checked=muscleGroups.includes(key);input.onchange=()=>muscleGroups=input.checked?[...new Set([...muscleGroups,key])]:muscleGroups.filter(value=>value!==key);groups.append(e('label',{},input,muscleLabel(key)));}body.append(groups,action(t('save'),()=>{validateFields(body);close(exerciseDefinition({...exercise,id:exercise.id||id(),name:name.trim(),type,category,muscleGroups,names:{...exercise.names,en:exercise.names?.en||name.trim(),[exerciseLanguage]:name.trim()}}));}));
+   for(const key of MUSCLE_GROUPS){const input=e('input',{type:'checkbox',value:key});input.checked=muscleGroups.includes(key);input.onchange=()=>muscleGroups=input.checked?[...new Set([...muscleGroups,key])]:muscleGroups.filter(value=>value!==key);groups.append(e('label',{},input,muscleLabel(key)));}body.append(groups,action(t('save'),()=>{validateFields(body);close(exerciseDefinition({...exercise,id:exercise.id||id(),name:name.trim(),type,category,muscleGroups,names:{...exercise.names,en:exercise.names?.en||name.trim(),[exerciseLanguage]:name.trim()}}));},{primary:document.body.classList.contains('mg-client')}));
   },language);
-  if(!result)return null;const saved=await onCustom(result)||result,index=custom.findIndex(row=>row.id===saved.id);if(index<0)custom.push(saved);else custom[index]=saved;return saved;
+  if(!result||!onCustom)return null;const saved=await onCustom(result)||result,index=custom.findIndex(row=>row.id===saved.id);if(index<0)custom.push(saved);else custom[index]=saved;return saved;
  }
+
+export async function exercisePicker({language='en',exerciseLanguage=language,custom=[],approved=[],onCustom,onDetails,multiple=false}={}){
+ const t=key=>tr(language,key),muscleLabel=key=>t(key==='back'?'backMuscles':key);
+ const editExercise=(exercise={})=>editCustomExercise(exercise,{language,exerciseLanguage,custom,onCustom});
  if(document.body.classList.contains('mg-client'))return strongExercisePicker({language,exerciseLanguage,custom,approved,onCustom,onDetails,multiple,createExercise:name=>editExercise({name}),tools:{sheet,action}});
  return sheet(t('addExercise'),(body,close)=>{
   const dialog=body.closest('dialog');dialog.classList.add('training-exercise-picker');
