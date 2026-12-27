@@ -1,4 +1,4 @@
-import {trainingIcon,setText} from './design-ui.js';
+import {actionMenu,trainingIcon,setText} from './design-ui.js';
 import {e,p,field,validateFields,showError} from '../planner/ui.js';
 import {copy,id,setRow,normaliseExercise,exerciseName,columns,validCompleted,numeric,rounded,massFactor,distanceFactor,timeFactor,latestExercise,SET_TYPES} from './model.js';
 import {tr} from './locale.js';
@@ -32,21 +32,38 @@ export function strongWorkoutEditor({value,mode='template',language='en',exercis
   const previous=latestExercise(history,selected.id,value.startedAt||Infinity);if(previous)for(const [i,set]of replacement.setRows.entries())for(const key of columns(replacement.type))set[key]=previous.setRows.filter(row=>validCompleted(previous,row))[i]?.[key]??null;
   value.exercises[value.exercises.indexOf(exercise)]=replacement;notify();render();
  }
- function exerciseMenu(exercise){return sheet(exerciseName(exercise,exerciseLanguage),(body,close)=>{
+ function exerciseMenu(exercise,anchor){return actionMenu(sheet,anchor,exerciseName(exercise,exerciseLanguage),(body,close,item)=>{
+ const option=(icon,label,fn)=>item(icon,action(label,fn));
   const key=session?'session':'client',text=session?exercise.sessionNote:exercise.notes.client,pinned=pins.find(row=>row.id===exercise.exerciseId)?.note;
-  body.append(action(t('replace'),()=>{close();return replace(exercise);}),action(text?d('deleteNote'):d('addNote'),()=>{close();return text?removeNote(exercise,key):editNote(exercise,key);}));
-  if(onPin)body.append(action(pinned?d('deletePinned'):t('pin'),()=>{close();return pinned?removeNote(exercise,'pinned'):editNote(exercise,'pinned');}));
-  body.append(action(t('rest'),()=>{close();return sheet(t('rest'),(area,done)=>{let seconds=exercise.restSeconds??90;area.append(field(t('restSeconds'),seconds,text=>seconds=numeric(text,86400),{type:'number',min:0,max:86400,step:1}),action(t('save'),()=>{validateFields(area);exercise.restSeconds=seconds;for(const set of exercise.setRows){delete set.restHidden;delete set.restSeconds;restStates.delete(exercise.id+':'+set.id);}notify();render();done();},{primary:true}));},language);}));
-  body.append(field(t('group'),exercise.group,text=>{exercise.group=text;notify();},{placeholder:t('ungrouped')}));
-  for(const [delta,key]of [[-1,'up'],[1,'down']]){const button=action(t(key),()=>{close();move(exercise,delta);});button.disabled=value.exercises.indexOf(exercise)+delta<0||value.exercises.indexOf(exercise)+delta>=value.exercises.length;body.append(button);}
-  body.append(action(t('plates'),()=>{close();return calculators('plates',{language,weightUnit});}),action(t('warmupCalc'),()=>{close();return calculators('warmupCalc',{language,weightUnit});}),action(t('remove'),()=>{close();removeExercise(exercise);}));
+  body.append(option(text?'trash':'note',text?d('deleteNote'):d('addNote'),()=>{close();return text?removeNote(exercise,key):editNote(exercise,key);}));
+  if(onPin)body.append(option(pinned?'trash':'pin',pinned?d('deletePinned'):t('pin'),()=>{close();return pinned?removeNote(exercise,'pinned'):editNote(exercise,'pinned');}));
+  body.append(option('clock',t('rest'),()=>{close();return sheet(t('rest'),(area,done)=>{let seconds=exercise.restSeconds??90;area.append(field(t('restSeconds'),seconds,text=>seconds=numeric(text,86400),{type:'number',min:0,max:86400,step:1}),action(t('save'),()=>{validateFields(area);exercise.restSeconds=seconds;for(const set of exercise.setRows){delete set.restHidden;delete set.restSeconds;restStates.delete(exercise.id+':'+set.id);}notify();render();done();},{primary:true}));},language);}));
+  body.append(option('replace',t('replace'),()=>{close();return replace(exercise);}));
+  for(const [delta,key]of [[-1,'up'],[1,'down']]){const button=option(key==='up'?'up':'down',t(key),()=>{close();move(exercise,delta);});button.disabled=value.exercises.indexOf(exercise)+delta<0||value.exercises.indexOf(exercise)+delta>=value.exercises.length;if(!button.disabled)body.append(button);}
+  body.append(option('plate',t('plates'),()=>{close();return calculators('plates',{language,weightUnit});}),option('chart',t('warmupCalc'),()=>{close();return calculators('warmupCalc',{language,weightUnit});}),option('trash',t('remove'),()=>{close();removeExercise(exercise);}));
  },language);}
- function setMenu(exercise,set){return sheet(t('set'),(body,close)=>{for(const kind of SET_TYPES)body.append(action(t(kind),()=>{set.type=kind;notify();render();close();}));body.append(field(t('rpe'),set.rpe,text=>{set.rpe=numeric(text,10);notify();},{type:'number',min:0,max:10,step:.5}),action(t('remove'),()=>{close();removeSet(exercise,set);}));},language);}
+ function setMenu(exercise,set,anchor){
+  return actionMenu(sheet,anchor,t('set'),(body,close,item)=>{
+   for(const kind of SET_TYPES){
+    const button=action(t(kind),()=>{set.type=kind;notify();render();close();});
+    button.setAttribute('aria-pressed',String(set.type===kind));
+    body.append(item(set.type===kind?'check':'plate',button));
+   }
+   body.append(item('chart',action(t('rpe')+(set.rpe==null?'':' · '+set.rpe),()=>{
+    close();
+    return sheet(t('rpe'),(area,done)=>{
+     let value=set.rpe;
+     area.append(field(t('rpe'),value,text=>value=text,{type:'number',min:0,max:10,step:.5}),
+      action(t('save'),()=>{validateFields(area);set.rpe=numeric(value,10);notify();done();},{primary:true}));
+    },language);
+   })),item('trash',action(t('remove'),()=>{close();removeSet(exercise,set);})));
+  },language);
+ }
  function render(){
   restControls.length=0;pendingSwipes.length=0;exercises.replaceChildren();
   for(const exercise of value.exercises){
    const card=e('section',{class:'training-exercise','data-exercise-id':exercise.id}),body=e('div',{class:'training-exercise-body'}),heading=e('div',{class:'training-exercise-heading'}),title=action(exerciseName(exercise,exerciseLanguage),()=>onExercise(exercise));title.classList.add('training-exercise-name');heading.append(title);
-   if(!readOnly){const more=action('⋯',()=>exerciseMenu(exercise),{icon:true});more.setAttribute('aria-label',exerciseName(exercise,exerciseLanguage)+' · '+t('edit'));heading.append(more);}
+   if(!readOnly){const more=action('⋯',event=>exerciseMenu(exercise,event.currentTarget),{icon:true});more.setAttribute('aria-label',exerciseName(exercise,exerciseLanguage)+' · '+t('edit'));heading.append(more);}
    card.append(heading);if(!readOnly)swipeAfterAppend(heading,()=>removeExercise(exercise));
    if(exercise.group)body.append(p(t('group')+' · '+exercise.group,'training-group'));
    if(exercise.rir!=null)body.append(p('RIR · '+exercise.rir,'training-version'));
@@ -60,7 +77,7 @@ export function strongWorkoutEditor({value,mode='template',language='en',exercis
    table.append(head);
    for(const [index,set]of exercise.setRows.entries()){
     const line=e('div',{class:'strong-set-line'+(set.completed?' training-set-complete':''),role:'row','data-set-id':set.id}),type=set.type==='normal'?String(index+1):({warmup:'W',drop:'D',failure:'F'})[set.type];
-    const number=readOnly?e('span',{},type):action(type,()=>setMenu(exercise,set),{icon:true});number.classList.add('training-set-number');number.setAttribute('aria-label',t('set')+' '+(index+1)+' · '+t(set.type));line.append(number);
+    const number=readOnly?e('span',{},type):action(type,event=>setMenu(exercise,set,event.currentTarget),{icon:true});number.classList.add('training-set-number');number.setAttribute('aria-label',t('set')+' '+(index+1)+' · '+t(set.type));line.append(number);
     const old=previous?.type===exercise.type?previous.setRows.filter(row=>validCompleted(previous,row)&&row.type===set.type)[exercise.setRows.slice(0,index).filter(row=>row.type===set.type).length]:null;
     const factor=key=>['weightKg','assistanceKg'].includes(key)?mass:key==='distanceM'?distance:key==='seconds'?time:1;
     line.append(e('span',{class:'training-previous',role:'cell'},old?setText(exercise,old,weightUnit,settings):'—'));

@@ -27,11 +27,12 @@ export function chart(points,key,{language,weightUnit,distanceUnit}){
  const t=key=>tr(language,key),root=e('div',{class:'training-chart'}),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),add=(tag,attrs,text)=>{const node=document.createElementNS(ns,tag);for(const [key,value]of Object.entries(attrs))node.setAttribute(key,value);if(text!=null)node.textContent=text;svg.append(node);return node;};
  const values=points.filter(point=>point[key]!=null).map(point=>({...point,value:Number(metricValue(key,point[key],weightUnit,distanceUnit))}));if(!values.length)return p(t('noData'),'muted');
  svg.setAttribute('viewBox','0 0 600 230');svg.setAttribute('role','img');svg.setAttribute('aria-label',metricLabel(key,t,weightUnit,distanceUnit));add('title',{},values.map(point=>point.date+': '+point.value).join('; '));
- const min=Math.min(...values.map(point=>point.value)),max=Math.max(...values.map(point=>point.value)),low=Math.max(0,min===max?min-1:min),high=min===max?max+1:max,first=Date.parse(values[0].date),span=Math.max(86400000,Date.parse(values.at(-1).date)-first),position=point=>({x:60+(Date.parse(point.date)-first)/span*510,y:175-(point.value-low)/(high-low)*135});
- for(const [fraction,value]of [[0,low],[.5,(low+high)/2],[1,high]]){const y=175-fraction*135;add('line',{x1:55,x2:580,y1:y,y2:y,class:'training-chart-grid'});add('text',{x:48,y:y+4,'text-anchor':'end',class:'training-chart-label'},rounded(value));}
+ const min=Math.min(...values.map(point=>point.value)),max=Math.max(...values.map(point=>point.value)),low=Math.max(0,min===max?min-1:min),high=min===max?max+1:max,first=Date.parse(values[0].date),span=Math.max(86400000,Date.parse(values.at(-1).date)-first),position=point=>({x:96+(Date.parse(point.date)-first)/span*470,y:175-(point.value-low)/(high-low)*135});
+ for(const [fraction,value]of [[0,low],[.5,(low+high)/2],[1,high]]){const y=175-fraction*135;add('line',{x1:90,x2:580,y1:y,y2:y,class:'training-chart-grid'});add('text',{x:82,y:y+4,'text-anchor':'end',class:'training-chart-label'},rounded(value));}
  add('polyline',{points:values.map(point=>{const p=position(point);return p.x+','+p.y;}).join(' '),fill:'none',class:'training-chart-line'});
  for(const point of values){const pos=position(point),circle=add('circle',{cx:pos.x,cy:pos.y,r:4,class:'training-chart-dot',tabindex:'0','aria-label':point.date+': '+point.value});const title=document.createElementNS(ns,'title');title.textContent=point.date+': '+point.value;circle.append(title);}
- for(const point of [values[0],values.at(-1)])add('text',{x:position(point).x,y:210,'text-anchor':'middle',class:'training-chart-label'},point.date);
+ add('text',{x:55,y:210,'text-anchor':'start',class:'training-chart-label'},values[0].date);
+ if(values.at(-1).date!==values[0].date)add('text',{x:580,y:210,'text-anchor':'end',class:'training-chart-label'},values.at(-1).date);
  root.append(svg);return root;
 }
 export function statisticsView({sessions,language='en',exerciseLanguage=language,weightUnit='kg',settings={},exerciseId=null}={}){

@@ -47,3 +47,45 @@ export function monthControls(state,render,{language='en',sheet,action}={}){
  const label=state.date?formatTrainingDate(state.date,language,{day:'numeric',month:'long',year:'numeric'}):formatTrainingDate(state.month+'-01',language,{month:'long',year:'numeric'}),choose=action(label,async()=>{const next=await calendarPicker(state.date||state.month+'-01',{language,sheet,action});if(next){Object.assign(state,next);render();}});choose.append(trainingIcon('calendar'));
  const previous=action('‹',()=>jump(-1)),next=action('›',()=>jump(1));previous.setAttribute('aria-label',tr(language,'back'));next.setAttribute('aria-label',tr(language,'continue'));return e('div',{class:'strong-month-controls'},previous,choose,next);
 }
+
+Object.assign(paths,{
+ check:'m4 12 5 5L20 6',copy:'M8 8h13v13H8zM4 16H3V3h13v1',send:'M3 3l18 9-18 9 4-9zm4 9h14',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+ note:'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h4',
+ pin:'M9 3h6l-1 7 4 4v1H6v-1l4-4zM12 15v7',download:'M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5',
+ up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',plus:'M4 12h16M12 4v16',
+ chart:'M4 20V4m0 16h17M8 16v-5m5 5V6m5 10V9',replace:'M3 9h13a5 5 0 0 1 0 10h-4M8 4 3 9l5 5',
+ settings:'M3 7h5m4 0h9M3 17h9m4 0h5M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m4 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'
+});
+
+// Keep native dialog focus handling and Escape, positioning the action list at its trigger.
+export function actionMenu(sheet,anchor,title,build,language){
+ const edge=anchor.getBoundingClientRect().bottom;
+ return sheet(title,(body,close)=>{
+  const dialog=body.closest('dialog');
+  dialog.classList.add('strong-popover');
+  dialog.setAttribute('aria-label',title);
+  const item=(icon,button)=>{
+   button.prepend(trainingIcon(icon));
+   if(icon==='trash')button.classList.add('strong-danger');
+   return button;
+  };
+  build(body,close,item);
+  dialog.addEventListener('click',event=>{
+   if(event.target!==dialog)return;
+   const r=dialog.getBoundingClientRect();
+   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close(null);
+  });
+  const position=()=>{
+   if(!dialog.open)return;
+   dialog.style.top=Math.max(12,Math.min(edge+5,window.innerHeight-dialog.offsetHeight-16))+'px';
+  };
+  window.requestAnimationFrame(position);
+  if(typeof ResizeObserver!=='undefined'){
+   const observer=new ResizeObserver(position);
+   observer.observe(dialog);
+   dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
+  }
+ },language);
+}

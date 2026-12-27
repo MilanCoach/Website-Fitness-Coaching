@@ -1,6 +1,11 @@
 import {normalizeLanguage} from '../i18n/core.js';
 
 const words={
+ targetBpm:['Target BPM','Zielpuls · BPM','BPM visés','Ciljani BPM'],
+ summaryTitle:['Summary','Zusammenfassung','Bilan','Pregled'],
+ dateOnly:['Date','Datum','Date','Datum'],
+ muscles:['Muscles','Muskeln','Muscles','Mišići'],
+ categories:['Categories','Kategorien','Catégories','Kategorije'],
  addShort:['Add','Hinzufügen','Ajouter','Dodaj'],
  archive:['Archive','Archivieren','Archiver','Arhiviraj'],
  onProgramme:['Up next','Auf dem Programm','Au programme','Na programu'],
