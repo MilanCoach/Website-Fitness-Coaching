@@ -75,7 +75,7 @@ test('admin language selection updates the mounted navigation while preserving c
  const select=content.querySelector('select[aria-label="Interface language"]');assert.ok(select);
  select.value='de';select.dispatchEvent(new window.Event('change'));await Promise.resolve();
  assert.equal(getLanguage(),'de');assert.ok(nav.querySelector('button[aria-label="Klienten"]'));
- assert.equal(content.querySelector('h1').textContent,'Einstellungen');assert.equal(content.querySelector('select').value,'de');
+ assert.equal(content.querySelector('h1').textContent,'Einstellungen');assert.equal(content.querySelector('select[aria-label="'+adminText('Interface language')+'"]').value,'de');
  assert.equal(document.querySelector('.brand small').textContent,'Coach-Arbeitsbereich');assert.match(document.querySelector('.workspace-breadcrumbs').textContent,/Settings/);assert.equal(errors.length,0);
  workspace.dispose();
 });

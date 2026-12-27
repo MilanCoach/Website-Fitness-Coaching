@@ -18,7 +18,7 @@ export async function trainingReview({api,root,language=getLanguage(),initialTab
    if(!requests.length)body.append(p(t('No training change requests are waiting for review.'),'muted'));
    for(const request of requests)body.append(e('section',{class:'training-template-card'},e('h3',{},request.proposal.name),p(new Date(request.submittedAt).toLocaleString()),p(request.note),action(t('Review original and proposed template'),()=>review(request))));return;
   }
-  body.append(p(t('Workout logs are read-only for the coach.'),'muted'),historyView({sessions,language,weightUnit,onOpen:session=>workoutDetails(session,{language,weightUnit,settings,history:sessions}),onExport:()=>downloadBlob(new Blob([csv(state.sessions,state.legacy)],{type:'text/csv;charset=utf-8'}),'training-history.csv')}));
+  body.append(p(t('Workout logs are read-only for the coach.'),'muted'),historyView({sessions,language,weightUnit,onOpen:session=>workoutDetails(session,{language,weightUnit,settings,history:sessions,coach:true,sourceVersions:[...(state.coachTemplates||[]),...(state.pastTemplates||[])]}),onExport:()=>downloadBlob(new Blob([csv(state.sessions,state.legacy)],{type:'text/csv;charset=utf-8'}),'training-history.csv')}));
  };
  async function review(request){return sheet(t('Training change request'),(area,close)=>{
   const active=state.coachTemplates.find(row=>row.id===request.source.id),stale=!active||active.templateVersion!==request.source.templateVersion,plan={kind:'training',title:'',instructions:'',routines:[copy(request.proposal)]};let reply='';

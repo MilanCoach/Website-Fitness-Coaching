@@ -29,7 +29,7 @@ test('the current access screen keeps its three setup stages and machine values 
  for(const language of ['de','fr','sr']){
   setLanguage(language,{persist:false});root.replaceChildren();renderClientAccess(ctx,client,root,{profile:structuredClone(profile)});
   await until(()=>root.querySelector('.access-progress li:last-child').classList.contains('access-ready'));
-  assert.equal(root.querySelectorAll('.access-progress li').length,3);assert.equal(root.querySelectorAll('.access-flow > section').length,3);
+  assert.equal(root.querySelectorAll('.access-progress li').length,3);assert.equal(root.querySelectorAll('.access-flow > section').length,2);assert.ok(root.querySelector('#access-whatsapp'));
   assert.equal(root.querySelector('.access-progress').getAttribute('aria-label'),adminText('App setup progress'));
   assert.ok(root.textContent.includes(adminText('Prepare verification message')));assert.ok(root.textContent.includes(adminText('Separate setup code')));
   assert.ok([...root.querySelectorAll('.listrow strong')].some(node=>node.textContent==='Save'));
@@ -48,18 +48,18 @@ test('the work desk separates future appointments from the chronological waiting
  assert.match(tasks[1].textContent,/Appointment: 30 Dec/);assert.match(tasks[1].textContent,/Waiting since 9 Dec/);assert.doesNotMatch(tasks[1].textContent,/Waiting since 30 Dec/);
 });
 
-test('the current account menu changes language while retaining its actions and more than five recent views',t=>{
+test('the current account menu changes language while retaining its actions and five useful recent views',t=>{
  const root=page(t),make=tag=>document.createElement(tag),shell=make('div'),sidebar=make('aside'),main=make('div'),content=make('div'),nav=make('nav'),footer=make('div'),session=make('span');root.append(shell);shell.append(sidebar,main);main.append(content);sidebar.append(nav,footer);
  const clients=Array.from({length:7},(_,i)=>({id:String(i),name:i===0?'Settings':'Client '+i,email:'person'+i+'@example.invalid'}));let signedOut=0;
  const ctx={clients,applicants:[],planReviews:[],checkinData:{checkins:[],awaiting:[]},requests:{pauses:[],cancellations:[]},billing:{invoices:[],accounts:[]},workspaceRecords:{},retentionTasks:[],go(){},refresh(){},page:{view:'overview'}};
  setLanguage('en',{persist:false});const workspace=mountWorkspace({shell,sidebar,main,content,nav,footer,getContext:()=>ctx,signOut:()=>signedOut++,session});
  try{
- for(const client of clients)workspace.remember({view:'client',id:client.id});assert.equal(workspace.recent.length,7);assert.equal(sidebar.querySelectorAll('.recent-work-link').length,7);
+ for(const client of clients)workspace.remember({view:'client',id:client.id});assert.equal(workspace.recent.length,5);assert.equal(sidebar.querySelectorAll('.recent-work-link').length,5);
  for(const language of ['fr','de','sr']){
   setLanguage(language,{persist:false});assert.equal(footer.querySelector('.workspace-settings-toggle').getAttribute('aria-label'),adminText('Settings'));
-  assert.equal(footer.querySelector('.workspace-signout').textContent,adminText('Sign out'));assert.equal(footer.querySelector('.workspace-account-menu button').textContent,adminText('Settings'));
+  assert.equal(footer.querySelector('.workspace-signout').textContent,adminText('Sign out'));assert.equal(footer.querySelector('.workspace-account-menu button').textContent,adminText('Sign out'));
  }
- assert.ok([...sidebar.querySelectorAll('.recent-work-link')].some(node=>node.textContent.includes('Settings')));footer.querySelector('.workspace-signout').click();assert.equal(signedOut,1);
+ assert.ok([...sidebar.querySelectorAll('.recent-work-link')].some(node=>node.textContent.includes('Client 6')));footer.querySelector('.workspace-signout').click();assert.equal(signedOut,1);
  }finally{workspace.dispose();}
 });
 

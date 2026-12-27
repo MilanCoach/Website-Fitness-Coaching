@@ -50,7 +50,7 @@ test('a selected new client follows the contract and questionnaire flow without 
  const questionnaire=await f.api('admin/questionnaire',{clientId:invitation.clientId},true);assert.equal(questionnaire.status,201,JSON.stringify(questionnaire));
  const submitted=await f.api('submit',{token:f.newestToken(),attempt:'1'.repeat(64),accurate:true,identity:f.contract('').identity,attachments:[],answers:{goals:'Improve strength',experience:'1to2',sex:'M',heightCm:191,weightKg:80,discussHealth:true,trainingLocation:['gym'],gym:'My gym',sessions:3,sessionMinutes:60,availabilityRestrictions:'No Tuesdays'}});
  assert.equal(submitted.status,201,JSON.stringify(submitted));
- list=await f.api('admin/list',{},true);assert.equal(list.body.clients[0].lifecycle,'active');assert.equal(list.body.clients[0].paymentExemption.enabled,true);
+ list=await f.api('admin/list',{},true);assert.equal(list.body.clients[0].lifecycle,'onboarding','A completed questionnaire does not start coaching before its agreed date.');f.setNow(Date.parse('2026-12-25T00:00:00+01:00'));list=await f.api('admin/list',{},true);assert.equal(list.body.clients[0].lifecycle,'active');assert.equal(list.body.clients[0].paymentExemption.enabled,true);
  assert.equal((await f.env.ONBOARDING_DB.prepare("SELECT COUNT(*) AS n FROM onboarding_submissions WHERE payment_status='paid'").first()).n,0);
  assert.equal((await f.env.ONBOARDING_DB.prepare('SELECT COUNT(*) AS n FROM referral_invoice_applications').first()).n,0);
 });

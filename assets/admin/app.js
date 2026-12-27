@@ -102,7 +102,7 @@ export async function startAdmin({app,api,downloadFile}){
   if(cacheKey(next)===cacheKey(page))return;
   if(content.firstChild?.dataset.routeKey)viewCache.set(content.firstChild.dataset.routeKey,content.firstChild);
   page=next;lastRoutes.set(page.view,{...page});if(page.view==='client')lastClientSection={tab:page.tab,kind:page.kind,planTab:page.planTab,trainingTab:page.trainingTab};workspace.remember(page);const params=new URLSearchParams(Object.entries(page).filter(([,value])=>value!==undefined));if(!fromHistory)history.pushState(null,'',administratorPath(location,document)+'#'+params);
-  await render();
+  await render();if(page.view==='client'&&page.focus==='whatsapp'){const block=content.querySelector('#access-whatsapp');block?.scrollIntoView?.({block:'center'});block?.focus();}
   if(page.view==='client'&&!prefetchedClients.has(page.id)){prefetchedClients.add(page.id);void Promise.allSettled([api('admin/plans/bootstrap',{clientId:page.id}),api('admin/plans/training-state',{clientId:page.id})]);}
  }
  async function refresh({renderView=true,fresh=false}={}){

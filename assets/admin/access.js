@@ -13,7 +13,7 @@ export function renderClientAccess(ctx,client,host,data,{profileDraft=null,ident
  const steps=e('ol',{class:'access-progress','aria-label':_mgText("App setup progress")});
  for(const [name,state]of [['WhatsApp',verified?_mgText('Verified'):_mgText('To verify')],['Invitation',current?_mgText('Created'):_mgText('To send')],['Passkey','Not configured']])steps.append(e('li',{},e('strong',{},_mgText(name)),e('span',{},_mgText(state))));
  root.append(e('div',{class:'access-introduction'},p(_mgText("Set up access, manage the client’s devices and keep their app preferences here."),'muted')),steps);
- const flow=e('div',{class:'access-flow'}),number=e('section',{class:'panel panelbody access-card'},e('div',{class:'access-section-heading'},e('h3',{},_mgText("WhatsApp verification")),e('span',{class:verified?'status-success':'status-pending'},verified?_mgText("Verified"):_mgText("Awaiting verification"))),p(client.whatsapp_phone||_mgText("No WhatsApp number recorded."),'access-contact'));
+ const flow=e('div',{class:'access-flow'}),number=e('section',{class:'panel panelbody access-card',id:'access-whatsapp',tabindex:-1},e('div',{class:'access-section-heading'},e('h3',{},_mgText("WhatsApp verification")),e('span',{class:verified?'status-success':'status-pending'},verified?_mgText("Verified"):_mgText("Awaiting verification"))),p(client.whatsapp_phone||_mgText("No WhatsApp number recorded."),'access-contact'));
  if(!verified)number.append(p(_mgText("Prepare the verification link and send it to the client on WhatsApp. When they confirm it, their status updates here."),'muted'),button(_mgText("Prepare verification message"),()=>sendNumberVerification(ctx,client.id)));
  else number.append(p(_mgText("This number is ready for the separate setup code."),'muted'));
  const invitation=e('section',{class:'panel panelbody access-card'},e('h3',{},_mgText("Setup invitation")),p(_mgText("Send the private setup link by email, or copy it for delivery to the client’s registered email. It expires after seven days."),'muted'));
@@ -40,7 +40,7 @@ export function renderClientAccess(ctx,client,host,data,{profileDraft=null,ident
  const code=e('section',{class:'panel panelbody access-card'},e('div',{class:'access-section-heading'},e('h3',{},_mgText("Separate setup code")),e('span',{class:requested?'status-pending':'muted'},requested?_mgText("Requested"):_mgText("Waiting for the client"))));
  code.append(p(requested?_mgText("The client has requested their code. Prepare it and send it separately on WhatsApp; it expires after ten minutes."):_mgText("Once the client opens their invitation and requests a code, you can prepare it here."),'muted'));
  if(requested)code.append(button(_mgText("Prepare setup code"),()=>sendPortalCode(ctx,current.id)));
- flow.append(number,invitation,code);root.append(flow);
+ flow.append(invitation,code);root.append(number,flow);
  const security=e('div',{class:'access-security'});security.append(keyHost);const devices=e('div',{class:'access-devices'});security.append(devices);root.append(security);void deviceManagement(ctx,client,devices);
  void guarded(ctx,async()=>{
   const {passkeys}=await ctx.api('admin/plans/passkeys',{clientId:client.id}),active=passkeys.filter(key=>!key.revoked_at);

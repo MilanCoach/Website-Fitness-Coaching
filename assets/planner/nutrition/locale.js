@@ -1,3 +1,4 @@
+import {nutritionAuditRows} from './audit-copy.js';
 import {uxTranslationRows} from '../../i18n/ux-copy.js';
 import {getLanguage,normalizeLanguage} from '../../i18n/core.js';
 import {additionalAppRows} from './additional-copy.js';
@@ -4411,6 +4412,7 @@ export const nutritionTranslations=[
 const existingSources=new Set(nutritionTranslations.map(row=>row[0]));
 nutritionTranslations.push(...additionalAppRows.filter(row=>!existingSources.has(row[0])));
 for(const row of uxTranslationRows){const index=nutritionTranslations.findIndex(existing=>existing[0]===row[0]);if(index>=0)nutritionTranslations[index]=row;else nutritionTranslations.push(row);}
+nutritionTranslations.push(...nutritionAuditRows);
 const lookup=new Map(nutritionTranslations.map(([en,...values])=>[en,[en,...values]]));
 export function nutritionText(text,language=getLanguage()){return lookup.get(text)?.[['en','de','fr','sr'].indexOf(normalizeLanguage(language))]??errorText(text,language);}
 

@@ -340,7 +340,7 @@ export function createOnboarding({now=()=>Date.now(),fetch=globalThis.fetch,pdf=
    if(request.method!=='POST')fail('invalid_request',405);
    const origin=request.headers.get('Origin');if(origin!==url.origin&&!((isAdmin||isSync)&&!origin&&request.headers.has('Authorization')))fail('invalid_origin',403);
    if(path==='/api/onboarding/upload')return await upload(request,env);
-   const body=await readJSON(request,(path.endsWith('/nutrition-upload')||path.endsWith('/checkin-upload')||path.endsWith('/client/form'))?15*1024*1024:path.endsWith('/workout-import')?9*1024*1024:/\/(?:day-save|device-sync|nutrition-review)$/.test(path)?3*1024*1024:512*1024);
+   const body=await readJSON(request,(path==='/api/onboarding/admin/plans/evidence-upload'||path.endsWith('/nutrition-upload')||path.endsWith('/checkin-upload')||path.endsWith('/client/form'))?15*1024*1024:path.endsWith('/workout-import')?9*1024*1024:/\/(?:day-save|device-sync|nutrition-review)$/.test(path)?3*1024*1024:512*1024);
    if(body.language!==undefined){if(typeof body.language!=='string')fail('invalid_request',400,'language');body.language=normalizeLanguage(body.language);}
    if(path.startsWith('/api/onboarding/admin/cancellation-followups/'))return await followups.admin(env,path.split('/').at(-1),body,owner,url.origin);
    if(path.startsWith('/api/onboarding/feedback/'))return await followups.feedback(env,path.split('/').at(-1),body);

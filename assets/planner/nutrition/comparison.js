@@ -1,7 +1,7 @@
 import {nutritionText as nt} from './locale.js';
 import {nutrition,selectedIngredient,foodName} from '../model.js';
 import {mealPlanDifferences} from '../changes.js';
-import {e,p,action,line,valueText,pencil} from './components.js';
+import {e,p,action,line,valueText,pencil,number} from './components.js';
 import {nutrientColour,MACROS} from './nutrients.js';
 
 export function textDifference(before,after){
@@ -24,7 +24,7 @@ function macros(totals,before=null){
 function textStates(before,after){const diff=textDifference(before==='—'?'':before,after==='—'?'':after),box=e('div',{class:'nut-comparison-states nut-comparison-text'});for(const key of ['before','after']){const text=p('','nut-prose');for(const part of diff[key])text.append(e(part.changed&&key==='before'?'del':'span',{class:part.changed?'nut-text-'+(key==='before'?'removed':'added'):''},part.text));box.append(e('section',{},p(key==='before'?nt('Before'):nt('After'),'nut-muted'),text));}return box;}
 function ingredientStates(first,next){
  const box=e('div',{class:'nut-comparison-states'}),replacement=first&&next&&(first.food.id!==next.food.id||foodName(first.food)!==foodName(next.food));
- for(const [label,item]of [[nt('Before'),first],[nt('After'),next]])if(item){const totals=nutrition([{ingredients:[item]}]),section=e('section',{},p(label,'nut-muted'));if(replacement||!first||!next)section.append(p(foodName(item.food)),p(item.quantity+' '+item.unit+' · '+valueText(totals.kcal,{unit:'kcal'}),'nut-muted'));else section.append(p(valueText(totals.kcal,{unit:'kcal'})));section.append(macros(totals));box.append(section);}return box;
+ for(const [label,item]of [[nt('Before'),first],[nt('After'),next]])if(item){const totals=nutrition([{ingredients:[item]}]),section=e('section',{},p(label,'nut-muted'));if(replacement||!first||!next)section.append(p(foodName(item.food)),p(number(item.quantity,2)+' '+item.unit+' · '+valueText(totals.kcal,{unit:'kcal'}),'nut-muted'));else section.append(p(valueText(totals.kcal,{unit:'kcal'})));section.append(macros(totals));box.append(section);}return box;
 }
 export function nutritionComparison(original,requested,{selected=null,onSelection=null,projected=()=>requested}={}){
  const root=e('div',{class:'nut-comparison'}),differences=mealPlanDifferences(original,requested).filter(row=>!row.key.endsWith(':name')),headers=[],totals=e('div',{class:'nut-request-totals'});
@@ -37,7 +37,7 @@ export function nutritionComparison(original,requested,{selected=null,onSelectio
   const [kind,mealId,id]=change.key.split(':'),first=kind==='ingredient'?original.meals.find(row=>row.id===mealId)?.ingredients.find(row=>row.id===id):null,next=kind==='ingredient'?requested.meals.find(row=>row.id===mealId)?.ingredients.find(row=>row.id===id):null,a=first?selectedIngredient(first):null,b=next?selectedIngredient(next):null;
   const replacement=a&&b&&(a.food.id!==b.food.id||foodName(a.food)!==foodName(b.food)),row=e('div',{class:'nut-comparison-change'}),content=e('div',{class:'nut-comparison-collapse'});content.hidden=true;
   let name=change.item,description=nt('Modified');
-  if(kind==='ingredient'){name=replacement?foodName(a.food)+' → '+foodName(b.food):foodName((b||a).food);description=!a?nt('Added ingredient'):!b?nt('Removed ingredient'):replacement?nt('Replaced ingredient'):a.unit===b.unit?a.quantity+' → '+b.quantity+' '+b.unit:a.quantity+' '+a.unit+' → '+b.quantity+' '+b.unit;content.append(ingredientStates(a,b));}
+  if(kind==='ingredient'){name=replacement?foodName(a.food)+' → '+foodName(b.food):foodName((b||a).food);description=!a?nt('Added ingredient'):!b?nt('Removed ingredient'):replacement?nt('Replaced ingredient'):a.unit===b.unit?number(a.quantity,2)+' → '+number(b.quantity,2)+' '+b.unit:number(a.quantity,2)+' '+a.unit+' → '+number(b.quantity,2)+' '+b.unit;content.append(ingredientStates(a,b));}
   else{if(id==='instructions')name=nt('Preparation');else if(change.key==='plan:instructions')name=nt('Plan notes');if(/instructions|notes|note:/.test(change.key))content.append(textStates(change.before,change.after));else content.append(e('div',{class:'nut-comparison-states'},e('section',{},p(nt('Before'),'nut-muted'),p(change.before,'nut-prose')),e('section',{},p(nt('After'),'nut-muted'),p(change.after,'nut-prose'))));}
   const toggle=action(e('span',{class:'nut-comparison-change-copy'},e('span',{},name),e('small',{class:'nut-muted'},description)),()=>{const open=content.hidden;content.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open&&!matchMedia('(prefers-reduced-motion: reduce)').matches)content.animate?.([{opacity:0,maxHeight:'0px'},{opacity:1,maxHeight:content.scrollHeight+'px'}],{duration:180,easing:'ease-out'});},'nut-comparison-toggle',{'aria-expanded':'false'});toggle.prepend(replacement?e('span',{class:'nut-comparison-symbol','aria-hidden':'true'},'⇄'):pencil());
   const top=line(toggle,null);if(selected){const check=e('input',{type:'checkbox',checked:selected.has(change.key),'aria-label':change.meal+' · '+change.item});check.onchange=()=>{check.checked?selected.add(change.key):selected.delete(change.key);update();onSelection?.();};top.prepend(check);}row.append(top,content);return row;

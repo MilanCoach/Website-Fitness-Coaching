@@ -1,3 +1,4 @@
+import {WORKSPACE_STYLES} from '../assets/admin/workspace-styles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -52,7 +53,7 @@ test('Refresh reloads cached admin access data without clearing unsaved settings
  const planner=createCoachingPlanner({now:()=>f.now,pdf:async()=>new TextEncoder().encode('%PDF-1.7 fixture'),mail:{enqueue:async()=>{}}});
  const profile=await planner.store.profile(f.env,f.clientId);await planner.store.saveProfile(f.env,f.clientId,{...profile,enabled:true},'Coach',{admin:true});
  await planner.store.publish(f.env,{clientId:f.clientId,plan:normalisePlan(emptyPlan()),baseVersionId:null,requestId:uid()},'Coach','https://coaching.example');
- for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css']){const link=document.createElement('link');link.href=href;document.head.append(link);}
+ for(const href of WORKSPACE_STYLES){const link=document.createElement('link');link.href=href;document.head.append(link);}
  location.hash='view=client&id='+f.clientId+'&tab=plans&planTab=portal';let keys=[],keyReads=0,referenceReads=0;
  const api=async(action,body={})=>{if(action==='admin/plans/passkeys'){keyReads++;return {passkeys:clone(keys)};}if(action==='admin/plans/day')referenceReads++;const result=await f.api(action,body,true);if(result.status>=400)throw Object.assign(new Error(result.body.code),result.body);return result.body;};
  await startAdmin({app:document.querySelector('#app'),api,downloadFile:async()=>{}});

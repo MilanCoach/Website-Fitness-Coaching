@@ -17,7 +17,7 @@ function present(row) {
   return {...fields,review_status:row.decision==='declined'?'declined':row.review_status,message:submitted.message||'',goals:submitted.goals||'',obstacles:submitted.obstacles||'',time_zone:row.time_zone||submitted.timeZone||'',note:application_note??legacy_note??'',submitted,submission_available:typeof submitted.message==='string'};
 }
 export function createApplicationInbox({now=()=>Date.now()}={}) {
-  const columns="SELECT a.*,n.note AS legacy_note,c.status AS linked_client_status FROM coaching_applicants a LEFT JOIN admin_notes n ON n.subject_id=a.client_id LEFT JOIN coaching_clients c ON c.id=a.client_id AND c.deleted_at IS NULL";
+  const columns="SELECT a.*,n.note AS legacy_note,c.status AS linked_client_status,(SELECT known.id FROM coaching_clients known WHERE lower(trim(known.email))=lower(trim(a.email)) AND known.deleted_at IS NULL ORDER BY CASE known.status WHEN 'active' THEN 0 ELSE 1 END,known.created_at DESC LIMIT 1) AS matching_client_id FROM coaching_applicants a LEFT JOIN admin_notes n ON n.subject_id=a.client_id LEFT JOIN coaching_clients c ON c.id=a.client_id AND c.deleted_at IS NULL";
   const visible="a.deleted_at IS NULL AND a.status IN ('applicant','invited') AND a.expires_at>?1";
   async function get(env,id) {
     const row=await env.ONBOARDING_DB.prepare(columns+' WHERE '+visible+' AND a.id=?2').bind(now(),id).first();

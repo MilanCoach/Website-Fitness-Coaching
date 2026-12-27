@@ -15,7 +15,7 @@ export function createClientDeletion({now=()=>Date.now()}={}){
   const busy=await db.prepare("SELECT id FROM onboarding_invites WHERE client_id=?1 AND lease_until>?2 LIMIT 1").bind(id,now()).first();if(busy)blockers.push('A document submission is running. Wait for it to finish.');
   const submissions=await all(db,"SELECT id,kind,manifest_key FROM onboarding_submissions WHERE client_id=?1 AND kind NOT IN ('contract','guardian')",id);
   const versions=await all(db,'SELECT id,manifest_key FROM planner_versions WHERE client_id=?1',id);
-  const files=await all(db,'SELECT object_key FROM nutrition_attachments WHERE client_id=?1',id);
+  const files=[...await all(db,'SELECT object_key FROM nutrition_attachments WHERE client_id=?1',id),...await all(db,'SELECT object_key FROM admin_agreement_evidence WHERE client_id=?1',id)];
   const uploads=await all(db,'SELECT object_key FROM onboarding_uploads WHERE invite_id IN (SELECT id FROM onboarding_invites WHERE client_id=?1)',id);
   const fingerprint=await hash(JSON.stringify({client,accounts,submissions,versions,files,uploads,outstanding:outstanding?.id||null}));
   return {client,accounts,submissions,versions,files,uploads,blockers,fingerprint};

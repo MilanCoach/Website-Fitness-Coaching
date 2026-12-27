@@ -1,3 +1,4 @@
+import {WORKSPACE_STYLES} from '../assets/admin/workspace-styles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM,VirtualConsole} from 'jsdom';
@@ -8,7 +9,7 @@ async function environment(t){
  const errors=[],dom=new JSDOM('<!doctype html><html lang="en"><head></head><body><main id="app"></main></body></html>',{url:'https://coaching.example/admin',pretendToBeVisual:true,runScripts:'outside-only',virtualConsole:new VirtualConsole().on('jsdomError',error=>errors.push(error.message))}),w=dom.window,calls=[];
  w.structuredClone=structuredClone;w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});w.HTMLElement.prototype.scrollIntoView=()=>{};w.fetch=async()=>Response.json({adminAuth:{accessEnabled:false}});
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(value=''){this.returnValue=value;this.open=false;this.dispatchEvent(new w.Event('close'));};
- for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css']){const link=w.document.createElement('link');link.href=href;w.document.head.append(link);}
+ for(const href of WORKSPACE_STYLES){const link=w.document.createElement('link');link.href=href;w.document.head.append(link);}
  const client=(id,name)=>({id,name,email:id+'@example.com',lifecycle:'active',contractInvite:{created_at:Date.now()},invites:[],downloads:[],events:[],publishedPlanKinds:[]}),clients=[client('a','Alex Example'),client('b','Camille Example')];
  const api=async(action,body={})=>{calls.push({action,body});const responses={
   'admin/status':{},'admin/list':{clients,applicants:[]},'admin/checkins/list':{checkins:[],awaiting:[]},'admin/billing/dashboard':{accounts:[],invoices:[],metrics:{}},'admin/requests/list':{requests:[]},'admin/cancellations/list':{requests:[],followups:[]},'admin/plans/review-queue':{reviews:[]},'admin/plans/workspace-state':{followups:[],snoozes:[]},'admin/referrals/dashboard':{reviews:[]},'admin/retention-tasks':{tasks:[]},'admin/inbox/counts':{},'admin/plans/saved-plans':{plans:[],meals:[]},'admin/client':{},'admin/plans/portal-state':{},'admin/plans/activity':{events:[]},'admin/plans/onboarding-note':{note:'',revision:0},'admin/plans/bootstrap':{versions:[],profile:{}},'admin/plans/training-state':{sessions:[],bodyWeights:[]},'admin/plans/schedule-calendar':{days:[],calendar:{state:{actions:[]}}}};

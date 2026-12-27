@@ -18,7 +18,7 @@ async function fixture(suffix){
   if(action==='day-save')return Response.json({...body.day,revision:body.day.revision+1});
   throw new Error('Unexpected request '+action);
  };
- await import('../assets/planner/client.js?'+suffix);const root=document.querySelector('#portal');findButton(root,'Nutrition').click();await until(()=>root.querySelector('.nut-meal-name'));root.querySelector('.nut-meal-name').dispatchEvent(new dom.window.CustomEvent('nut-single-tap'));await until(()=>root.querySelector('.ingredient-open'));
+ const client=await import('../assets/planner/client.js?'+suffix);await client.startClient();const root=document.querySelector('#portal');findButton(root,'Nutrition').click();await until(()=>root.querySelector('.nut-meal-name'));root.querySelector('.nut-meal-name').dispatchEvent(new dom.window.CustomEvent('nut-single-tap'));await until(()=>root.querySelector('.ingredient-open'));
  return {dom,root,requests,state,change(value){const input=document.querySelector('input[aria-label="Quantity of Oats"]');input.value=String(value);input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));}};
 }
 test('returning to an unchanged diary preserves its date, revision and working save controls',async()=>{

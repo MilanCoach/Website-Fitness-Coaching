@@ -1,0 +1,76 @@
+/* Validated desktop audit changes. The existing references workspace is untouched. */
+html:root body.management-body.mg-workspace .audit-desk-layout{grid-template-columns:minmax(0,1fr);max-width:1180px}
+html:root body.management-body.mg-workspace .task-object-link{padding:0;border:0;background:none;color:var(--text);text-align:left;text-decoration:none;min-height:28px;font-size:inherit;line-height:1.35;white-space:normal}
+html:root body.management-body.mg-workspace .task-object-link:hover{text-decoration:underline;text-underline-offset:3px}
+html:root body.management-body.mg-workspace .task-object-link:focus-visible{outline:2px solid var(--accent,#528fe5);outline-offset:3px}
+html:root body.management-body.mg-workspace .workspace-account-toggle{display:block;width:100%;padding:0;text-align:left;background:none;border:0;color:inherit}
+html:root body.management-body.mg-workspace .audit-overview-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0 24px}
+html:root body.management-body.mg-workspace .audit-object-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:22px;text-align:left;font:inherit;color:var(--text);cursor:pointer}
+html:root body.management-body.mg-workspace .audit-object-card:hover{border-color:var(--accent,#528fe5)}
+html:root body.management-body.mg-workspace .audit-object-card strong{font-size:19px;overflow-wrap:anywhere;line-height:1.35}
+html:root body.management-body.mg-workspace .audit-object-card small{color:var(--muted)}
+html:root body.management-body.mg-workspace .audit-billing-summary{border-block:1px solid var(--line);padding:16px 0;margin:20px 0}
+html:root body.management-body.mg-workspace .audit-billing-summary summary{cursor:pointer;font-weight:600;line-height:1.6}
+html:root body.management-body.mg-workspace .audit-billing-options{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+html:root body.management-body.mg-workspace .audit-billing-options summary{cursor:pointer;margin-bottom:16px}
+html:root body.management-body.mg-workspace .audit-programme-matrix table{border-collapse:collapse;width:100%;margin-top:20px}
+html:root body.management-body.mg-workspace .audit-programme-matrix :is(th,td){padding:18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+html:root body.management-body.mg-workspace .audit-programme-matrix td small{display:block;color:var(--muted);margin-top:8px}
+html:root body.management-body.mg-workspace .audit-coach-library>.heading{margin-bottom:20px}
+html:root body.management-body.mg-workspace .audit-coach-library>.workspace-tabs{gap:8px;margin-bottom:20px;flex-wrap:wrap}
+html:root body.management-body.mg-workspace .audit-coach-library>input{margin-bottom:20px;width:min(100%,520px)}
+html:root body.management-body.mg-workspace .audit-coach-library .saved-plan-row{margin:0;padding:20px 0;gap:20px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+html:root body.management-body.mg-workspace .audit-coach-library .saved-plan-row>.row{gap:10px;flex-wrap:wrap}
+html:root body.management-body.mg-workspace .audit-version-group{border-bottom:1px solid var(--line);padding:18px 0}
+html:root body.management-body.mg-workspace .audit-version-group summary{cursor:pointer;font-weight:600}
+html:root body.management-body.mg-workspace .audit-nutrition-totals{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:var(--panel,var(--bg));border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-block:16px;box-shadow:0 6px 20px #0000000a}
+html:root body.management-body.mg-workspace .audit-nutrition-totals>div{display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
+html:root body.management-body.mg-workspace .audit-nutrition-totals small{color:var(--muted)}
+html:root body.management-body.mg-workspace .audit-nutrition-editor .planner-meal-body{padding:18px}
+html:root body.management-body.mg-workspace .audit-nutrition-editor .planner-food-row{gap:12px;align-items:center}
+html:root body.management-body.mg-workspace .audit-nutrition-editor .planner-food-row input[type=number]{min-width:66px}
+html:root body.management-body.mg-workspace .audit-checkin-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.8fr);gap:24px;align-items:start}
+html:root body.management-body.mg-workspace .audit-checkin-split>*{min-width:0}
+html:root body.management-body.mg-workspace .audit-checkin-response{position:sticky;top:16px;display:grid;gap:16px;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel,var(--bg));max-height:calc(100dvh - 120px);overflow:auto}
+html:root body.management-body.mg-workspace .audit-checkin-response label{display:grid;gap:10px}
+html:root body.management-body.mg-workspace .audit-checkin-response .choice{display:flex;align-items:center;gap:10px}
+html:root body.management-body.mg-workspace .audit-checkin-response textarea{width:100%;resize:vertical;min-height:96px;font:inherit;line-height:1.6}
+html:root body.management-body.mg-workspace .audit-checkin-response h3{margin:0}
+html:root body.management-body.mg-workspace .client-checkins-row .button{min-width:92px}
+html:root body.management-body.mg-workspace .client-access .access-card{margin-block:18px;padding:22px}
+html:root body.management-body.mg-workspace .client-access .planner-actions{gap:12px;flex-wrap:wrap;margin-top:18px}
+html:root body.management-body.mg-workspace .client-access .access-security{margin:20px 0}
+html:root body.management-body.mg-workspace .client-access .access-recovery{padding:18px 0;border-top:1px solid var(--line)}
+html:root body.management-body.mg-workspace .client-access #access-whatsapp:focus{outline:2px solid var(--accent,#528fe5);outline-offset:3px}
+html:root body.management-body.mg-workspace .audit-evidence{margin:20px 0;padding:16px 0;border-top:1px solid var(--line)}
+html:root body.management-body.mg-workspace .audit-evidence summary{cursor:pointer;font-weight:600}
+html:root body.management-body.mg-workspace .audit-evidence>div{display:grid;gap:12px;margin-top:16px}
+html:root body.management-body.mg-workspace .audit-evidence .saved-plan-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:14px 0}
+html:root body.management-body.mg-workspace .audit-evidence .saved-plan-row>div{flex:1;min-width:200px;overflow-wrap:anywhere}
+html:root body.management-body.mg-workspace .audit-evidence :is(input,textarea,select){max-width:100%;font:inherit}
+html:root body.management-body.mg-workspace .metric-card[type=button]{text-align:left;color:var(--text);cursor:pointer;font:inherit}
+html:root body.management-body.mg-workspace .metric-card[type=button]:hover{border-color:var(--accent,#528fe5)}
+html:root body.management-body.mg-workspace .profile-invitations>.row{gap:12px;margin-block:16px}
+/* One page scroll region for the inbox, independent list and selected message. */
+html:root body.management-body.mg-workspace .workspace-stage:has(.inbox-page){overflow:hidden;min-height:0}
+html:root body.management-body.mg-workspace .inbox-page{height:calc(100dvh - 110px);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-page{min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-inbox{height:auto;min-height:0;flex:1;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-queue{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-list{min-height:0;overflow:auto;overscroll-behavior:contain}
+html:root body.management-body.mg-workspace .inbox-page .applications-detail{min-height:0;overflow:auto;overscroll-behavior:contain}
+html:root body.management-body.mg-workspace .inbox-page .applications-heading-compact{margin:0 0 8px;min-height:0}
+@media(max-width:1100px){html:root body.management-body.mg-workspace .audit-checkin-split{grid-template-columns:1fr}html:root body.management-body.mg-workspace .audit-checkin-response{position:static;max-height:none}}
+@media(max-width:700px){html:root body.management-body.mg-workspace .audit-overview-cards{grid-template-columns:1fr}html:root body.management-body.mg-workspace .audit-nutrition-totals{grid-template-columns:repeat(2,minmax(0,1fr))}html:root body.management-body.mg-workspace .inbox-page{height:calc(100dvh - 85px)}}
+
+html:root body.management-body.mg-workspace .audit-client-checkins .workspace-task>.button{width:102px;flex-shrink:0;justify-content:center}
+html:root body.management-body.mg-workspace .audit-preparation{padding:16px 0;margin-top:8px;border-top:1px solid var(--line)}
+html:root body.management-body.mg-workspace .audit-preparation summary{cursor:pointer;font-weight:600;margin-bottom:12px}
+html:root body.management-body.mg-workspace .workspace-section-heading .heading-actions{gap:12px;flex-wrap:wrap}
+
+html:root body.management-body.mg-workspace .workspace-live-content:has(.inbox-page){height:100%;min-height:0}
+html:root body.management-body.mg-workspace .workspace-page.inbox-page{height:100%;padding-bottom:24px}
+html:root body.management-body.mg-workspace .audit-supplements{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+/* Keep the review usable when the existing consultation pane narrows the stage. */
+@container (max-width:950px){html:root body.management-body.mg-workspace .audit-checkin-split{grid-template-columns:minmax(0,1fr)}html:root body.management-body.mg-workspace .audit-checkin-response{position:static;max-height:none}}
+@container (max-width:540px){html:root body.management-body.mg-workspace .audit-nutrition-totals{grid-template-columns:repeat(2,minmax(0,1fr))}html:root body.management-body.mg-workspace .audit-overview-cards{grid-template-columns:minmax(0,1fr)}}

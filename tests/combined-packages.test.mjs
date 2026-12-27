@@ -36,7 +36,7 @@ for(const inline of [true,false])test('localized '+(inline?'inline errors':'toas
  }
 });
 
-test('translated navigation keeps the Inbox count, separate onboarding count and old application routes',t=>{
+test('translated navigation keeps the Inbox count, onboarding in the client directory and old application routes',t=>{
  const cleanup=[];environment(t,'<main id="root"></main>',cleanup);
  const make=tag=>document.createElement(tag),shell=make('div'),sidebar=make('aside'),main=make('main'),content=make('div'),nav=make('nav'),footer=make('div'),session=make('span');
  document.querySelector('#root').append(shell);shell.append(sidebar,main);main.append(content);sidebar.append(nav,footer);
@@ -47,7 +47,7 @@ test('translated navigation keeps the Inbox count, separate onboarding count and
   setLanguage(language);
   const inbox=nav.querySelector('button[aria-label="'+adminText('Inbox',language)+'"]'),onboarding=nav.querySelector('button[aria-label="'+adminText('Onboarding',language)+'"]');
   assert.ok(inbox);assert.equal(inbox.getAttribute('aria-current'),'page');assert.equal(inbox.querySelector('.count').textContent,'3');
-  assert.equal(onboarding.querySelector('.count').textContent,'1','An applicant is counted in Inbox, without adding another onboarding client.');
+  assert.equal(onboarding,null,'Onboarding is a filter of the single Clients directory.');assert.ok(nav.querySelector('button[aria-label="'+adminText('Clients',language)+'"]'));
   assert.ok(quickFind(ctx,adminText('Inbox',language)).some(row=>row.route.view==='inbox'));
  }
  workspace.remember({view:'applicant',id:'application-one'});

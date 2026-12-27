@@ -1,3 +1,5 @@
+import {createPrivateEvidence} from './admin-evidence.js';
+import {saveFollowup,decodeFollowup} from './admin-followups.js';
 import {parsePhoneNumberFromString} from 'libphonenumber-js/max';
 import {clean,fail,hash,validEmail,json} from './onboarding-core.js';
 import {plannerEvent} from './planner-store.js';
@@ -6,7 +8,7 @@ import {createArchiveJobs} from './archive-jobs.js';
 import {createAdminReminders} from './admin-reminders.js';
 
 export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
- const db=env=>env.ONBOARDING_DB,archives=createArchiveJobs({now}),reminders=createAdminReminders({now,store});
+ const db=env=>env.ONBOARDING_DB,archives=createArchiveJobs({now}),reminders=createAdminReminders({now,store}),evidence=createPrivateEvidence({now,store});
  const event=(env,id,kind,owner,detail={})=>plannerEvent(env,{clientId:id,kind,actor:owner,at:now(),detail});
  async function contact(env,input,owner){
   const c=await store.client(env,input.clientId);
@@ -53,7 +55,7 @@ export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
    try{
     const defaults=(await workspaceDefaults(env)).values;
     stage='followups';
-    const followups=(await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[];
+    const followups=((await db(env).prepare('SELECT * FROM admin_followups ORDER BY due_at,id LIMIT 2000').all()).results||[]).map(decodeFollowup);
     stage='snoozes';
     const snoozes=(await db(env).prepare('SELECT * FROM admin_task_snoozes').all()).results||[];
     stage='reminders';
@@ -75,18 +77,13 @@ export function createAdminWorkspace({now=()=>Date.now(),store,mail}) {
     return json({code:'service_unavailable',requestId},503);
    }
   }
+  const evidenceResponse=await evidence.admin(env,action,input,owner);if(evidenceResponse)return evidenceResponse;
   const reminderResponse=await reminders.admin(env,action,input,owner);if(reminderResponse)return reminderResponse;
   if(action==='defaults')return json(await workspaceDefaults(env));
   if(action==='defaults-save')return json(await saveWorkspaceDefaults(env,input,owner,now()));
   if(action==='archive-status')return json(await archives.status(env));
   if(action==='archive-request')return json(await archives.request(env,owner));
-  if(action==='followup-save'){
-   if(input.clientId)await store.client(env,input.clientId);
-   const id=clean(input.id||crypto.randomUUID(),100),title=clean(input.title||'',1000),dueAt=Number(input.dueAt),revision=input.revision??0;
-   if(!title||!Number.isSafeInteger(dueAt)||dueAt<0||!Number.isInteger(revision)||revision<0)fail('invalid_followup');
-   const row=await db(env).prepare('INSERT INTO admin_followups(id,client_id,title,due_at,completed_at,revision,updated_at,updated_by) SELECT ?1,?2,?3,?4,?5,1,?6,?7 WHERE ?8=0 OR EXISTS(SELECT 1 FROM admin_followups WHERE id=?1 AND revision=?8) ON CONFLICT(id) DO UPDATE SET client_id=excluded.client_id,title=excluded.title,due_at=excluded.due_at,completed_at=excluded.completed_at,revision=admin_followups.revision+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by WHERE admin_followups.revision=?8 RETURNING *').bind(id,input.clientId||null,title,dueAt,input.completed===true?now():null,now(),owner,revision).first();
-   if(!row||revision&&row.revision!==revision+1)fail('planner_conflict',409);return json(row);
-  }
+  if(action==='followup-save')return saveFollowup(env,input,{now,store,owner});
   if(action==='task-snooze'){
    const id=clean(input.taskId||'',200),until=Number(input.untilAt),revision=input.revision??0;if(!id||!Number.isSafeInteger(until)||until!==0&&until<=now())fail('invalid_snooze');
    const row=await db(env).prepare('INSERT INTO admin_task_snoozes(task_id,until_at,revision,updated_by) SELECT ?1,?2,1,?3 WHERE ?4=0 OR EXISTS(SELECT 1 FROM admin_task_snoozes WHERE task_id=?1 AND revision=?4) ON CONFLICT(task_id) DO UPDATE SET until_at=excluded.until_at,revision=admin_task_snoozes.revision+1,updated_by=excluded.updated_by WHERE admin_task_snoozes.revision=?4 RETURNING *').bind(id,until,owner,revision).first();if(!row)fail('planner_conflict',409);return json(row);

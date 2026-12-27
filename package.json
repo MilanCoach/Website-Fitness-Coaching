@@ -10,7 +10,7 @@
     "dev": "node server/dev-server.mjs",
     "dev:worker": "npm run build && wrangler dev",
     "deploy": "node scripts/deploy-all.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test --test-timeout=45000 tests/*.test.mjs",
     "update:phone": "node scripts/update-phone.mjs",
     "setup:email-retries": "node scripts/setup-email-retries.mjs",
     "setup:onboarding-emails": "node scripts/setup-onboarding-emails.mjs",

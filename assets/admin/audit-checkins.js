@@ -1,0 +1,10 @@
+import {el as e,button,paragraph as p} from '../coaching/ui.js';
+import {adminText as t} from './text.js';
+
+export function attachCheckinResponse(ctx,{detail,host,selected,draft,tab}){
+ const split=e('div',{class:'audit-checkin-split'}),response=e('aside',{class:'audit-checkin-response','aria-label':t('Your response')}),feedback=e('textarea',{rows:9,maxlength:12000,'aria-label':t('Feedback visible to client'),placeholder:t('Your feedback to the client')}),notes=e('textarea',{rows:4,maxlength:12000,'aria-label':t('Private review notes')}),next=e('input',{type:'checkbox'});next.checked=!selected.reviewed_at;feedback.value=draft.feedback;notes.value=draft.notes;feedback.oninput=()=>draft.feedback=feedback.value;notes.oninput=()=>draft.notes=notes.value;
+ let busy=false;const submit=async()=>{if(busy)return;busy=true;try{const preview=e('div',{},e('h3',{},selected.name),p(feedback.value,'planner-prose'));if(!await ctx.confirmPanel(t('Review before sending'),preview,t('Save and complete review')))return;await ctx.mutate('admin/checkins/review',{id:selected.submission_id,feedback:feedback.value,notes:notes.value},t('Check-in reviewed.'));if(next.checked){const fresh=await ctx.api('admin/checkins/list'),following=fresh.checkins.find(row=>!row.reviewed_at);await ctx.go(following?{view:'checkins',id:following.submission_id}:{view:'checkins',tab:'review'});}}catch(error){ctx.error(error);}finally{busy=false;}};
+
+ response.append(e('h3',{},t('Your response')),e('label',{},t('Feedback visible to client'),feedback),e('details',{},e('summary',{},t('Private notes')),notes),e('label',{class:'choice'},next,e('span',{},t('Complete & next'))),button(t('Review before sending'),submit,'primary'),p(t('⌘ / Ctrl Enter completes this review.'),'field-note'));host.classList.add('audit-checkin-answers');split.append(host,response);detail.append(split);
+ const shortcut=event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();void submit();}};detail.addEventListener('keydown',shortcut);ctx.workspaceState.disposables?.add({dispose(){detail.removeEventListener('keydown',shortcut);}});return response;
+}

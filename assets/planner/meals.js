@@ -24,7 +24,7 @@ export function ingredientRow(ingredient,{api,language=getLanguage(),changed=()=
   amount.addEventListener('change',()=>{if(!amount.checkValidity()){amount.value=format(displayQuantity());amount.setCustomValidity('');amount.removeAttribute('aria-invalid');invalid.textContent=nt('The quantity was not changed. Enter a valid amount to try again.');}});
   units.addEventListener('change',()=>{displayUnit=units.value;current.unit=displayUnit;const per=grams({...current,quantity:1});current.quantity=canonicalMass/per;amount.value=format(current.quantity);amount.setCustomValidity('');amount.removeAttribute('aria-invalid');invalid.hidden=true;update();changed('client');});
   name.append(metric,invalid);row.append(name,e('div',{class:'ingredient-quantity'},amount,units),macros);if(editable&&remove){const control=button('×',remove,'ingredient-remove quiet');control.setAttribute('aria-label',nt('Remove ')+foodName(current.food,language));row.append(control);}update();
-  const notes=e('div',{class:'ingredient-notes'});authoredNotes(notes,ingredient,{coach,editable,changed});row.append(notes);
+  const notes=coach&&editable&&document.body.classList.contains('mg-workspace')?e('details',{class:'ingredient-notes'},e('summary',{},nt('Coach note'))):e('div',{class:'ingredient-notes'});authoredNotes(notes,ingredient,{coach,editable,changed});row.append(notes);
  }
  render();return row;
 }
@@ -60,9 +60,9 @@ export function mealCard(meal,{api,language=getLanguage(),changed=()=>{},coach=f
   if(saveMeal)box.append(button(nt('Save meal / recipe'),()=>{saveMeal(meal);close(true);},'quiet'));
   if(remove)box.append(button(nt('Remove meal'),safe(async()=>{if(await confirm(nt('Remove meal'),nt('Remove this meal from this editable copy?'))){remove();close(true);}}),'quiet'));
  });}),'meal-menu quiet');menu.setAttribute('aria-label',nt('Actions for ')+meal.name);menu.setAttribute('aria-haspopup','dialog');menu.addEventListener('click',event=>event.stopPropagation());heading.append(menu);}
- const renderIngredients=()=>{list.replaceChildren();for(const ingredient of meal.ingredients)list.append(compactIngredient(ingredient,{api,language,changed:change,coach,editable,preferredUnit,remove:editable?()=>{meal.ingredients=meal.ingredients.filter(row=>row!==ingredient);change('client');renderIngredients();}:null}));};
+ const renderIngredients=()=>{list.replaceChildren();for(const ingredient of meal.ingredients)list.append((coach&&editable&&document.body.classList.contains('mg-workspace')?ingredientRow:compactIngredient)(ingredient,{api,language,changed:change,coach,editable,preferredUnit,remove:editable?()=>{meal.ingredients=meal.ingredients.filter(row=>row!==ingredient);change('client');renderIngredients();}:null}));};
  body.append(notes,list);const footer=e('div',{class:'nutrition-meal-actions'});if(editable)footer.append(button(nt('+ Add food'),safe(async()=>{const ingredient=await addIngredient({api,language});if(ingredient){meal.ingredients.push(ingredient);change('client');renderIngredients();}}),'add-food quiet'));
- if(editable||meal.instructions)footer.append(instructionsButton);body.append(footer);
+ if(coach&&editable&&document.body.classList.contains('mg-workspace'))body.append(e('details',{class:'audit-preparation'},e('summary',{},nt('Cooking instructions')),field(nt('Preparation & instructions'),meal.instructions,value=>{meal.instructions=value;change('client');},{multiline:true})));else if(editable||meal.instructions)footer.append(instructionsButton);body.append(footer);
  renderIngredients();refresh();return root;
 }
 export function newMeal(){return {id:uid(),name:nt('New Meal'),notes:{coach:'',client:''},instructions:'',ingredients:[],servings:1};}

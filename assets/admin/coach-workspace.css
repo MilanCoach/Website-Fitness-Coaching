@@ -1,0 +1,113 @@
+/* Approved coach editor changes. Live references and client screens retain their styles. */
+body.mg-workspace .coach-editor-v3{max-width:860px;min-width:0;margin-inline:auto;container:coach-editor / inline-size}
+body.mg-workspace .coach-editor-layout{display:grid;grid-template-columns:145px minmax(0,1fr);border-top:1px solid var(--line);margin-top:12px;min-width:0}
+body.mg-workspace .coach-workout-rail{padding:16px 9px 16px 0;border-right:1px solid var(--line);min-width:0}
+body.mg-workspace .coach-workout-rail>h3{font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 6px 12px}
+body.mg-workspace .coach-workout-option{display:flex;align-items:center;gap:2px;min-width:0;border:1px solid transparent;border-radius:6px;margin-bottom:6px;padding:4px 2px}
+body.mg-workspace .coach-workout-option.selected{background:var(--soft);border-color:var(--line)}
+body.mg-workspace .coach-workout-option .training-action{min-height:28px;padding:4px;min-width:19px;font-size:10px}
+body.mg-workspace .coach-workout-option .coach-workout-select{display:block;flex:1;min-width:0;text-align:left;white-space:normal}
+body.mg-workspace .coach-workout-select strong{display:block;font-size:11px;font-weight:550;line-height:1.55}
+body.mg-workspace .coach-workout-select small{display:block;font-size:8px;color:var(--muted);line-height:1.6;margin-top:3px}
+body.mg-workspace .coach-workout-grip,body.mg-workspace .coach-set-grip{cursor:grab;touch-action:none}
+body.mg-workspace .coach-workout-rail>.training-action{font-size:10px;margin-top:8px;white-space:normal;min-height:32px;padding:6px}
+body.mg-workspace .coach-editor-main{min-width:0;padding:16px 0 20px 15px}
+body.mg-workspace .coach-workout-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+body.mg-workspace .coach-workout-title{font-size:17px;font-weight:550;margin:0;line-height:1.5;cursor:text}
+body.mg-workspace .coach-editor-tools{display:flex;align-items:center;gap:2px}
+body.mg-workspace .coach-editor-tools .training-action{font-size:10px;min-height:29px;padding:5px 6px}
+body.mg-workspace .coach-editor-v3 .coach-workout-settings{margin-bottom:13px;font-size:11px}
+body.mg-workspace .coach-editor-v3 .coach-workout-settings>summary{cursor:pointer;min-height:27px}
+body.mg-workspace .coach-editor-v3 .coach-workout-settings .planner-field{margin-block:10px}
+body.mg-workspace .coach-editor-v3 .training-editor{margin:0}
+body.mg-workspace .coach-editor-v3 .coach-exercise-card{padding:0;margin:0 0 13px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+body.mg-workspace .coach-editor-v3 .training-exercise-heading{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:7px 8px;background:var(--soft)}
+body.mg-workspace .coach-editor-v3 .training-exercise-name{font-size:12px;min-width:100px;min-height:29px;padding:3px 0;white-space:normal;flex:1;text-align:left;line-height:1.5}
+body.mg-workspace .coach-editor-v3 .training-exercise-name:before{display:none}
+body.mg-workspace .coach-editor-v3 .training-drag-handle{min-width:18px!important;max-width:18px;font-size:13px!important;min-height:29px;cursor:grab;touch-action:none}
+body.mg-workspace .coach-editor-v3 .coach-exercise-controls{display:flex;align-items:center;gap:7px;margin-left:auto}
+body.mg-workspace .coach-editor-v3 .coach-exercise-controls .planner-field{display:flex;align-items:center;gap:3px;margin:0;font-size:9px;color:var(--muted)}
+body.mg-workspace .coach-editor-v3 .coach-exercise-controls input{width:30px;min-width:0;min-height:26px;height:26px;padding:3px 1px;border:1px solid transparent;text-align:right;font-size:10px;border-radius:4px;background:transparent;color:var(--text);appearance:textfield}
+body.mg-workspace .coach-editor-v3 .coach-inline-rest>span:first-child{width:1px;position:absolute;overflow:hidden;clip-path:inset(50%)}
+body.mg-workspace .coach-editor-v3 .coach-exercise-controls input:hover,body.mg-workspace .coach-editor-v3 .coach-exercise-controls input:focus{border-color:var(--line);background:var(--panel)}
+body.mg-workspace .coach-editor-v3 input[type=number]::-webkit-inner-spin-button,body.mg-workspace .coach-editor-v3 input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+body.mg-workspace .coach-editor-v3 .training-exercise-body{padding:4px 8px 7px}
+body.mg-workspace .coach-editor-v3 .training-set-table{max-width:none;table-layout:fixed;margin:0 0 4px;font-size:11px}
+body.mg-workspace .coach-editor-v3 .training-set-table th{font-size:9px;padding:6px 4px;text-align:left}
+body.mg-workspace .coach-editor-v3 .training-set-table td{height:34px;padding:3px 4px;text-align:left}
+body.mg-workspace .coach-editor-v3 .training-set-table th:first-child{width:39px}
+body.mg-workspace .coach-editor-v3 .coach-set-type-heading{width:88px}
+body.mg-workspace .coach-editor-v3 .training-set-table th:last-child{width:26px}
+body.mg-workspace .coach-editor-v3 .training-set-table td:first-child{white-space:nowrap;font-size:10px}
+body.mg-workspace .coach-editor-v3 .coach-set-grip{min-width:13px;min-height:25px;padding:2px;font-size:10px;display:inline-flex;margin-right:2px}
+body.mg-workspace .coach-editor-v3 .coach-set-type select{font-size:9px;min-height:26px;height:26px;width:100%;padding:3px 2px;border:1px solid transparent;background:var(--soft);border-radius:4px;color:var(--text)}
+body.mg-workspace .coach-editor-v3 .training-set-table input[data-value]{font-size:11px;min-height:27px;height:27px;max-width:56px;padding:4px 3px;border:1px solid var(--line);background:var(--panel)}
+body.mg-workspace .coach-editor-v3 .coach-number-unit{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:4px;padding-right:5px;background:var(--panel);font-size:9px;color:var(--muted);white-space:nowrap}
+body.mg-workspace .coach-editor-v3 .coach-number-unit input[data-value]{width:49px;max-width:49px;border:0;text-align:right;padding:4px 1px 4px 3px;background:transparent}
+body.mg-workspace .coach-editor-v3 .training-previous{font-size:9px;line-height:1.5}
+body.mg-workspace .coach-editor-v3 .coach-set-remove .training-action{min-height:25px;min-width:21px;padding:2px;font-size:11px}
+body.mg-workspace .coach-editor-v3 .training-add-set{display:inline-flex;min-height:27px;width:auto;padding:4px 6px;font-size:10px;background:transparent;margin:0}
+body.mg-workspace .coach-editor-v3 .training-add-exercise{width:100%;justify-content:center;min-height:36px;font-size:11px;border:1px dashed var(--line);border-radius:6px}
+body.mg-workspace .coach-editor-v3 .training-notes{font-size:10px;margin:4px 0}
+body.mg-workspace .coach-editor-v3 .training-notes>summary{font-size:9px;min-height:24px}
+body.mg-workspace .coach-editor-v3 .training-notes p{font-size:10px}
+body.mg-workspace .coach-selection{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border:1px solid var(--line);padding:6px;border-radius:5px;margin-bottom:12px;background:var(--soft)}
+body.mg-workspace .coach-selection[hidden]{display:none}
+body.mg-workspace .coach-selection>strong{font-size:11px;padding:0 4px}
+body.mg-workspace .coach-selection .training-action{min-height:26px;font-size:9px;padding:4px 6px}
+body.mg-workspace .coach-editor-v3 .coach-selected{outline:2px solid var(--text);outline-offset:1px}
+body.mg-workspace .coach-drop-before{box-shadow:0 -3px 0 var(--text)}
+body.mg-workspace .coach-drop-after{box-shadow:0 3px 0 var(--text)}
+body.mg-workspace .coach-context-menu{position:fixed;z-index:1000;width:235px;max-height:calc(100vh - 24px);overflow:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 12px 30px #0002}
+body.mg-workspace .coach-context-menu .training-action{display:flex;width:100%;justify-content:flex-start;min-height:32px;padding:7px 9px;font-size:11px}
+body.mg-workspace [data-plan-kind=training][data-editor-tab=editor] .planner-publication-controls{padding:9px 0;border:0;border-radius:0;background:transparent;margin-bottom:9px;gap:10px}
+body.mg-workspace [data-plan-kind=training][data-editor-tab=editor] .planner-publication-controls .button{font-size:11px;min-height:32px;padding:6px 9px}
+body.mg-workspace [data-plan-kind=training][data-editor-tab=editor] .planner-editor{max-width:860px;min-width:0;margin-inline:auto}
+body.mg-workspace [data-plan-kind=training][data-editor-tab=editor] .planner-editor>div:first-child .planner-field{margin:5px 0 9px}
+body.mg-workspace [data-plan-kind=training][data-editor-tab=editor] .planner-editor>div:first-child input{font-size:19px;font-weight:550;padding:6px 0;border:0;border-radius:0;background:transparent;min-height:37px}
+body.mg-workspace .coach-reminders-page{max-width:1040px;container:coach-reminders / inline-size}
+body.mg-workspace .coach-reminders-page .reminder-client-group{border:0;border-radius:0;background:transparent;margin:24px 0}
+body.mg-workspace .coach-reminders-page .reminder-group-heading{padding:0 0 10px;background:transparent}
+body.mg-workspace .coach-reminders-page .coach-reminder-items{margin-left:34px;padding-left:15px;border-left:1px solid var(--line)}
+body.mg-workspace .coach-reminders-page .coach-reminder-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px;align-items:center;padding:13px 0;border:0;border-bottom:1px solid var(--line)}
+body.mg-workspace .coach-reminders-page .coach-reminder-row:last-child{border-bottom:0}
+body.mg-workspace .coach-reminders-page .reminder-card h3{font-size:13px;margin:0 0 4px;line-height:1.5}
+body.mg-workspace .coach-reminders-page .reminder-note{font-size:11px;line-height:1.6;margin:3px 0;max-width:60ch}
+body.mg-workspace .coach-reminders-page .reminder-timing{font-size:10px;margin:5px 0 0}
+body.mg-workspace .coach-reminders-page .reminder-context-link{font-size:10px;min-height:24px;padding:2px 0;justify-content:flex-start}
+body.mg-workspace .coach-reminders-page .reminder-actions{gap:3px;margin:0;flex-wrap:nowrap}
+body.mg-workspace .coach-reminders-page .reminder-actions .button{font-size:10px;min-height:29px;padding:5px 6px}
+body.mg-workspace .coach-task-editor{padding:0;width:min(650px,calc(100vw - 24px));max-width:650px;overflow:hidden;background:var(--panel)}
+body.mg-workspace .coach-task-editor form{display:flex;flex-direction:column;max-height:90dvh;min-height:0;margin:0}
+body.mg-workspace .coach-task-editor .planner-dialog-head{position:static;flex:none;padding:22px 24px 17px;border-bottom:1px solid var(--line);margin:0;background:var(--panel)}
+body.mg-workspace .coach-task-fields{overflow:auto;min-height:0;padding:19px 24px;display:grid;gap:16px}
+body.mg-workspace .coach-task-fields .field{margin:0;min-width:0;display:grid;gap:6px;font-size:11px}
+body.mg-workspace .coach-task-fields input,body.mg-workspace .coach-task-fields select{min-width:0;width:100%;font-size:13px;min-height:36px}
+body.mg-workspace .coach-task-fields textarea{font-size:12px;line-height:1.65}
+body.mg-workspace .coach-task-fields .field[hidden]{display:none}
+body.mg-workspace .coach-task-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:-10px}
+body.mg-workspace .coach-task-title-field>span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+body.mg-workspace .coach-task-prefill{position:relative;font-size:10px;border:0;padding:0}
+body.mg-workspace .coach-task-prefill>summary{cursor:pointer;min-height:28px;display:flex;align-items:center;color:var(--muted)}
+body.mg-workspace .coach-task-prefill-list{position:absolute;right:0;top:28px;width:280px;max-height:300px;overflow:auto;z-index:4;border:1px solid var(--line);border-radius:6px;padding:5px;background:var(--panel);box-shadow:0 10px 24px #0002}
+body.mg-workspace .coach-task-prefill-list .button{display:flex;width:100%;text-align:left;justify-content:flex-start;font-size:11px;white-space:normal;min-height:32px}
+body.mg-workspace .coach-task-editor .reminder-more-options{margin:0}
+body.mg-workspace .coach-task-editor .reminder-more-body{display:grid;gap:14px}
+body.mg-workspace .coach-task-editor .dialog-actions{position:static;flex:none;padding:13px 24px;margin:0;border-top:1px solid var(--line);background:var(--panel)}
+body.mg-workspace .coach-task-schedule{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:14px}
+body.mg-workspace .coach-task-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:11px}
+body.mg-workspace .coach-task-schedule-heading small{font-size:9px;color:var(--muted)}
+body.mg-workspace .coach-task-schedule .field{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px;font-size:10px}
+body.mg-workspace .coach-task-schedule .field[hidden]{display:none}
+body.mg-workspace .coach-task-schedule input{width:135px;font-size:11px;min-height:31px;padding:5px 7px}
+body.mg-workspace .coach-task-dates{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:7px}
+body.mg-workspace .coach-task-dates li{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:5px;background:var(--panel);padding:10px 8px;max-width:125px}
+body.mg-workspace .coach-task-dates li:first-child{border-color:var(--text)}
+body.mg-workspace .coach-task-dates small{font-size:9px;color:var(--muted)}
+body.mg-workspace .coach-task-dates strong{font-size:12px;font-weight:550}
+body.mg-workspace .coach-task-dates span{font-size:10px}
+body.mg-workspace .coach-task-schedule .field-note{font-size:10px;line-height:1.6;margin:10px 0 0}
+@container coach-editor (max-width:600px){body.mg-workspace .coach-editor-layout{grid-template-columns:125px minmax(0,1fr)}body.mg-workspace .coach-editor-main{padding-left:10px}body.mg-workspace .coach-editor-v3 .training-exercise-name{min-width:90px}body.mg-workspace .coach-editor-v3 .coach-set-type-heading{width:66px}body.mg-workspace .coach-editor-v3 .training-previous{font-size:8px}}
+@container coach-editor (max-width:470px){body.mg-workspace .coach-editor-layout{grid-template-columns:1fr}body.mg-workspace .coach-workout-rail{display:flex;overflow:auto;gap:7px;border-right:0;border-bottom:1px solid var(--line);padding:10px 0}body.mg-workspace .coach-workout-rail>h3{display:none}body.mg-workspace .coach-workout-option{min-width:135px;flex-shrink:0;margin:0}body.mg-workspace .coach-workout-rail>.training-action{min-width:90px;margin:0}body.mg-workspace .coach-editor-main{padding:14px 0}}
+@container coach-reminders (max-width:800px){body.mg-workspace .coach-reminders-page .coach-reminder-row{grid-template-columns:1fr;gap:9px}body.mg-workspace .coach-reminders-page .reminder-actions{flex-wrap:wrap}}
+@media(max-width:550px){body.mg-workspace .coach-task-fields{padding:17px}body.mg-workspace .coach-task-editor .planner-dialog-head{padding:17px}body.mg-workspace .coach-task-editor .reminder-field-row{grid-template-columns:1fr;gap:14px}body.mg-workspace .coach-task-editor .coach-task-custom-interval{grid-template-columns:1fr 1fr}body.mg-workspace .coach-task-editor .dialog-actions{padding:12px 17px}}

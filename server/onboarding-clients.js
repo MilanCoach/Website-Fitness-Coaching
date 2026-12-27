@@ -1,6 +1,6 @@
 import {stripeMode} from './billing-stripe.js';
 export async function listClients(env,now){
- const invites=(await env.ONBOARDING_DB.prepare("SELECT id,client_id,kind,email,name,created_at,expires_at,status,submission_id,started_at,json_extract(snapshot,'$.startDate') AS start_date FROM onboarding_invites ORDER BY created_at,id").all()).results||[];
+ const invites=(await env.ONBOARDING_DB.prepare("SELECT id,client_id,kind,email,name,created_at,expires_at,status,submission_id,(SELECT s.created_at FROM onboarding_submissions s WHERE s.id=onboarding_invites.submission_id) AS submitted_at,started_at,json_extract(snapshot,'$.startDate') AS start_date FROM onboarding_invites ORDER BY created_at,id").all()).results||[];
  const submissions=(await env.ONBOARDING_DB.prepare('SELECT id,invite_id,client_id,kind,email,name,created_at,payment_route,payment_status,contract_state,current,archive_requested_at,archived_at,superseded_at,payment_event_at FROM onboarding_submissions ORDER BY created_at,id').all()).results||[];
  const events=(await env.ONBOARDING_DB.prepare('SELECT client_id,subject_id,kind,created_at,actor,detail FROM onboarding_events ORDER BY created_at,id').all()).results||[];
  const downloads=(await env.ONBOARDING_DB.prepare("SELECT id,submission_id,created_at,expires_at,used_at,revoked_at,manual_requested_at,otp_sent_at,otp_expires_at FROM onboarding_downloads WHERE scope='email' ORDER BY created_at").all()).results||[];

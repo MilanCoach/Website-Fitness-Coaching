@@ -1,3 +1,4 @@
+import {editCoachTask} from './task-editor.js';
 import {adminText as _mgText, adminFormat as _mgFormat} from './text.js';
 import {adminText as _mgAdminText} from './text.js';
 import {el as e,button,paragraph as p,dateTime} from '../coaching/ui.js';
@@ -28,13 +29,7 @@ export function privateNote(ctx,target){
   const status=p(_mgAdminText('Visible only to administrators.'),'muted'),save=button(_mgAdminText('Save note'),guarded(ctx,async()=>{save.disabled=true;try{const sent=input.value;saved=await api(ctx,'onboarding-note-save',{...target,note:sent,revision:saved.revision});if(input.value===sent)drafts.delete(key);status.textContent=_mgFormat("Saved {value1}", {value1: dateTime(saved.updated_at)});}finally{save.disabled=false;}}));root.append(input,status,save);
  })();return root;
 }
-export async function followup(ctx,row=null){
- await ctx.dialog(row?_mgText("Edit follow-up"):_mgText("Add follow-up"),'',[
-  {name:'title',label:_mgText("Follow-up"),value:row?.title,type:'textarea',maxlength:1000},
-  {name:'clientId',label:_mgText("Client"),type:'select',required:false,value:row?.client_id||'',options:[{value:'',label:_mgText("General follow-up")},...ctx.clients.map(c=>({value:c.id,label:c.name}))]},
-  {name:'date',label:_mgText("Due date"),type:'date',value:row?new Date(row.due_at).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}):today()}
- ],_mgText("Save follow-up"),async values=>{await api(ctx,'followup-save',{id:row?.id,revision:row?.revision||0,title:values.title,clientId:values.clientId||null,dueAt:new Date(values.date+'T12:00:00').getTime(),completed:!!row?.completed_at});await refresh(ctx);});
-}
+export async function followup(ctx,row=null){return editCoachTask(ctx,{followup:row});}
 export async function completeFollowup(ctx,row){await api(ctx,'followup-save',{id:row.id,revision:row.revision,title:row.title,clientId:row.client_id,dueAt:row.due_at,completed:!row.completed_at});await refresh(ctx);}
 export async function snooze(ctx,task,restore=false){
  const old=ctx.workspaceRecords?.snoozes?.find(row=>row.task_id===task.id);
@@ -64,22 +59,22 @@ export function archiveVerification(ctx){
 }
 export function businessDefaults(ctx){
  const root=e('section',{class:'panel panelbody'},e('h2',{},_mgAdminText('Business & delivery defaults'))),summary=e('div');let data;
- const draw=async()=>{data=await api(ctx,'defaults');const v=data.values;summary.replaceChildren(p(_mgFormat("Monthly fee: €{value1} · Initial assessment: €{value2}", {value1: (v.monthlyMinor/100).toFixed(2), value2: (v.assessmentMinor/100).toFixed(2)})),p(_mgFormat("Response window: {value1} hours · Default check-in delivery: {value2}", {value1: v.responseHours, value2: v.checkinChannel.replaceAll('_',' ')}),'muted'));};
- root.append(summary,p(_mgAdminText('Changes apply to future invitations and their contract snapshots. Existing agreements keep their original terms.'),'muted'),button(_mgAdminText('Edit defaults'),guarded(ctx,async()=>{if(!data)return;const v=data.values;await ctx.dialog(_mgText("Business & delivery defaults"),'',[
+ const draw=async()=>{data=await api(ctx,'defaults');const v=data.values;summary.replaceChildren(p(_mgFormat("Price per 30 days: €{value1} · Initial assessment: €{value2}", {value1: (v.monthlyMinor/100).toFixed(2), value2: (v.assessmentMinor/100).toFixed(2)})),p(_mgFormat("Response window: {value1} hours · Default check-in delivery: {value2}", {value1: v.responseHours, value2: v.checkinChannel.replaceAll('_',' ')}),'muted'));};
+ root.append(summary,p(_mgAdminText('Changes apply to future invitations and their contract snapshots. Existing agreements keep their original terms.'),'muted'),button(_mgAdminText('Edit defaults'),guarded(ctx,async()=>{if(!data)return;const v=data.values;await ctx.dialog(_mgText("Business & delivery defaults"),_mgText("Future invitations only")+'. '+_mgText("Existing contracts keep their agreed terms."),[
   ...[['street',_mgText("Street address")],['postcodeCity',_mgText("Postcode and city")],['phone',_mgText("Business phone")],['taxNumber',_mgText("Tax number")]].map(([name,label])=>({name,label,value:v[name],required:false})),
-  {name:'monthly',label:_mgText("Default monthly fee (EUR)"),type:'number',min:0,step:.01,value:v.monthlyMinor/100},
+  {name:'monthly',label:_mgText("Price per 30 days (EUR)"),type:'number',min:0,step:.01,value:v.monthlyMinor/100},
   {name:'assessment',label:_mgText("Initial assessment amount (EUR)"),type:'number',min:0,max:50,step:.01,value:v.assessmentMinor/100},
   {name:'responseHours',label:_mgText("Response window (hours)"),type:'number',min:1,max:720,step:1,value:v.responseHours},
   {name:'checkinChannel',label:_mgText("Default check-in delivery"),type:'select',value:v.checkinChannel,options:[{value:'email',label:_mgText("Email")},{value:'whatsapp_manual',label:_mgText("Manual WhatsApp")},...(ctx.status.whatsappReady?[{value:'whatsapp',label:_mgText("Automatic WhatsApp")}]:[])]}
  ],_mgText("Save defaults"),async values=>{await api(ctx,'defaults-save',{revision:data.revision,values:{...values,monthlyMinor:Math.round(Number(values.monthly)*100),assessmentMinor:Math.round(Number(values.assessment)*100),responseHours:Number(values.responseHours)}});await draw();});})));
  void guarded(ctx,draw)();return root;
 }
-export async function moveScheduledWorkout(ctx,client,calendar){
+export async function moveScheduledWorkout(ctx,client,calendar,preset={}){
  const choices=calendar.days.filter(day=>day.date>=today()).flatMap(day=>day.workouts.map(workout=>({value:day.date+'|'+workout.id,label:day.date+' · '+workout.template.name})));
  if(!choices.length){ctx.flash(_mgText("No future workouts are scheduled in this range."));return;}
  await ctx.dialog(_mgText("Move scheduled workout"),_mgText("This moves one workout. Recurring rules and nutrition assignments stay as prescribed."),[
-  {name:'workout',label:_mgText("Workout to move"),type:'select',options:choices},
-  {name:'toDate',label:_mgText("New date"),type:'date',min:today()}
+  {name:'workout',label:_mgText("Workout to move"),type:'select',value:preset.fromDate?preset.fromDate+'|'+preset.templateId:choices[0].value,options:choices},
+  {name:'toDate',label:_mgText("Choose the new date"),type:'date',value:preset.toDate||'',min:today()}
  ],_mgText("Preview change"),async values=>{
   const [fromDate,templateId]=values.workout.split('|'),input={clientId:client.id,fromDate,templateId,toDate:values.toDate,timeZone:'Europe/Berlin',operationId:crypto.randomUUID()},preview=await api(ctx,'schedule-override-preview',input);
   if(!await ctx.confirmPanel(_mgFormat("Move {value1}?", {value1: preview.workout}),p(preview.fromDate+' → '+preview.toDate),_mgText("Move workout")))return;

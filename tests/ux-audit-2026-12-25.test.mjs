@@ -69,8 +69,8 @@ test('coach units persist independently from client units and never rewrite stor
 test('Programmes finds published titles and shows the version, publication and local draft',t=>{
  const {root,w}=environment(t),ctx=context(root,{});ctx.clients=[{id:'a',name:'Alex',email:'a@example.com',publishedPlans:[{kind:'training',title:'Programme remplacé',sequence:3,published_at:Date.now()}]}];ctx.planReviews=[];
  w.localStorage.setItem('mg_planner_draft_v1:a:training',JSON.stringify({plan:{kind:'training',title:'Next programme'}}));renderProgrammes(ctx);
- const search=root.querySelector('input');search.value='programme remplacé';search.dispatchEvent(new w.Event('input'));assert.equal(root.querySelectorAll('.programme-grid>section').length,1);assert.match(root.textContent,/Programme remplacé · v3/);assert.match(root.textContent,/Local draft: Next programme/);
- search.value='missing';search.dispatchEvent(new w.Event('input'));assert.match(root.textContent,/No matching plans or clients/);
+ const search=root.querySelector('input');search.value='programme remplacé';search.dispatchEvent(new w.Event('input'));assert.equal(root.querySelectorAll('.audit-programme-matrix tbody tr').length,1);assert.match(root.textContent,/Programme remplacé · v3/);assert.match(root.textContent,/Draft: Next programme/);
+ search.value='missing';search.dispatchEvent(new w.Event('input'));assert.match(root.textContent,/No matching plans/);
 });
 test('contextual versions show only their plan type and identify the current version',async t=>{
  const {root}=environment(t),plan=trainingPlan(),bootstrap={profile:{preferences:{language:'en'},guides:{}},versions:[version(plan),{...version(emptyPlan()),id:'nutrition',kind:'nutrition',title:'Nutrition-only title'}],templates:[],reviews:[]},ctx=context(root,bootstrap);
@@ -79,7 +79,7 @@ test('contextual versions show only their plan type and identify the current ver
 test('published editor recognizes identical content and blocks accidental duplicate publication',async t=>{
  const {root}=environment(t),plan=trainingPlan(),bootstrap={profile:{preferences:{language:'en'},guides:{}},versions:[version(plan)],templates:[],reviews:[]},ctx=context(root,bootstrap),messages=[];ctx.flash=text=>messages.push(text);
  await renderClientPlans(ctx,{id:'a',name:'Alex'},root,{kind:'training'});assert.match(root.querySelector('.planner-local-status').textContent,/Identical to published version v2/);
- const publish=[...root.querySelectorAll('button')].find(row=>row.textContent==='Publish plan');publish.click();await tick();assert.match(messages[0],/Identical/);assert.equal(document.querySelectorAll('dialog[open]').length,0);
+ const publish=[...root.querySelectorAll('button')].find(row=>row.textContent==='Publish plan');assert.equal(publish.disabled,true);publish.click();await tick();assert.equal(messages.length,0);assert.equal(document.querySelectorAll('dialog[open]').length,0);
 });
 test('content comparison handles object key order and detects a one-repetition change',()=>{
  const before=trainingPlan(),after=clone(before);assert.equal(samePlan(before,Object.fromEntries(Object.entries(after).reverse())),true);after.routines[0].exercises[0].setRows[0].reps=7;assert.equal(samePlan(before,after),false);assert.equal(planChangeCount(before,after),1);

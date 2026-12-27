@@ -1,3 +1,4 @@
+import {WORKSPACE_STYLES} from '../assets/admin/workspace-styles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -5,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import vm from 'node:vm';
 
-const styles=['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css'];
+const styles=WORKSPACE_STYLES;
 const policy="default-src 'self'; script-src 'self'; style-src 'self'; frame-ancestors 'none'";
 
 for(const options of [{keepNames:true,minify:false},{keepNames:true,minify:true},{keepNames:false,minify:true}]){
