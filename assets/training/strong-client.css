@@ -1,170 +1,170 @@
 /* Approved client training interface. The coach workspace keeps its own theme. */
-.training-strong,#portal:has(.training-strong[data-screen]){color-scheme:dark;--mg-colour-bg:#242a2f;--mg-colour-ink:#fff;--mg-colour-text:#fff;--mg-colour-muted:#8d9499;--mg-colour-line:#4e555b;--mg-colour-hover:#1c2023;--mg-colour-blue:#2d9cff;--mg-colour-on-blue:#fff;--mg-colour-blue-hover:#2d9cff;--pl-bg:#242a2f;--pl-surface:#242a2f;--pl-field:#1c2023;--pl-text:#fff;--pl-muted:#8d9499;--pl-line:#4e555b;--pl-accent:#2d9cff;--quiet:#1c2023;--hover:#2b3137;color:#fff;background:#242a2f;font-family:Arial,Helvetica,sans-serif;line-height:1.3}
+.training-strong,#portal:has(.training-strong[data-screen]){color-scheme:dark;--mg-colour-bg:#242a2f;--mg-colour-ink:#fff;--mg-colour-text:#fff;--mg-colour-muted:#8d9499;--mg-colour-line:#4e555b;--mg-colour-hover:#1c2023;--mg-colour-blue:#2d9cff;--mg-colour-on-blue:#fff;--mg-colour-blue-hover:#2d9cff;--pl-bg:#242a2f;--pl-surface:#242a2f;--pl-field:#1c2023;--pl-text:#fff;--pl-muted:#8d9499;--pl-line:#4e555b;--pl-accent:#2d9cff;--quiet:#1c2023;--hover:#2b3137;color:#fff;background:#242a2f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.3}
 .mg-client:has(.training-strong[data-screen]),#portal:has(.training-strong[data-screen]) .client-portal,#portal:has(.training-strong[data-screen]) .portal-content{background:#242a2f!important;color:#fff}
 #portal:has(.training-strong[data-screen]) .portal-nav{background:#242a2f!important;border-color:#343b41;color:#8d9499}
 #portal:has(.training-strong[data-screen]) .portal-nav button{color:#8d9499}
 #portal:has(.training-strong[data-screen]) .portal-nav button[aria-current],#portal:has(.training-strong[data-screen]) .portal-nav button.active{color:#fff}
-.training-strong{min-width:0}
-.training-strong[data-screen]{max-width:760px;margin:0 auto;padding:9px 14px 26px}
-.training-strong p{font-size:14px;line-height:1.35;margin:0 0 12px}
-.training-strong .muted,.training-strong .strong-date,.training-strong small{color:#8d9499}
-.training-strong .training-action,.training-strong button{font-family:Arial,Helvetica,sans-serif;letter-spacing:0;box-shadow:none;text-transform:none;-webkit-tap-highlight-color:transparent}
-.training-strong .training-action{min-height:32px;padding:6px 9px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:15px;font-weight:500;line-height:1.2}
-.training-strong .training-action:hover{background:#ffffff05}
-.training-strong .training-primary{background:#2d9cff!important;color:#fff!important;font-weight:650;padding:7px 12px;min-height:33px}
-.training-strong .training-icon{width:29px;min-width:29px;min-height:24px;padding:0;background:#24445e;color:#2d9cff;font-size:20px;font-weight:650}
-.training-strong .training-action:focus-visible,.training-strong button:focus-visible{outline:2px solid #2d9cff;outline-offset:2px}
-.training-strong input,.training-strong select,.training-strong textarea{color:#fff!important;border-color:#4e555b!important;background:#1c2023!important;font-family:Arial,Helvetica,sans-serif;font-size:15px;min-width:0;border-radius:7px}
-.training-strong .planner-field{margin:13px 0}
-.training-strong .planner-field>span{font-size:14px;color:#fff}
-.training-strong .planner-field input,.training-strong .planner-field select,.training-strong .planner-field textarea{min-height:34px;padding:7px 10px}
-.training-strong .training-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;gap:8px}
-.training-strong .training-top h1{font-size:29px!important;font-weight:750;line-height:1.2;letter-spacing:-.7px;margin:0!important}
-.training-strong .training-top-actions .training-action{font-size:20px;color:#2d9cff;padding:0;min-width:29px;min-height:28px}
-.training-strong .training-top-actions>.training-action:first-child:not(:last-child){font-size:14px;min-width:0;padding:4px 8px}
+body.mg-client .training-strong{min-width:0}
+body.mg-client .training-strong[data-screen]{box-sizing:border-box;width:100%;max-width:760px;margin:0 auto;padding:9px max(14px,env(safe-area-inset-right,0px)) 20px max(14px,env(safe-area-inset-left,0px))}
+body.mg-client .training-strong p{font-size:14px;line-height:1.35;margin:0 0 12px}
+body.mg-client .training-strong .muted,body.mg-client .training-strong .strong-date,body.mg-client .training-strong small{color:#8d9499}
+body.mg-client .training-strong .training-action,body.mg-client .training-strong button{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0;box-shadow:none;text-transform:none;-webkit-tap-highlight-color:transparent}
+body.mg-client .training-strong .training-action{min-height:32px;padding:6px 9px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:15px;font-weight:500;line-height:1.2}
+body.mg-client .training-strong .training-action:hover{background:#ffffff05}
+body.mg-client .training-strong .training-primary{background:#2d9cff!important;color:#fff!important;font-weight:650;padding:7px 12px;min-height:33px}
+body.mg-client .training-strong .training-icon{width:29px;min-width:29px;min-height:24px;padding:0;background:#24445e;color:#2d9cff;font-size:20px;font-weight:650}
+body.mg-client .training-strong .training-action:focus-visible,body.mg-client .training-strong button:focus-visible{outline:2px solid #2d9cff;outline-offset:2px}
+body.mg-client .training-strong input,body.mg-client .training-strong select,body.mg-client .training-strong textarea{color:#fff!important;border-color:#4e555b!important;background:#1c2023!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;min-width:0;border-radius:7px}
+body.mg-client .training-strong .planner-field{margin:13px 0}
+body.mg-client .training-strong .planner-field>span{font-size:14px;color:#fff}
+body.mg-client .training-strong .planner-field input,body.mg-client .training-strong .planner-field select,body.mg-client .training-strong .planner-field textarea{min-height:34px;padding:7px 10px}
+body.mg-client .training-strong .training-top{display:flex;align-items:center;justify-content:space-between;margin:0 0 18px;gap:8px}
+body.mg-client .training-strong .training-top h1{font-size:29px!important;font-weight:750;line-height:1.2;letter-spacing:-.7px;margin:0!important}
+body.mg-client .training-strong .training-top-actions .training-action{font-size:20px;color:#2d9cff;padding:0;min-width:29px;min-height:28px}
+body.mg-client .training-strong .training-top-actions>.training-action:first-child:not(:last-child){font-size:14px;min-width:0;padding:4px 8px}
 .strong-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
-.training-strong .strong-plan-caption{font-size:13px;color:#8d9499;margin:0 0 7px}
+body.mg-client .training-strong .strong-plan-caption{font-size:13px;color:#8d9499;margin:0 0 7px}
 .strong-programme-row{display:flex;align-items:center;gap:14px;padding:4px 0 7px;min-width:0}
-.training-strong .strong-programme-name{font-size:22px;font-weight:650;line-height:1.2;text-align:left;justify-content:flex-start;padding:3px 0;flex:1;min-width:0}
-.training-strong .strong-programme-start{font-size:15px;flex-shrink:0}
-.training-strong .strong-empty-plan{font-size:13px;color:#8d9499;margin:0 0 10px}
-.training-strong .strong-cardio-section{padding:0;margin:9px 0 12px;border:0}
-.training-strong .strong-cardio-section>.training-row{flex-wrap:nowrap;margin:0 0 7px;gap:8px}
-.training-strong .strong-cardio-section h2{margin:0!important;font-size:17px!important}
-.training-strong .strong-cardio-title{font-size:17px;font-weight:650;padding:0;min-height:29px}
-.training-strong .strong-cardio-section>.training-row>.training-action{font-size:14px;padding:0;color:#2d9cff}
-.training-strong .strong-cardio-plan-card{display:flex;width:100%;text-align:left;border:1px solid #4e555b;border-radius:16px;padding:12px 14px;gap:12px;background:none;color:#fff;min-height:92px}
+body.mg-client .training-strong .strong-programme-name{font-size:22px;font-weight:650;line-height:1.2;text-align:left;justify-content:flex-start;padding:3px 0;flex:1;min-width:0}
+body.mg-client .training-strong .strong-programme-start{font-size:15px;flex-shrink:0}
+body.mg-client .training-strong .strong-empty-plan{font-size:13px;color:#8d9499;margin:0 0 10px}
+body.mg-client .training-strong .strong-cardio-section{padding:0;margin:9px 0 12px;border:0}
+body.mg-client .training-strong .strong-cardio-section>.training-row{flex-wrap:nowrap;margin:0 0 7px;gap:8px}
+body.mg-client .training-strong .strong-cardio-section h2{margin:0!important;font-size:17px!important}
+body.mg-client .training-strong .strong-cardio-title{font-size:17px;font-weight:650;padding:0;min-height:29px}
+body.mg-client .training-strong .strong-cardio-section>.training-row>.training-action{font-size:14px;padding:0;color:#2d9cff}
+body.mg-client .training-strong .strong-cardio-plan-card{display:flex;width:100%;text-align:left;border:1px solid #4e555b;border-radius:16px;padding:12px 14px;gap:12px;background:none;color:#fff;min-height:92px}
 .strong-cardio-icon{width:32px;min-width:32px;color:#2d9cff;display:grid;place-items:center;align-self:stretch}
 .strong-cardio-icon>.strong-icon{width:26px;height:26px}
 .strong-cardio-plan-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
 .strong-cardio-plan-main>strong{font-size:18px;font-weight:650;line-height:1.2}
 .strong-cardio-plan-main>small,.strong-cardio-plan-main>span{font-size:12px;color:#8d9499;line-height:1.35}
 .strong-cardio-plan-card>.strong-icon{width:16px;color:#8d9499;margin:auto 0}
-.training-strong .strong-last-cardio{font-size:13px;line-height:1.4;padding:2px 0;justify-content:flex-start;text-align:left;color:#8d9499;width:100%}
-.training-strong .training-quick-start{display:flex;width:100%;min-height:33px;margin:0 0 23px;border-radius:7px;font-size:15px;font-weight:650}
+body.mg-client .training-strong .strong-last-cardio{font-size:13px;line-height:1.4;padding:2px 0;justify-content:flex-start;text-align:left;color:#8d9499;width:100%}
+body.mg-client .training-strong .training-quick-start{display:flex;width:100%;min-height:33px;margin:0 0 23px;border-radius:7px;font-size:15px;font-weight:650}
 .strong-models-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 0}
 .strong-models-heading h2{font-size:25px!important;letter-spacing:-.4px;font-weight:700;margin:0!important;line-height:1.2}
-.training-strong .strong-models-heading>.training-action{width:29px;min-height:25px;padding:0;font-size:23px;background:#24445e;color:#2d9cff}
-.training-strong .training-template-area{max-width:none;margin:23px 0 26px;padding:0;border:0}
-.training-strong .training-area-heading{margin:0 0 14px;gap:7px}
-.training-strong .training-area-heading h2{font-size:17px!important;margin:0;flex:1;min-width:0}
-.training-strong .training-section-toggle{padding:0;font-size:17px;line-height:1.2;min-height:29px;gap:6px;text-align:left;justify-content:flex-start;font-weight:650;width:100%}
+body.mg-client .training-strong .strong-models-heading>.training-action{width:29px;min-height:25px;padding:0;font-size:23px;background:#24445e;color:#2d9cff}
+body.mg-client .training-strong .training-template-area{max-width:none;margin:23px 0 26px;padding:0;border:0}
+body.mg-client .training-strong .training-area-heading{margin:0 0 14px;gap:7px}
+body.mg-client .training-strong .training-area-heading h2{font-size:17px!important;margin:0;flex:1;min-width:0}
+body.mg-client .training-strong .training-section-toggle{padding:0;font-size:17px;line-height:1.2;min-height:29px;gap:6px;text-align:left;justify-content:flex-start;font-weight:650;width:100%}
 .training-section-toggle>.strong-icon{width:17px;height:17px}
-.training-strong .training-area-heading>[data-folder-menu]{background:#24445e;color:#2d9cff;min-height:22px}
-.training-strong .training-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.training-strong .training-template-card{min-height:131px;border:1px solid #484f55;border-radius:16px;padding:12px 13px 10px;background:transparent;overflow:hidden;position:relative;cursor:pointer;min-width:0;user-select:none}
-.training-strong .training-template-card>.training-row{display:flex;gap:5px;flex-wrap:nowrap;align-items:flex-start}
-.training-strong .training-template-name{min-width:0;min-height:24px;font-size:16px;line-height:1.18;font-weight:600;justify-content:flex-start;text-align:left;padding:0;overflow-wrap:anywhere;flex:1}
-.training-strong .training-template-card [data-template-menu]{width:29px;min-width:29px;min-height:22px;height:22px;padding:0;background:#24445e;color:#2d9cff}
-.training-strong .training-template-preview{font-size:13px;line-height:1.17;color:#8d9499;margin:8px 0!important;height:61px;overflow:hidden;display:block}
+body.mg-client .training-strong .training-area-heading>[data-folder-menu]{background:#24445e;color:#2d9cff;min-height:22px}
+body.mg-client .training-strong .training-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+body.mg-client .training-strong .training-template-card{min-height:131px;border:1px solid #484f55;border-radius:16px;padding:12px 13px 10px;background:transparent;overflow:hidden;position:relative;cursor:pointer;min-width:0;user-select:none}
+body.mg-client .training-strong .training-template-card>.training-row{display:flex;gap:5px;flex-wrap:nowrap;align-items:flex-start}
+body.mg-client .training-strong .training-template-name{min-width:0;min-height:24px;font-size:16px;line-height:1.18;font-weight:600;justify-content:flex-start;text-align:left;padding:0;overflow-wrap:anywhere;flex:1}
+body.mg-client .training-strong .training-template-card [data-template-menu]{width:29px;min-width:29px;min-height:22px;height:22px;padding:0;background:#24445e;color:#2d9cff}
+body.mg-client .training-strong .training-template-preview{font-size:13px;line-height:1.17;color:#8d9499;margin:8px 0!important;height:61px;overflow:hidden;display:block}
 .training-template-preview>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;min-width:0}
 .training-template-last{display:flex;gap:4px;align-items:center;font-size:13px;line-height:1.3;color:#8d9499;font-style:italic}
 .training-template-last>.strong-icon{width:12px;height:12px}
-.training-strong .training-draft-strip{display:block;width:calc(100% + 26px);margin:7px -13px 0;padding:5px 13px;background:#24445e;color:#70baff;font-size:11px;min-height:23px;line-height:1.2;font-weight:550;border-radius:0;text-align:left}
+body.mg-client .training-strong .training-draft-strip{display:block;width:calc(100% + 26px);margin:7px -13px 0;padding:5px 13px;background:#24445e;color:#70baff;font-size:11px;min-height:23px;line-height:1.2;font-weight:550;border-radius:0;text-align:left}
 .training-template-card>.training-swipe-frame:has(.training-draft-strip){margin:7px -13px 0}
 .training-swipe-frame>.training-draft-strip{margin:0!important;width:100%!important}
-.training-strong .strong-empty-folder{border:1px solid #484f55;border-radius:16px;min-height:131px;font-size:15px;color:#2d9cff;display:grid;place-items:center;background:transparent;text-align:center;padding:15px}
+body.mg-client .training-strong .strong-empty-folder{border:1px solid #484f55;border-radius:16px;min-height:131px;font-size:15px;color:#2d9cff;display:grid;place-items:center;background:transparent;text-align:center;padding:15px}
 .training-drop-target{outline:1px solid #2d9cff;outline-offset:4px;border-radius:15px}
 .training-drag-preview{position:fixed;z-index:2200;padding:13px 18px;border:1px solid #2d9cff;border-radius:13px;box-shadow:0 10px 24px #0005;font-size:15px;min-width:140px;max-width:240px;pointer-events:none}
-.training-strong.planner-dialog{border:0;border-radius:15px;background:#242a2f!important;color:#fff!important;padding:0;width:min(600px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(var(--app-viewport-height,100dvh) - 48px);font-family:Arial,Helvetica,sans-serif;overflow:hidden;box-shadow:0 10px 35px #0003}
-.training-strong.planner-dialog[open]{display:flex;flex-direction:column}
-.training-strong.planner-dialog::backdrop{background:#0007;backdrop-filter:none}
-.training-strong.planner-dialog>.planner-dialog-head{position:relative;display:flex;align-items:center;min-height:43px;flex:none;padding:6px 14px;border:0;background:#242a2f;gap:7px;overflow:visible}
-.training-strong.planner-dialog>.planner-dialog-head h2{font-size:15px;font-weight:650;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 150px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;text-align:center;line-height:1.2;pointer-events:none}
-.training-strong.planner-dialog>.planner-dialog-head>.button{order:-3;background:#1c2023!important;border:0!important;border-radius:7px;color:#fff!important;width:32px;min-width:32px;min-height:30px;padding:3px!important;font-size:23px;line-height:1}
-.training-strong.planner-dialog>.planner-dialog-head>.training-action{margin-left:auto;color:#2d9cff;padding-right:0}
-.training-strong.planner-dialog>div:last-child:not(.planner-dialog-head){padding:12px 15px 20px;overflow:auto;min-height:0;scrollbar-width:none}
-.training-strong.planner-dialog>div:last-child>.training-action{display:flex;width:100%;justify-content:flex-start;text-align:left;margin:1px 0;min-height:39px;font-size:15px}
-.training-strong.planner-dialog>div:last-child>.training-primary{justify-content:center;text-align:center;min-height:34px;margin-top:12px}
-.training-strong.planner-dialog .planner-field textarea{min-height:66px}
-.training-strong.strong-template-preview{max-height:min(680px,calc(var(--app-viewport-height,100dvh) - 68px))}
-.training-strong.strong-template-preview>div:last-of-type{overflow:auto;padding:6px 14px 8px;flex:1;min-height:0}
+body.mg-client .training-strong.planner-dialog{border:0;border-radius:15px;background:#242a2f!important;color:#fff!important;padding:0;width:min(600px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(var(--app-viewport-height,100dvh) - 48px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;box-shadow:0 10px 35px #0003}
+body.mg-client .training-strong.planner-dialog[open]{display:flex;flex-direction:column}
+body.mg-client .training-strong.planner-dialog::backdrop{background:#0007;backdrop-filter:none}
+body.mg-client .training-strong.planner-dialog>.planner-dialog-head{position:relative;display:flex;align-items:center;min-height:43px;flex:none;padding:6px 14px;border:0;background:#242a2f;gap:7px;overflow:visible}
+body.mg-client .training-strong.planner-dialog>.planner-dialog-head h2{font-size:15px;font-weight:650;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 150px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;text-align:center;line-height:1.2;pointer-events:none}
+body.mg-client .training-strong.planner-dialog>.planner-dialog-head>.button{order:-3;background:#1c2023!important;border:0!important;border-radius:7px;color:#fff!important;width:32px;min-width:32px;min-height:30px;padding:3px!important;font-size:23px;line-height:1}
+body.mg-client .training-strong.planner-dialog>.planner-dialog-head>.training-action{margin-left:auto;color:#2d9cff;padding-right:0}
+body.mg-client .training-strong.planner-dialog>div:last-child:not(.planner-dialog-head){padding:12px 15px 20px;overflow:auto;min-height:0;scrollbar-width:none}
+body.mg-client .training-strong.planner-dialog>div:last-child>.training-action{display:flex;width:100%;justify-content:flex-start;text-align:left;margin:1px 0;min-height:39px;font-size:15px}
+body.mg-client .training-strong.planner-dialog>div:last-child>.training-primary{justify-content:center;text-align:center;min-height:34px;margin-top:12px}
+body.mg-client .training-strong.planner-dialog .planner-field textarea{min-height:66px}
+body.mg-client .training-strong.strong-template-preview{max-height:min(680px,calc(var(--app-viewport-height,100dvh) - 68px))}
+body.mg-client .training-strong.strong-template-preview>div:last-of-type{overflow:auto;padding:6px 14px 8px;flex:1;min-height:0}
 .strong-preview-last{display:flex;align-items:center;gap:5px;font-size:13px;color:#8d9499;margin:6px 0 12px}
 .strong-preview-last .strong-icon{width:13px;height:13px}
 .strong-preview-note{font-size:14px;color:#8d9499;line-height:1.4}
 .strong-preview-exercise{display:flex;align-items:center;gap:13px;min-height:59px}
 .strong-preview-exercise-name{flex:1;min-width:0}
-.training-strong .strong-preview-exercise-name>.training-action{font-size:14px;line-height:1.2;color:#fff;font-weight:650;justify-content:flex-start;text-align:left;padding:0;min-height:0}
+body.mg-client .training-strong .strong-preview-exercise-name>.training-action{font-size:15px;line-height:1.2;color:#fff;font-weight:650;justify-content:flex-start;text-align:left;padding:0;min-height:0}
 .strong-preview-exercise-name>small{font-size:14px;display:block;line-height:1.2;margin-top:4px}
-.training-strong .training-exercise-initial{width:40px;height:41px;min-width:40px;background:none;display:grid;place-items:center;font-size:25px;font-weight:600;color:#fff}
+body.mg-client .training-strong .training-exercise-initial{width:40px;height:41px;min-width:40px;background:none;display:grid;place-items:center;font-size:25px;font-weight:600;color:#fff}
 .strong-preview-exercise>.training-icon{width:28px;min-width:28px;height:22px;min-height:22px;background:#24445e;color:#2d9cff;font-size:21px}
 .strong-preview-footer{flex:none;padding:17px 14px 24px;background:#242a2f}
 .strong-preview-footer>.training-action{width:100%;justify-content:center}
-.training-strong .strong-editor-header{position:relative;min-height:43px;margin:0 0 0}
-.training-strong .strong-editor-header h1{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 160px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px!important;letter-spacing:0;pointer-events:none}
-.training-strong .strong-editor-header>.training-icon{background:#1c2023;color:#fff;font-size:25px;width:32px;min-height:30px}
-.training-strong .strong-editor-header>.training-primary{margin-left:auto;max-width:120px;font-size:15px}
+body.mg-client .training-strong .strong-editor-header{position:relative;min-height:43px;margin:0 0 0}
+body.mg-client .training-strong .strong-editor-header h1{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100% - 160px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px!important;letter-spacing:0;pointer-events:none}
+body.mg-client .training-strong .strong-editor-header>.training-icon{background:#1c2023;color:#fff;font-size:25px;width:32px;min-height:30px}
+body.mg-client .training-strong .strong-editor-header>.training-primary{margin-left:auto;max-width:120px;font-size:15px}
 .strong-template-editor{padding-top:43px}
 .strong-template-title{display:flex;align-items:center;gap:7px;margin:0 0 17px}
 .strong-template-title h2{font-size:22px!important;font-weight:700;letter-spacing:-.4px;margin:0!important;line-height:1.2}
-.training-strong .strong-template-title>.training-icon{height:23px;min-height:23px}
-.training-strong .strong-template-note{display:block;white-space:pre-wrap;width:100%;font-size:14px;color:#8d9499;text-align:left;justify-content:flex-start;padding:0;margin:7px 0 15px;min-height:22px;line-height:1.4}
-.training-strong.training-workout-sheet{position:fixed;inset:auto 0 0;top:max(8px,env(safe-area-inset-top));width:100%;max-width:760px;margin:0 auto;padding:0;max-height:none;overflow:hidden;border:0;border-radius:16px 16px 0 0;background:#242a2f!important;color:#fff!important}
-.training-strong.training-workout-sheet[open]{display:flex;flex-direction:column}
-.training-strong .training-sheet-handle{min-height:12px;height:12px;padding:4px 0;background:#242a2f}
-.training-strong .training-sheet-handle>span{width:34px;height:4px;opacity:.9;background:#c9cccf}
-.training-strong .training-sheet-scroll{padding:0 14px calc(28px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain}
-.training-strong .training-session-header{padding:0 0 0;background:none;border:0;position:static}
-.training-strong .training-session-controls{position:relative;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:43px;gap:0;margin:0 0 43px;padding:5px 0}
-.training-strong .training-session-controls>.training-primary{min-height:31px;height:31px;font-size:15px;background:#20c65c!important;font-weight:650;padding:6px 11px}
+body.mg-client .training-strong .strong-template-title>.training-icon{height:23px;min-height:23px}
+body.mg-client .training-strong .strong-template-note{display:block;white-space:pre-wrap;width:100%;font-size:14px;color:#8d9499;text-align:left;justify-content:flex-start;padding:0;margin:7px 0 15px;min-height:22px;line-height:1.4}
+body.mg-client .training-strong.training-workout-sheet{position:fixed;inset:auto 0 0;top:max(8px,env(safe-area-inset-top));width:100%;max-width:760px;margin:0 auto;padding:0;max-height:none;overflow:hidden;border:0;border-radius:16px 16px 0 0;background:#242a2f!important;color:#fff!important}
+body.mg-client .training-strong.training-workout-sheet[open]{display:flex;flex-direction:column}
+body.mg-client .training-strong .training-sheet-handle{min-height:12px;height:12px;padding:4px 0;background:#242a2f}
+body.mg-client .training-strong .training-sheet-handle>span{width:34px;height:4px;opacity:.9;background:#c9cccf}
+body.mg-client .training-strong .training-sheet-scroll{padding:0 14px calc(28px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain}
+body.mg-client .training-strong .training-session-header{padding:0 0 0;background:none;border:0;position:static}
+body.mg-client .training-strong .training-session-controls{position:relative;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;min-height:43px;gap:0;margin:0 0 43px;padding:5px 0}
+body.mg-client .training-strong .training-session-controls>.training-primary{min-height:31px;height:31px;font-size:15px;background:#20c65c!important;font-weight:650;padding:6px 11px}
 .strong-session-balance{width:40px}
-.training-strong .training-session-controls>.training-elapsed{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;font-weight:600;line-height:1.2;color:#8d9499}
-.training-strong .training-workout-title{display:flex;align-items:center;gap:7px;margin:0 0 10px}
-.training-strong .training-workout-title h1{font-size:22px!important;font-weight:700;letter-spacing:-.35px;line-height:1.2;margin:0!important}
-.training-strong .training-workout-title>.training-icon{height:22px;min-height:22px;background:#24445e;color:#2d9cff}
-.training-strong .training-session-date{display:flex;align-items:center;gap:6px;font-size:14px;color:#8d9499;line-height:1.2;margin:0 0 21px}
-.training-strong .training-session-date>.strong-icon{width:15px;height:15px}
-.training-strong .training-editor{margin:0}
-.training-strong .training-exercise{padding:0;margin:20px 0 29px;border:0}
-.training-strong .training-exercise-heading{display:flex;align-items:center;gap:7px;min-height:25px;margin-bottom:12px}
-.training-strong .training-exercise-name{font-size:15px;line-height:1.2;font-weight:650;letter-spacing:-.15px;color:#2d9cff;text-align:left;justify-content:flex-start;padding:0;min-height:25px}
-.training-strong .training-exercise-heading>.training-icon{height:22px;min-height:22px;background:#24445e;color:#2d9cff}
-.training-strong .training-exercise-body{padding:0}
-.training-strong .training-notes{margin:0 0 10px;border:0;background:none;font-size:13px}
-.training-strong .training-notes>summary{display:flex;align-items:center;justify-content:center;min-height:19px;font-size:12px;font-weight:400;gap:6px;color:#8d9499;cursor:pointer}
-.training-strong .training-notes>summary:before{content:'⌄';font-size:12px;order:1}
-.training-strong .training-notes[open]>summary:before{transform:rotate(180deg)}
-.training-strong .training-notes>p{font-size:13px;line-height:1.35!important;margin:5px 0!important;color:#8d9499;white-space:pre-wrap}
-.training-strong .training-exercise-note{display:block;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:14px;line-height:1.35;font-weight:400;padding:0;min-height:0;margin:5px 0 12px!important;color:#8d9499;border:0;background:none}
-.training-strong .training-note-coach{border:0!important;background:none!important;color:#8d9499!important}
-.training-strong .training-note-pinned{color:#ffcf26!important;background:#534c2c!important;border-bottom:1px solid #aa9544;border-radius:0;padding:10px 14px;min-height:38px;font-size:15px;line-height:1.25;font-weight:400}
+body.mg-client .training-strong .training-session-controls>.training-elapsed{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;font-weight:600;line-height:1.2;color:#8d9499}
+body.mg-client .training-strong .training-workout-title{display:flex;align-items:center;gap:7px;margin:0 0 10px}
+body.mg-client .training-strong .training-workout-title h1{font-size:22px!important;font-weight:700;letter-spacing:-.35px;line-height:1.2;margin:0!important}
+body.mg-client .training-strong .training-workout-title>.training-icon{height:22px;min-height:22px;background:#24445e;color:#2d9cff}
+body.mg-client .training-strong .training-session-date{display:flex;align-items:center;gap:6px;font-size:14px;color:#8d9499;line-height:1.2;margin:0 0 21px}
+body.mg-client .training-strong .training-session-date>.strong-icon{width:15px;height:15px}
+body.mg-client .training-strong .training-editor{margin:0}
+body.mg-client .training-strong .training-exercise{padding:0;margin:20px 0 29px;border:0}
+body.mg-client .training-strong .training-exercise-heading{display:flex;align-items:center;gap:7px;min-height:25px;margin-bottom:12px}
+body.mg-client .training-strong .training-exercise-name{font-size:15px;line-height:1.2;font-weight:650;letter-spacing:-.15px;color:#2d9cff;text-align:left;justify-content:flex-start;padding:0;min-height:25px}
+body.mg-client .training-strong .training-exercise-heading>.training-icon{height:22px;min-height:22px;background:#24445e;color:#2d9cff}
+body.mg-client .training-strong .training-exercise-body{padding:0}
+body.mg-client .training-strong .training-notes{margin:0 0 10px;border:0;background:none;font-size:13px}
+body.mg-client .training-strong .training-notes>summary{display:flex;align-items:center;justify-content:center;min-height:19px;font-size:12px;font-weight:400;gap:6px;color:#8d9499;cursor:pointer}
+body.mg-client .training-strong .training-notes>summary:before{content:'⌄';font-size:12px;order:1}
+body.mg-client .training-strong .training-notes[open]>summary:before{transform:rotate(180deg)}
+body.mg-client .training-strong .training-notes>p{font-size:13px;line-height:1.35!important;margin:5px 0!important;color:#8d9499;white-space:pre-wrap}
+body.mg-client .training-strong .training-exercise-note{display:block;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:14px;line-height:1.35;font-weight:400;padding:0;min-height:0;margin:5px 0 12px!important;color:#8d9499;border:0;background:none}
+body.mg-client .training-strong .training-note-coach{border:0!important;background:none!important;color:#8d9499!important}
+body.mg-client .training-strong .training-note-pinned{color:#ffcf26!important;background:#534c2c!important;border-bottom:1px solid #aa9544;border-radius:0;padding:10px 14px;min-height:38px;font-size:15px;line-height:1.25;font-weight:400}
 .training-exercise-body>.training-swipe-frame:has(.training-note-pinned){margin:0 -14px 10px}
-.training-strong .training-swipe-frame>.training-note-pinned{margin:0!important}
-.training-strong .training-group{font-size:12px;color:#2d9cff;margin:0 0 7px!important}
-.training-strong .strong-set-table{--strong-value-count:2;width:100%;margin:0 0 6px;max-width:none;font-size:14px}
+body.mg-client .training-strong .training-swipe-frame>.training-note-pinned{margin:0!important}
+body.mg-client .training-strong .training-group{font-size:12px;color:#2d9cff;margin:0 0 7px!important}
+body.mg-client .training-strong .strong-set-table{--strong-value-count:2;width:100%;margin:0 0 6px;max-width:none;font-size:14px}
 .strong-set-head,.strong-set-line{display:grid;grid-template-columns:28px minmax(64px,2fr) repeat(var(--strong-value-count,2),minmax(43px,1fr)) 28px;align-items:center;gap:8px}
 .strong-set-head{font-size:14px;font-weight:550;min-height:30px;margin:0 0 7px;text-align:center;color:#fff}
 .strong-set-head>span:first-child{text-align:left}
 .strong-set-head .strong-icon{width:15px;height:15px;margin:auto}
-.training-strong .strong-set-line{min-height:39px;margin:4px 0;text-align:center;border-radius:5px}
-.training-strong .strong-set-line input[data-value]{font-size:16px;font-weight:550;line-height:1.2;min-height:26px;height:26px;padding:3px 2px;text-align:center;border:0!important;border-radius:7px;min-width:0;width:100%;background:#1c2023!important;outline-offset:2px}
-.training-strong .strong-set-line input[aria-invalid=true]{outline:1px solid #ff465c}
-.training-strong .training-set-number{display:grid;place-items:center;min-height:25px;height:25px;min-width:28px;width:28px;padding:0;border-radius:7px;background:#1c2023;color:#fff;font-size:15px;font-weight:650}
-.training-strong .strong-set-line .training-previous{font-size:14px;line-height:1.2;font-weight:500;color:#687076;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.training-strong .strong-set-line.training-set-complete{background:#21c45d}
-.training-strong .strong-set-line.training-set-complete .training-previous{color:#fff}
-.training-strong .strong-set-locked{color:#646b70;font-size:18px}
-.training-strong .training-check-target{display:grid;place-items:center;min-height:30px;width:28px}
-.training-strong .training-check-target input[type=checkbox]{appearance:none;-webkit-appearance:none;display:block;opacity:1;position:relative;inset:auto;min-height:26px;height:26px;width:28px;border:0!important;border-radius:7px!important;margin:0;padding:0;background:#1c2023!important;cursor:pointer}
-.training-strong .training-check-target input[type=checkbox]:before{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:21px;line-height:1}
-.training-strong .training-check-target:after{display:none!important}
-.training-strong .training-check-target input[type=checkbox]:checked{background:#21c45d!important}
-.training-strong .training-add-set{display:flex;width:100%;padding:2px 8px;min-height:23px;height:23px;background:#1c2023;font-size:15px;font-weight:650;border-radius:7px;margin-top:12px;justify-content:center}
-.training-strong .training-add-exercise,.training-strong .strong-add-linked-cardio{display:flex;justify-content:center;text-align:center;width:100%;min-height:29px;margin:15px 0;background:#24445e;color:#2d9cff;font-size:15px;border-radius:7px}
-.training-strong .strong-discard-workout{display:flex;width:100%;justify-content:center;text-align:center;color:#ff465c;background:#382931;font-size:15px;margin-top:18px}
-.training-strong .strong-rest{--training-rest-left:0;padding:0;margin:3px 0 4px;min-height:29px}
-.training-strong .strong-rest .training-rest-line{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;min-height:29px;gap:8px}
-.training-strong .strong-rest .training-rest-side{display:grid;gap:7px;align-items:center;min-width:0}
-.training-strong .strong-rest .training-rest-side:first-child{grid-template-columns:minmax(0,1fr) 32px minmax(16px,.6fr)}
-.training-strong .strong-rest .training-rest-side:last-child{grid-template-columns:minmax(16px,.6fr) 32px minmax(0,1fr)}
-.training-strong .strong-rest .training-rest-side span{height:1px;width:100%;background:#4b535d}
-.training-strong .strong-rest .training-rest-time{font-size:13px;min-height:27px;height:27px;color:#a3aab1;padding:0;min-width:0;background:none!important}
-.training-strong .strong-rest .training-rest-adjust{font-size:12px;min-height:28px;height:28px;padding:0;color:#abb1b6;min-width:32px;background:none!important}
-.training-strong .strong-rest.training-rest-running .training-rest-time{color:#2d9cff;font-weight:650}
-.training-strong .strong-rest .training-rest-input{width:48px!important;margin:0!important;height:27px!important;min-height:27px!important;border:0!important;padding:2px!important;text-align:center;font-size:15px!important}
-.training-strong .strong-rest .training-rest-actions{margin:0 auto 4px!important;display:flex;justify-content:center;gap:16px;width:auto}
-.training-strong .training-rest-actions button{font-size:12px;min-height:28px;color:#8d9499}
-.training-strong .training-rest-actions .training-rest-begin{color:#2d9cff}
+body.mg-client .training-strong .strong-set-line{min-height:39px;margin:4px 0;text-align:center;border-radius:5px}
+body.mg-client .training-strong .strong-set-line input[data-value]{font-size:16px;font-weight:550;line-height:1.2;min-height:26px;height:26px;padding:3px 2px;text-align:center;border:0!important;border-radius:7px;min-width:0;width:100%;background:#1c2023!important;outline-offset:2px}
+body.mg-client .training-strong .strong-set-line input[aria-invalid=true]{outline:1px solid #ff465c}
+body.mg-client .training-strong .training-set-number{display:grid;place-items:center;min-height:25px;height:25px;min-width:28px;width:28px;padding:0;border-radius:7px;background:#1c2023;color:#fff;font-size:15px;font-weight:650}
+body.mg-client .training-strong .strong-set-line .training-previous{font-size:14px;line-height:1.2;font-weight:500;color:#687076;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mg-client .training-strong .strong-set-line.training-set-complete{background:#21c45d}
+body.mg-client .training-strong .strong-set-line.training-set-complete .training-previous{color:#fff}
+body.mg-client .training-strong .strong-set-locked{color:#646b70;font-size:18px}
+body.mg-client .training-strong .training-check-target{display:grid;place-items:center;min-height:30px;width:28px}
+body.mg-client .training-strong .training-check-target input[type=checkbox]{appearance:none;-webkit-appearance:none;display:block;opacity:1;position:relative;inset:auto;min-height:26px;height:26px;width:28px;border:0!important;border-radius:7px!important;margin:0;padding:0;background:#1c2023!important;cursor:pointer}
+body.mg-client .training-strong .training-check-target input[type=checkbox]:before{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:21px;line-height:1}
+body.mg-client .training-strong .training-check-target:after{display:none!important}
+body.mg-client .training-strong .training-check-target input[type=checkbox]:checked{background:#21c45d!important}
+body.mg-client .training-strong .training-add-set{display:flex;width:100%;padding:2px 8px;min-height:23px;height:23px;background:#1c2023;font-size:15px;font-weight:650;border-radius:7px;margin-top:12px;justify-content:center}
+body.mg-client .training-strong .training-add-exercise,body.mg-client .training-strong .strong-add-linked-cardio{display:flex;justify-content:center;text-align:center;width:100%;min-height:29px;margin:15px 0;background:#24445e;color:#2d9cff;font-size:15px;border-radius:7px}
+body.mg-client .training-strong .strong-discard-workout{display:flex;width:100%;justify-content:center;text-align:center;color:#ff465c;background:#382931;font-size:15px;margin-top:18px}
+body.mg-client .training-strong .strong-rest{--training-rest-left:0;padding:0;margin:3px 0 4px;min-height:29px}
+body.mg-client .training-strong .strong-rest .training-rest-line{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;min-height:29px;gap:8px}
+body.mg-client .training-strong .strong-rest .training-rest-side{display:grid;gap:7px;align-items:center;min-width:0}
+body.mg-client .training-strong .strong-rest .training-rest-side:first-child{grid-template-columns:minmax(0,1fr) 32px minmax(16px,.6fr)}
+body.mg-client .training-strong .strong-rest .training-rest-side:last-child{grid-template-columns:minmax(16px,.6fr) 32px minmax(0,1fr)}
+body.mg-client .training-strong .strong-rest .training-rest-side span{height:1px;width:100%;background:#4b535d}
+body.mg-client .training-strong .strong-rest .training-rest-time{font-size:13px;min-height:27px;height:27px;color:#a3aab1;padding:0;min-width:0;background:none!important}
+body.mg-client .training-strong .strong-rest .training-rest-adjust{font-size:12px;min-height:28px;height:28px;padding:0;color:#abb1b6;min-width:32px;background:none!important}
+body.mg-client .training-strong .strong-rest.training-rest-running .training-rest-time{color:#2d9cff;font-weight:650}
+body.mg-client .training-strong .strong-rest .training-rest-input{width:48px!important;margin:0!important;height:27px!important;min-height:27px!important;border:0!important;padding:2px!important;text-align:center;font-size:15px!important}
+body.mg-client .training-strong .strong-rest .training-rest-actions{margin:0 auto 4px!important;display:flex;justify-content:center;gap:16px;width:auto}
+body.mg-client .training-strong .training-rest-actions button{font-size:12px;min-height:28px;color:#8d9499}
+body.mg-client .training-strong .training-rest-actions .training-rest-begin{color:#2d9cff}
 .training-swipe-frame{position:relative;overflow:hidden;isolation:isolate;min-width:0}
 .training-swipe-surface{position:relative;z-index:1;touch-action:pan-y;will-change:transform;background-color:#242a2f}
 .training-swipe-delete{position:absolute;inset:0;background:#d83d50;color:#fff;display:flex;align-items:center;justify-content:flex-end;text-align:right;font-size:12px;font-weight:600;padding:0 12px;pointer-events:none;visibility:hidden}
@@ -172,99 +172,99 @@
 .training-swipe-armed>.training-swipe-delete{background:#ff465c}
 .training-undo-notice{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100vw - 28px);width:max-content;z-index:2500;display:flex;align-items:center;gap:22px;border:1px solid #505960;border-radius:10px;padding:10px 13px;background:#2b3239;color:#fff;font-size:13px;box-shadow:0 5px 20px #0003}
 .training-undo-notice>button{color:#2d9cff;background:none;border:0;min-height:28px;font-size:13px;font-weight:600}
-.training-strong.training-minimized{min-height:67px;height:67px;padding:6px 14px 9px;gap:3px;background:#242a2f!important;color:#fff;border:0;box-shadow:0 -3px 12px #0002;border-radius:14px 14px 0 0;font-family:Arial,Helvetica,sans-serif;touch-action:pan-x}
-.training-strong .training-minimized-handle,.training-strong.training-minimized>.training-minimized-handle{position:static;display:block;width:34px;height:4px;min-height:4px;opacity:.9;background:#c9cccf;margin:0 0 1px;border-radius:3px}
-.training-strong.training-minimized>strong{font-size:15px;font-weight:650;line-height:1.2}
-.training-strong.training-minimized>.training-minimized-elapsed{font-size:12px;line-height:1.2;font-weight:600;color:#8d9499}
-.training-strong.training-exercise-picker{inset:0;margin:auto;max-width:calc(100vw - 28px);height:min(88dvh,var(--app-viewport-height,88dvh));padding:0}
-.training-strong.training-exercise-picker>.planner-dialog-head{margin:0;height:43px;overflow:visible;flex:none}
-.training-strong.training-exercise-picker .planner-dialog-head>.training-picker-new{order:-2;margin-left:0;font-size:14px;min-height:29px;padding:0 5px}
-.training-strong.training-exercise-picker .planner-dialog-head>.training-picker-add{order:1;margin-left:auto;font-size:14px;padding:6px 7px;max-width:125px;min-height:31px}
-.training-strong.training-exercise-picker>div:last-child{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0 14px 15px}
-.training-strong.training-exercise-picker input[type=search]{height:32px;min-height:32px;border:0;background:#333940!important;border-radius:10px;font-size:15px;margin:2px 0 9px;padding:7px 10px;flex:none}
-.training-strong .training-exercise-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 29px;gap:7px;margin:0 0 8px}
-.training-strong .training-exercise-filters .planner-field{margin:0;min-width:0}
-.training-strong .training-exercise-filters .planner-field>span{display:none}
-.training-strong .training-exercise-filters select{font-size:12px;min-height:28px;height:28px;border:0!important;border-radius:9px;padding:4px 18px 4px 9px;font-weight:650}
-.training-strong .training-exercise-filters>.training-icon{background:#1c2023;color:#8d9499;min-height:28px}
-.training-strong .training-search-results{max-height:none;overflow:auto;min-height:0;flex:1;margin:0;overscroll-behavior:contain}
-.training-strong .training-search-row{gap:11px;border:0;min-height:57px;margin:1px 0}
-.training-strong .training-search-row.selected{background:#24445e;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
-.training-strong .training-search-result{min-height:57px;gap:13px;border:0;flex-direction:row;align-items:center;padding:7px 0;color:#fff}
-.training-strong .training-search-result strong{font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.2;font-weight:650;color:#fff}
-.training-strong .training-search-result small{font-size:14px;line-height:1.15;margin-top:4px}
+body.mg-client .training-strong.training-minimized{min-height:67px;height:67px;padding:6px 14px 9px;gap:3px;background:#242a2f!important;color:#fff;border:0;box-shadow:0 -3px 12px #0002;border-radius:14px 14px 0 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:pan-x}
+body.mg-client .training-strong .training-minimized-handle,body.mg-client .training-strong.training-minimized>.training-minimized-handle{position:static;display:block;width:34px;height:4px;min-height:4px;opacity:.9;background:#c9cccf;margin:0 0 1px;border-radius:3px}
+body.mg-client .training-strong.training-minimized>strong{font-size:15px;font-weight:650;line-height:1.2}
+body.mg-client .training-strong.training-minimized>.training-minimized-elapsed{font-size:12px;line-height:1.2;font-weight:600;color:#8d9499}
+body.mg-client .training-strong.training-exercise-picker{inset:0;margin:auto;max-width:calc(100vw - 28px);height:min(88dvh,var(--app-viewport-height,88dvh));padding:0}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head{margin:0;height:43px;overflow:visible;flex:none}
+body.mg-client .training-strong.training-exercise-picker .planner-dialog-head>.training-picker-new{order:-2;margin-left:0;font-size:14px;min-height:29px;padding:0 5px}
+body.mg-client .training-strong.training-exercise-picker .planner-dialog-head>.training-picker-add{order:1;margin-left:auto;font-size:14px;padding:6px 7px;max-width:125px;min-height:31px}
+body.mg-client .training-strong.training-exercise-picker>div:last-child{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0 14px 15px}
+body.mg-client .training-strong.training-exercise-picker input[type=search]{height:32px;min-height:32px;border:0;background:#333940!important;border-radius:10px;font-size:15px;margin:2px 0 9px;padding:7px 10px;flex:none}
+body.mg-client .training-strong .training-exercise-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 29px;gap:7px;margin:0 0 8px}
+body.mg-client .training-strong .training-exercise-filters .planner-field{margin:0;min-width:0}
+body.mg-client .training-strong .training-exercise-filters .planner-field>span{display:none}
+body.mg-client .training-strong .training-exercise-filters select{font-size:12px;min-height:28px;height:28px;border:0!important;border-radius:9px;padding:4px 18px 4px 9px;font-weight:650}
+body.mg-client .training-strong .training-exercise-filters>.training-icon{background:#1c2023;color:#8d9499;min-height:28px}
+body.mg-client .training-strong .training-search-results{max-height:none;overflow:auto;min-height:0;flex:1;margin:0;overscroll-behavior:contain}
+body.mg-client .training-strong .training-search-row{gap:11px;border:0;min-height:57px;margin:1px 0}
+body.mg-client .training-strong .training-search-row.selected{background:#24445e;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+body.mg-client .training-strong .training-search-result{min-height:57px;gap:13px;border:0;flex-direction:row;align-items:center;padding:7px 0;color:#fff}
+body.mg-client .training-strong .training-search-result strong{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.2;font-weight:650;color:#fff}
+body.mg-client .training-strong .training-search-result small{font-size:14px;line-height:1.15;margin-top:4px}
 .strong-library-check{font-size:23px;color:#2d9cff;flex:none}
-.training-strong .training-search-row>.training-icon{min-height:22px;width:28px;height:22px;min-width:28px;background:#24445e;color:#2d9cff;font-size:21px}
-.training-strong .strong-history{padding:0}
+body.mg-client .training-strong .training-search-row>.training-icon{min-height:22px;width:28px;height:22px;min-width:28px;background:#24445e;color:#2d9cff;font-size:21px}
+body.mg-client .training-strong .strong-history{padding:0}
 .strong-month-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0 17px}
-.training-strong .strong-month-controls>.training-action{min-height:28px;font-size:11px;text-transform:uppercase;color:#8d9499;gap:5px;padding:0}
-.training-strong .strong-month-controls>.training-action:first-child,.training-strong .strong-month-controls>.training-action:last-child{font-size:23px;width:24px}
+body.mg-client .training-strong .strong-month-controls>.training-action{min-height:28px;font-size:11px;text-transform:uppercase;color:#8d9499;gap:5px;padding:0}
+body.mg-client .training-strong .strong-month-controls>.training-action:first-child,body.mg-client .training-strong .strong-month-controls>.training-action:last-child{font-size:23px;width:24px}
 .strong-month-controls .strong-icon{width:12px;height:12px}
 .strong-calendar-controls{display:grid;grid-template-columns:22px minmax(0,1fr) 75px 22px;align-items:center;gap:5px;margin-bottom:16px}
-.training-strong .strong-calendar-controls>input,.training-strong .strong-calendar-controls>select{min-height:33px;padding:5px 7px;font-size:13px;width:100%}
-.training-strong .strong-calendar-controls>.training-action{padding:0;min-width:22px;font-size:23px;color:#8d9499}
+body.mg-client .training-strong .strong-calendar-controls>input,body.mg-client .training-strong .strong-calendar-controls>select{min-height:33px;padding:5px 7px;font-size:13px;width:100%}
+body.mg-client .training-strong .strong-calendar-controls>.training-action{padding:0;min-width:22px;font-size:23px;color:#8d9499}
 .strong-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 15px}
 .strong-calendar-grid>small{text-align:center;font-size:11px;padding:4px}
-.training-strong .strong-calendar-day{aspect-ratio:1;min-height:32px;border-radius:50%;padding:0;font-size:14px}
-.training-strong .strong-calendar-day[aria-pressed=true]{background:#2d9cff;color:#fff}
-.training-strong .strong-summary-card{border:1px solid #62696f;border-radius:16px;padding:14px 13px 13px;margin:0 0 18px;text-align:left;background:none;min-width:0;overflow:hidden}
-.training-strong .strong-summary-card h3{font-size:16px;font-weight:650;margin:0 0 10px;line-height:1.2}
-.training-strong .strong-date{font-size:14px;line-height:1.3;color:#8d9499;margin:0 0 11px}
+body.mg-client .training-strong .strong-calendar-day{aspect-ratio:1;min-height:32px;border-radius:50%;padding:0;font-size:14px}
+body.mg-client .training-strong .strong-calendar-day[aria-pressed=true]{background:#2d9cff;color:#fff}
+body.mg-client .training-strong .strong-summary-card{border:1px solid #62696f;border-radius:16px;padding:14px 13px 13px;margin:0 0 18px;text-align:left;background:none;min-width:0;overflow:hidden}
+body.mg-client .training-strong .strong-summary-card h3{font-size:16px;font-weight:650;margin:0 0 10px;line-height:1.2}
+body.mg-client .training-strong .strong-date{font-size:14px;line-height:1.3;color:#8d9499;margin:0 0 11px}
 .strong-summary-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#8d9499;font-size:13px;line-height:1.2;margin:0 0 14px}
 .strong-summary-stats>span,.strong-summary-stats>button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .strong-summary-stats>.training-action,.strong-summary-stats>button{color:#8d9499;min-height:20px;line-height:1.2;border:0;padding:0;background:none;font-size:13px}
 .strong-summary-stats .strong-icon{width:14px;height:14px}
 .strong-summary-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,.75fr);gap:5px 9px;font-size:14px;line-height:1.2;margin-top:14px}
 .strong-summary-grid>strong{font-weight:650;margin-bottom:2px;color:#fff}
-.strong-summary-grid>button,.strong-summary-grid>span{font-family:Arial,Helvetica,sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;color:#8d9499;border:0;background:none;padding:0;min-height:21px;text-align:left;min-width:0}
+.strong-summary-grid>button,.strong-summary-grid>span{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;color:#8d9499;border:0;background:none;padding:0;min-height:21px;text-align:left;min-width:0}
 .strong-summary-cardio{border-top:1px solid #4e555b;margin-top:15px;padding-top:12px;font-size:13px}
 .strong-summary-cardio>strong{font-size:14px;font-weight:650}
 .strong-summary-cardio>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:#8d9499;margin-top:7px;line-height:1.35}
-.training-strong .strong-workout-note{display:block;width:100%;min-height:32px!important;height:32px;border:0!important;border-radius:7px;background:rgba(28,32,35,.55)!important;color:#fff;line-height:1.25;padding:7px 9px!important;font-size:14px;margin:4px 0 17px}
-.training-strong .strong-workout-note:disabled{opacity:1;color:#8d9499!important}
+body.mg-client .training-strong .strong-workout-note{display:block;width:100%;min-height:32px!important;height:32px;border:0!important;border-radius:7px;background:rgba(28,32,35,.55)!important;color:#fff;line-height:1.25;padding:7px 9px!important;font-size:14px;margin:4px 0 17px}
+body.mg-client .training-strong .strong-workout-note:disabled{opacity:1;color:#8d9499!important}
 .strong-celebration-hero{text-align:center;padding:8px 0 0;margin:0 0 18px}
 .strong-stars{display:flex;justify-content:center;align-items:center;gap:12px;height:63px;color:#ffca28;font-size:29px;margin:0 0 12px}
 .strong-stars>span:nth-child(2){font-size:51px;line-height:1}
-.training-strong .strong-celebration-hero>h2{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.2;margin:0 0 7px}
-.training-strong .strong-celebration-hero>p{font-size:15px;color:#8d9499;margin:0;line-height:1.3}
+body.mg-client .training-strong .strong-celebration-hero>h2{font-size:22px;font-weight:700;letter-spacing:-.3px;line-height:1.2;margin:0 0 7px}
+body.mg-client .training-strong .strong-celebration-hero>p{font-size:15px;color:#8d9499;margin:0;line-height:1.3}
 .strong-celebration>.planner-dialog-head>h2{visibility:hidden}
-.training-strong .strong-recorded-exercise{margin:0 0 12px}
+body.mg-client .training-strong .strong-recorded-exercise{margin:0 0 12px}
 .strong-recorded-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px;line-height:1.2}
 .strong-recorded-heading>strong{font-size:15px;font-weight:650}
 .strong-recorded-heading>span{font-size:14px;font-weight:650;white-space:nowrap}
 .strong-recorded-set{display:grid;grid-template-columns:16px minmax(0,1fr) 36px;gap:5px;color:#8d9499;font-size:14px;line-height:1.15;padding:2px 0}
 .strong-recorded-set>span:last-child{text-align:right}
 .strong-detail-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
-.training-strong .strong-detail-actions>.training-action{font-size:13px;color:#8d9499;padding:5px}
-.training-strong .strong-detail-actions>.training-action:last-child{color:#ff465c}
+body.mg-client .training-strong .strong-detail-actions>.training-action{font-size:13px;color:#8d9499;padding:5px}
+body.mg-client .training-strong .strong-detail-actions>.training-action:last-child{color:#ff465c}
 .strong-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#2b3034;padding:2px;gap:0;border-radius:8px;height:28px;margin:0 0 20px}
-.training-strong .strong-tabs>.training-action{position:relative;border-radius:6px;min-height:24px;height:24px;padding:0 4px;font-size:14px;font-weight:650;line-height:1.1;white-space:nowrap;color:#fff}
-.training-strong .strong-tabs>.training-action+.training-action:before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:1px;background:#3c4248}
-.training-strong .strong-tabs>.training-action[aria-selected=true]{background:#41464b}
-.training-strong .strong-tabs>.training-action[aria-selected=true]:before,.training-strong .strong-tabs>.training-action[aria-selected=true]+.training-action:before{display:none}
-.training-strong .strong-exercise-history{border:1px solid #62696f;border-radius:16px;padding:14px;margin:0 3px 20px}
-.training-strong .strong-exercise-history h3{font-size:16px;font-weight:650;line-height:1.25;margin:1px 0 9px}
+body.mg-client .training-strong .strong-tabs>.training-action{position:relative;border-radius:6px;min-height:24px;height:24px;padding:0 4px;font-size:14px;font-weight:650;line-height:1.1;white-space:nowrap;color:#fff}
+body.mg-client .training-strong .strong-tabs>.training-action+.training-action:before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:1px;background:#3c4248}
+body.mg-client .training-strong .strong-tabs>.training-action[aria-selected=true]{background:#41464b}
+body.mg-client .training-strong .strong-tabs>.training-action[aria-selected=true]:before,body.mg-client .training-strong .strong-tabs>.training-action[aria-selected=true]+.training-action:before{display:none}
+body.mg-client .training-strong .strong-exercise-history{border:1px solid #62696f;border-radius:16px;padding:14px;margin:0 3px 20px}
+body.mg-client .training-strong .strong-exercise-history h3{font-size:16px;font-weight:650;line-height:1.25;margin:1px 0 9px}
 .strong-exercise-history>.strong-recorded-exercise{margin-bottom:0}
-.training-strong .strong-empty{text-align:center;padding:45px 10px;color:#8d9499;font-size:15px}
+body.mg-client .training-strong .strong-empty{text-align:center;padding:45px 10px;color:#8d9499;font-size:15px}
 .strong-chart-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:1px 2px 20px}
 .strong-chart-stats strong{display:block;font-size:15px;font-weight:650;margin-bottom:5px}
 .strong-chart-stats small{font-size:11px;line-height:1.25;display:block}
-.training-strong .strong-chart-card{display:block;width:100%;border:1px solid #51585e;border-radius:16px;padding:14px;margin:0 0 15px;color:#fff;background:none;text-align:left;min-height:185px}
+body.mg-client .training-strong .strong-chart-card{display:block;width:100%;border:1px solid #51585e;border-radius:16px;padding:14px;margin:0 0 15px;color:#fff;background:none;text-align:left;min-height:185px}
 .strong-chart-card>strong{display:block;font-size:15px;font-weight:650;line-height:1.2;margin-bottom:5px}
 .strong-chart-card>small{display:block;font-size:12px;color:#8d9499;line-height:1.25}
-.training-strong .training-chart{width:100%;margin:9px 0 0}
-.training-strong .training-chart-line{stroke:#9d59e8;stroke-width:2;fill:none}
-.training-strong .training-chart-dot{fill:#242a2f;stroke:#9d59e8;stroke-width:1.7}
-.training-strong .training-chart-grid{stroke:#42494f;stroke-width:1;stroke-dasharray:2 4}
-.training-strong .training-chart-label{fill:#70787f;font-size:12px}
-.training-strong .strong-record-kicker{font-size:10px;color:#737b81;text-transform:uppercase;margin:5px 0 16px}
+body.mg-client .training-strong .training-chart{width:100%;margin:9px 0 0}
+body.mg-client .training-strong .training-chart-line{stroke:#9d59e8;stroke-width:2;fill:none}
+body.mg-client .training-strong .training-chart-dot{fill:#242a2f;stroke:#9d59e8;stroke-width:1.7}
+body.mg-client .training-strong .training-chart-grid{stroke:#42494f;stroke-width:1;stroke-dasharray:2 4}
+body.mg-client .training-strong .training-chart-label{fill:#70787f;font-size:12px}
+body.mg-client .training-strong .strong-record-kicker{font-size:10px;color:#737b81;text-transform:uppercase;margin:5px 0 16px}
 .strong-record-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:37px;font-size:15px;line-height:1.2}
 .strong-record-row>strong{font-weight:650}
 .strong-record-row>span{color:#8d9499;white-space:nowrap}
 .strong-record-predictions{display:grid;grid-template-columns:45px minmax(0,1fr) 85px;gap:16px 8px;margin:24px 0 12px;text-align:center;font-size:15px;color:#8d9499}
 .strong-record-predictions>strong{font-size:10px;text-transform:uppercase;font-weight:450;color:#737b81}
 .strong-linked-cardio{margin:25px 0 18px}
-.training-strong .strong-linked-cardio-card{display:block;width:100%;border:1px solid #4e555b;border-radius:14px;padding:15px;margin:0 0 14px;color:#fff;background:none;text-align:left}
+body.mg-client .training-strong .strong-linked-cardio-card{display:block;width:100%;border:1px solid #4e555b;border-radius:14px;padding:15px;margin:0 0 14px;color:#fff;background:none;text-align:left}
 .strong-linked-cardio-card>.training-row{font-size:15px;font-weight:650;flex-wrap:nowrap}
 .strong-linked-cardio-card .strong-icon{width:17px;color:#2d9cff}
 .strong-linked-metrics{display:flex;justify-content:space-around;gap:25px;text-align:center;margin:19px 0 14px;color:#8d9499}
@@ -276,23 +276,55 @@
 .strong-cardio-targets{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 25px}
 .strong-cardio-targets strong{display:block;font-size:28px;line-height:1.2;font-weight:600;margin-bottom:7px}
 .strong-cardio-targets small{font-size:13px}
-.training-strong.strong-cardio-preview>div:last-child>h2{font-size:25px;margin:10px 0 25px;letter-spacing:-.4px}
+body.mg-client .training-strong.strong-cardio-preview>div:last-child>h2{font-size:25px;margin:10px 0 25px;letter-spacing:-.4px}
 .strong-cardio-prescription{display:flex;flex-direction:column;gap:7px;border:1px solid #4e555b;border-radius:11px;padding:12px;font-size:13px;margin:0 0 16px}
 .strong-cardio-prescription>strong{font-size:12px;font-weight:600;color:#fff}
 .strong-cardio-prescription>span{color:#8d9499;line-height:1.4}
 .strong-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.training-strong .strong-form-grid>.planner-field{margin:0 0 13px}
+body.mg-client .training-strong .strong-form-grid>.planner-field{margin:0 0 13px}
 .strong-effort{display:block;margin:10px 0 18px}
 .strong-effort>span{display:block;font-size:14px;margin-bottom:9px}
 .strong-effort>input{width:100%;padding:0;min-height:25px;accent-color:#2d9cff}
 .strong-cardio-history{padding:14px 0;border-bottom:1px solid #353d44}
 .strong-cardio-history>.training-row{font-size:15px;flex-wrap:nowrap;margin-bottom:7px}
 .strong-cardio-history>.strong-date{font-size:13px;margin:0}
-.training-strong .strong-cardio-history>.training-action{font-size:13px;color:#ff465c;padding-left:0;margin-top:5px}
-@media(max-width:350px){.training-strong[data-screen]{padding-inline:12px}.strong-set-head,.strong-set-line{grid-template-columns:25px minmax(58px,1.8fr) repeat(var(--strong-value-count,2),minmax(39px,1fr)) 25px;gap:6px}.strong-set-head{font-size:13px}.training-strong .strong-set-line .training-previous{font-size:13px}.training-strong .strong-set-line input[data-value]{font-size:15px}.training-strong .training-set-number,.training-strong .training-check-target{width:25px;min-width:25px}.training-strong .training-check-target input[type=checkbox]{width:25px}.training-strong .strong-rest .training-rest-side{gap:5px}.training-strong .training-template-grid{gap:10px}.training-strong .training-template-card{padding-inline:11px}.training-strong .training-template-name{font-size:15px}.training-strong .strong-programme-name{font-size:21px}.training-strong .strong-programme-start{font-size:14px;max-width:155px}.training-strong .strong-tabs>.training-action{font-size:12px;padding:0 2px}.strong-record-predictions{grid-template-columns:36px minmax(0,1fr) 72px;font-size:14px}.strong-cardio-plan-main>strong{font-size:17px}}
+body.mg-client .training-strong .strong-cardio-history>.training-action{font-size:13px;color:#ff465c;padding-left:0;margin-top:5px}
+@media(max-width:350px){.training-strong[data-screen]{padding-inline:12px}.strong-set-head,.strong-set-line{grid-template-columns:25px minmax(58px,1.8fr) repeat(var(--strong-value-count,2),minmax(39px,1fr)) 25px;gap:6px}.strong-set-head{font-size:13px}body.mg-client .training-strong .strong-set-line .training-previous{font-size:13px}body.mg-client .training-strong .strong-set-line input[data-value]{font-size:15px}body.mg-client .training-strong .training-set-number,body.mg-client .training-strong .training-check-target{width:25px;min-width:25px}body.mg-client .training-strong .training-check-target input[type=checkbox]{width:25px}body.mg-client .training-strong .strong-rest .training-rest-side{gap:5px}body.mg-client .training-strong .training-template-grid{gap:10px}body.mg-client .training-strong .training-template-card{padding-inline:11px}body.mg-client .training-strong .training-template-name{font-size:15px}body.mg-client .training-strong .strong-programme-name{font-size:21px}body.mg-client .training-strong .strong-programme-start{font-size:14px;max-width:155px}body.mg-client .training-strong .strong-tabs>.training-action{font-size:12px;padding:0 2px}.strong-record-predictions{grid-template-columns:36px minmax(0,1fr) 72px;font-size:14px}.strong-cardio-plan-main>strong{font-size:17px}}
 @media(prefers-reduced-motion:no-preference){.training-strong.planner-dialog[open]{animation:strong-dialog-in 200ms cubic-bezier(.2,.8,.2,1) both}@keyframes strong-dialog-in{from{transform:translateY(25px);opacity:.2}to{transform:translateY(0);opacity:1}}}
-@media(prefers-reduced-motion:reduce){.training-swipe-surface{transition:none!important}.training-strong.planner-dialog,.training-strong.training-minimized{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.training-swipe-surface{transition:none!important}body.mg-client .training-strong.planner-dialog,body.mg-client .training-strong.training-minimized{animation:none!important}}
 
-.strong-plate-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px 0 23px}.strong-plate-controls>label{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;min-width:0}.training-strong .strong-plate-controls input{font-size:38px;line-height:1.2;font-weight:650;text-align:center;background:none!important;border:0!important;min-height:50px;width:150px;padding:0}.strong-plate-controls label>span{font-size:12px;color:#8d9499}.strong-plate-bar{display:flex;align-items:center;justify-content:center;gap:3px;min-height:150px;margin:22px 0 18px;overflow:hidden}.strong-plate-bar>strong{font-size:12px;text-align:center;color:#8d9499;min-width:43px}.strong-plate-disc{width:24px;min-width:24px;border:1px solid #6c737b;border-radius:4px;background:#333c45;display:grid;place-items:center;writing-mode:vertical-rl;font-size:12px;color:#fff}.strong-plate-per-side{display:flex;align-items:baseline;justify-content:space-between;font-size:18px;margin:0 0 12px}.strong-plate-per-side>span{font-size:13px;color:#8d9499}.strong-plate-choices{display:flex;flex-wrap:wrap;gap:7px;margin:22px 0 8px}.training-strong .strong-plate-choices>button{font-size:14px;min-height:31px;padding:5px 9px;border-radius:7px;border:1px solid #4e555b;color:#8d9499}.training-strong .strong-plate-choices>button[aria-pressed=true]{background:#24445e;color:#2d9cff;border-color:#24445e}
+.strong-plate-controls{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px 0 23px}.strong-plate-controls>label{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;min-width:0}body.mg-client .training-strong .strong-plate-controls input{font-size:38px;line-height:1.2;font-weight:650;text-align:center;background:none!important;border:0!important;min-height:50px;width:150px;padding:0}.strong-plate-controls label>span{font-size:12px;color:#8d9499}.strong-plate-bar{display:flex;align-items:center;justify-content:center;gap:3px;min-height:150px;margin:22px 0 18px;overflow:hidden}.strong-plate-bar>strong{font-size:12px;text-align:center;color:#8d9499;min-width:43px}.strong-plate-disc{width:24px;min-width:24px;border:1px solid #6c737b;border-radius:4px;background:#333c45;display:grid;place-items:center;writing-mode:vertical-rl;font-size:12px;color:#fff}.strong-plate-per-side{display:flex;align-items:baseline;justify-content:space-between;font-size:18px;margin:0 0 12px}.strong-plate-per-side>span{font-size:13px;color:#8d9499}.strong-plate-choices{display:flex;flex-wrap:wrap;gap:7px;margin:22px 0 8px}body.mg-client .training-strong .strong-plate-choices>button{font-size:14px;min-height:31px;padding:5px 9px;border-radius:7px;border:1px solid #4e555b;color:#8d9499}body.mg-client .training-strong .strong-plate-choices>button[aria-pressed=true]{background:#24445e;color:#2d9cff;border-color:#24445e}
 
 body.mg-client .training-strong .training-session-controls>.training-primary{background:#20c65c!important;color:#fff!important}
+
+/* Training owns its page insets; the older portal padding must not be added again. */
+body.mg-client .client-portal:has(>.portal-content.training-strong[data-screen]){padding-inline:0}
+body.mg-client .training-strong .training-top-actions{order:0;gap:0;flex-wrap:nowrap}
+body.mg-client .training-strong .training-action.training-overflow-menu{display:inline-flex;align-items:center;justify-content:center;position:relative;width:29px;min-width:29px;height:24px;min-height:24px;padding:0;border:0;border-radius:0;background:transparent!important;color:#2d9cff;font-size:20px;line-height:1;box-shadow:none}
+body.mg-client .training-strong .training-overflow-menu::after{content:"";position:absolute;inset:-9px -5px}
+body.mg-client .training-strong .training-top-actions>.training-overflow-menu{width:32px;min-width:32px;height:30px;min-height:30px}
+body.mg-client .training-strong .strong-models-heading>.training-action{background:transparent!important;border-radius:0;min-height:29px}
+
+body.mg-client #portal:has(.training-strong[data-screen]),body.mg-client .training-strong .training-sheet-scroll{scrollbar-width:none}
+body.mg-client #portal:has(.training-strong[data-screen])::-webkit-scrollbar,body.mg-client .training-strong .training-sheet-scroll::-webkit-scrollbar{display:none}
+
+body.mg-client .training-strong .strong-tabs>.training-action{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
+
+body.mg-client .training-strong.training-exercise-picker .planner-dialog-head>h2{max-width:calc(100% - 170px)}
+body.mg-client .training-strong.training-exercise-picker .planner-dialog-head>.training-picker-new{width:28px;min-width:28px;padding:0;font-size:21px}
+body.mg-client .training-strong.training-exercise-picker .planner-dialog-head>.training-picker-add{white-space:nowrap;min-height:31px;height:31px;max-width:100px}
+body.mg-client .training-strong.training-exercise-picker .training-exercise-filters .planner-field>select{font-size:12px;min-height:28px;height:28px;line-height:1.2;padding:5px 20px 5px 10px}
+
+/* Compact form controls must also override the old global important font rule. */
+body.mg-client .training-strong .planner-field>input,body.mg-client .training-strong .planner-field>select,body.mg-client .training-strong .planner-field>textarea{font-size:15px!important;line-height:1.2}
+body.mg-client .training-strong .planner-field>input,body.mg-client .training-strong .planner-field>select{height:34px;min-height:34px}
+body.mg-client .training-strong.training-exercise-picker .training-exercise-filters .planner-field>select{font-size:12px!important;height:28px;min-height:28px}
+body.mg-client .training-strong .strong-calendar-controls>input,body.mg-client .training-strong .strong-calendar-controls>select{font-size:13px!important}
+body.mg-client .training-strong .strong-plate-controls input{font-size:38px!important}
+
+body.mg-client .training-strong .strong-tabs{grid-template-columns:repeat(4,minmax(min-content,1fr))}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head{display:grid;grid-template-columns:32px 28px minmax(0,1fr) max-content;gap:6px}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head>.button{grid-column:1;grid-row:1;margin:0}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head>.training-picker-new{grid-column:2;grid-row:1;margin:0}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head>h2{grid-column:3;grid-row:1;position:static;transform:none;max-width:100%;margin:0;text-align:center}
+body.mg-client .training-strong.training-exercise-picker>.planner-dialog-head>.training-picker-add{grid-column:4;grid-row:1;max-width:115px;margin:0}

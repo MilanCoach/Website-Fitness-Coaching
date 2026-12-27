@@ -10,7 +10,7 @@ import {searchExercises,exerciseMetadata,MUSCLE_GROUPS,CATEGORIES} from './catal
 import {inlineRest,durationText} from './rest.js';
 import {tr} from './locale.js';
 
-export const action=(label,fn,{primary=false,icon=false}={})=>e('button',{type:'button',class:'training-action'+(primary?' training-primary':'')+(icon?' training-icon':''),onclick:safe(fn)},label);
+export const action=(label,fn,{primary=false,icon=false}={})=>e('button',{type:'button',class:'training-action'+(primary?' training-primary':'')+(icon?' training-icon':'')+(label==='⋯'?' training-overflow-menu':''),onclick:safe(fn)},label);
 export function sheet(title,build,language='en'){
  return panel(title,(body,close)=>{const dialog=body.closest('dialog');dialog.classList.add('training-surface');if(document.body.classList.contains('mg-client'))dialog.classList.add('training-strong');const closeButton=dialog.querySelector('.planner-dialog-head button');closeButton.textContent=dialog.classList.contains('training-strong')?'×':tr(language,'close');closeButton.setAttribute('aria-label',tr(language,'close'));return build(body,close);},{wide:true});
 }

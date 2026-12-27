@@ -125,7 +125,7 @@ export function createTrainingClient({api,getPWA=()=>null,onChanged=async()=>{},
  const next=plannedWorkout();
  if(next&&!readOnly()){
   if(next.date&&next.date!==localDay())container.append(p(datedCaption(next),'strong-plan-caption'));
-  const name=action(next.template.name,()=>preview(next)),begin=action(t('start'),()=>start(next),{primary:true});name.classList.add('strong-programme-name');begin.classList.add('strong-programme-start');container.append(e('section',{class:'strong-programme-row'},name,begin));
+  const name=action(next.template.name,()=>preview(next)),begin=action(d('beginWorkout'),()=>start(next),{primary:true});name.classList.add('strong-programme-name');begin.classList.add('strong-programme-start');container.append(e('section',{class:'strong-programme-row'},name,begin));
  }else if(!readOnly())container.append(p(programmeLoadError?d('syncProgramme'):d('noPrescription'),'strong-empty-plan'));
  if(!readOnly()){container.append(cardioSection());const quick=action(active()?t('resume'):t('empty'),()=>active()?openSession(active()):start(null),{primary:true});quick.classList.add('training-quick-start');container.append(quick);}
  const create=action('+',()=>newTemplate());create.setAttribute('aria-label',d('createTemplate'));container.append(e('div',{class:'strong-models-heading'},e('h2',{},d('templates')),!readOnly()?create:null));
@@ -183,7 +183,7 @@ export function createTrainingClient({api,getPWA=()=>null,onChanged=async()=>{},
  async function openTemplate(entry){
   if(entry.kind==='personal')editing=record('template',entry.template);
   else{let existing=state.drafts.find(row=>row.id===entry.id);if(existing&&existing.source.templateVersion!==entry.templateVersion){const selected=await choose(t('newVersion'),[['keep',t('keepDraft')],['discard',t('openNew')]],language());if(!selected)return;if(selected==='keep'&&!await personalCopy(existing,{id:existing.source.id,versionId:existing.source.versionId}))return;await mutate('draft',existing,{deleted:true});existing=null;}
-   const value=existing||{...copy(entry.template),source:{id:entry.id,versionId:entry.versionId,templateVersion:entry.templateVersion},revision:state.tombstones.find(row=>row.kind==='draft'&&row.id===entry.id)?.revision||0};editing=record('draft',value);if(!existing){editing.value=copy(value);editing.revision=value.revision||0;editing.deleted=false;}
+   const value=existing||{...copy(entry.template),source:{id:entry.id,versionId:entry.versionId,templateVersion:entry.templateVersion},revision:(state.tombstones||[]).find(row=>row.kind==='draft'&&row.id===entry.id)?.revision||0};editing=record('draft',value);if(!existing){editing.value=copy(value);editing.revision=value.revision||0;editing.deleted=false;}
   }templateEditBackup=copy(editing.value);templateHadDraft=state.drafts.some(row=>row.id===entry.id);templateEditSource=copy(entry);templateDirty=false;screen='template';render();
  }
  function editorOptions(row,mode){return {value:row.value,mode,language:language(),exerciseLanguage:exerciseLanguage(),weightUnit:weightUnit(),settings:settings(),history:sessions(),custom:state.exercises,pins:state.pins,changed:()=>{if(mode==='template')templateDirty=true;touch(row);},onExercise:exerciseDetails,onCustom:exercise=>mutate('exercise',{...exercise,revision:state.exercises.find(row=>row.id===exercise.id)?.revision||0}),onPin:async(exerciseId,note)=>{const existing=state.pins.find(row=>row.id===exerciseId);await mutate('pin',{id:exerciseId,note,revision:existing?.revision||0});}};}
