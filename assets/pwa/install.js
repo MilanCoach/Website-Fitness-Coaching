@@ -1,5 +1,6 @@
 import {installText as it,startInstallTranslations} from './install-locale.js';
 import {getLanguage} from '../i18n/core.js';
+import {startPWAUpdates} from './update.js';
 
     (async () => {
       'use strict';
@@ -9,7 +10,7 @@ import {getLanguage} from '../i18n/core.js';
       function refreshLanguageLinks(){for(const link of document.querySelectorAll('a[href]')){try{const url=new URL(link.href);if(url.origin===websiteOrigin||url.origin===appOrigin){url.searchParams.set('lang',getLanguage());link.href=url.href;}}catch{}}}
       const config=await fetch('/pwa-config.json',{cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Installation configuration unavailable');return response.json();});
       const websiteOrigin=config.websiteOrigin,appOrigin=config.appOrigin,onAppHost=location.origin===appOrigin,installUrl=appOrigin+'/install'+location.search;
-      if(onAppHost){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/manifest.webmanifest';document.head.append(manifest);const iconLink=document.createElement('link');iconLink.rel='apple-touch-icon';iconLink.href='/assets/pwa/icon-180.png';document.head.append(iconLink);if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});}
+      if(onAppHost){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/manifest.webmanifest';document.head.append(manifest);const iconLink=document.createElement('link');iconLink.rel='apple-touch-icon';iconLink.href='/assets/pwa/icon-180.png';document.head.append(iconLink);startPWAUpdates({ready:true,canReload:()=>!document.querySelector('dialog[open]')});}
       document.querySelector('.qr').src='/assets/pwa/'+(config.websiteOrigin.includes('sandbox.')?'install-qr-sandbox.svg':'install-qr.svg');
       document.querySelector('.qr').alt=it('QR code for {url}',{url:websiteOrigin+'/app'});
       const ua = navigator.userAgent;

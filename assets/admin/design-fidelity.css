@@ -1,0 +1,145 @@
+/* The approved coach components. Existing reference panes are outside these scopes. */
+html:root body.management-body.mg-workspace .coach-popover-menu{position:fixed;z-index:2147482000;width:244px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel,var(--bg));color:var(--text);box-shadow:0 12px 36px #0005;font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+html:root body.management-body.mg-workspace .coach-popover-title{padding:7px 10px 8px;font-size:10px;letter-spacing:.03em;color:var(--muted);overflow-wrap:anywhere}
+html:root body.management-body.mg-workspace .coach-popover-menu>button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:33px;padding:7px 10px;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;text-align:left;white-space:normal;cursor:pointer}
+html:root body.management-body.mg-workspace .coach-popover-menu>button:is(:hover,:focus-visible){background:var(--soft);outline:none}
+html:root body.management-body.mg-workspace .coach-popover-menu>button:disabled{opacity:.35;cursor:default}
+html:root body.management-body.mg-workspace .coach-popover-menu>button.danger{color:var(--danger,#db7979)}
+html:root body.management-body.mg-workspace .coach-popover-menu kbd{font:10px/1.2 inherit;color:var(--muted);white-space:nowrap;border:0;background:transparent;padding:0}
+html:root body.management-body.mg-workspace .coach-popover-menu hr{margin:5px 5px;border:0;border-top:1px solid var(--line)}
+html:root body.management-body.mg-workspace .coach-plans-workspace[data-editor-tab=editor]>.planner-top:first-child h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html:root body.management-body.mg-workspace .coach-plans-workspace[data-editor-tab=editor]>.planner-top:first-child{margin:0;padding:0;min-height:0}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-tabs{padding-block:10px;margin-bottom:12px}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-publication-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 0;margin:0 0 12px;border:0;border-radius:0;background:transparent;max-width:100%;min-width:0}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-publication-controls>div:first-child{flex:1 1 270px;min-width:0}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-publication-controls .planner-actions{flex:0 0 auto;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-publication-controls .button{min-height:32px;padding:6px 9px;font-size:11px}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-local-status{margin:4px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-editor-title{display:block;margin:0;min-width:0}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-editor-title>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-editor-title textarea{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:28px;max-height:86px;padding:0;border:0;border-radius:0;background:transparent;resize:none;overflow:auto;color:var(--text);font:550 20px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-.3px;white-space:pre-wrap;overflow-wrap:anywhere}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-editor>div:first-child:empty{display:none}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-editor{min-width:0;margin-inline:auto}
+html:root body.management-body.mg-workspace .coach-plans-workspace[data-plan-kind=training] .planner-editor{max-width:860px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-controls{display:flex;align-items:center;gap:12px;flex:0 0 auto;margin-left:auto;white-space:nowrap}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-controls .planner-field{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:4px;width:auto;min-width:0;margin:0;padding:0;line-height:1.2}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-controls .planner-field>span:first-child{display:inline;position:static;width:auto;height:auto;clip-path:none;overflow:visible;margin:0;white-space:nowrap;font-size:10px;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-controls input{display:block;box-sizing:border-box;flex:0 0 32px;width:32px;min-width:32px;max-width:32px;height:27px;min-height:27px;margin:0;padding:3px;text-align:right;font-size:11px;line-height:1.2}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-inline-rest input{flex-basis:38px;width:38px;min-width:38px;max-width:38px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-field-unit{display:inline;position:static;flex:0 0 auto;width:auto;height:auto;clip-path:none;overflow:visible;line-height:1;font-size:10px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-exercise-heading{gap:7px;padding:9px 10px;align-items:center}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-exercise-name{flex:1 1 120px;min-width:90px;max-width:100%;font-size:13px;font-weight:550;line-height:1.4}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-set-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-set-table :is(th,td){padding-inline:6px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-set-table th:first-child{width:42px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-set-type-heading{width:82px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .training-set-table th:last-child{width:30px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-number-unit{display:inline-flex;align-items:center;gap:3px;max-width:92px;white-space:nowrap;line-height:1.2}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-number-unit input{width:49px;min-width:0;max-width:49px;padding-inline:4px}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-set-type select{font-size:10px;width:100%;min-width:0}
+html:root body.management-body.mg-workspace .coach-reminders-page{max-width:1040px}
+html:root body.management-body.mg-workspace .coach-reminders-page .coach-reminder-row{grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+html:root body.management-body.mg-workspace .coach-reminders-page .reminder-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+html:root body.management-body.mg-workspace .coach-reminders-page .reminder-actions .button{font-size:11px;padding:6px 8px;min-height:31px}
+html:root body.management-body.mg-workspace dialog.coach-task-editor{display:block;box-sizing:border-box;width:min(650px,calc(100vw - 32px));height:auto;max-height:calc(100dvh - 36px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--panel,var(--bg));color:var(--text)}
+html:root body.management-body.mg-workspace dialog.coach-task-editor:not([open]){display:none}
+html:root body.management-body.mg-workspace dialog.coach-task-editor>form{display:flex;flex-direction:column;box-sizing:border-box;min-height:0;max-height:calc(100dvh - 38px);height:auto;overflow:hidden;margin:0;padding:0}
+html:root body.management-body.mg-workspace .coach-task-editor .planner-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:0 0 auto;margin:0;padding:20px 24px;border-bottom:1px solid var(--line);background:var(--panel,var(--bg));position:static}
+html:root body.management-body.mg-workspace .coach-task-editor h2{font-size:21px;line-height:1.3;margin:4px 0 0}
+html:root body.management-body.mg-workspace .coach-task-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:17px;flex:1 1 auto;min-height:0;margin:0;padding:22px 24px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+html:root body.management-body.mg-workspace .coach-task-editor .field{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;margin:0;padding:0;font-size:12px}
+html:root body.management-body.mg-workspace .coach-task-editor .field>span{display:block;margin:0;line-height:1.4}
+html:root body.management-body.mg-workspace .coach-task-editor .reminder-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;min-width:0;margin:0}
+html:root body.management-body.mg-workspace .coach-task-editor :is(input:not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:39px;height:auto;margin:0;padding:9px 11px;font-size:12px;line-height:1.5}
+html:root body.management-body.mg-workspace .coach-task-editor .field-note{font-size:11px;line-height:1.5;margin:0}
+html:root body.management-body.mg-workspace .coach-task-editor .dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;position:static;flex:0 0 auto;margin:0;padding:13px 24px;border-top:1px solid var(--line);background:var(--panel,var(--bg))}
+html:root body.management-body.mg-workspace .coach-task-editor .coach-task-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:-10px}
+html:root body.management-body.mg-workspace .coach-task-editor .coach-task-title-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html:root body.management-body.mg-workspace .coach-task-editor .coach-task-dates{grid-template-columns:repeat(auto-fit,minmax(75px,1fr));padding:0;margin:0}
+@container (max-width:800px){html:root body.management-body.mg-workspace .coach-reminders-page .coach-reminder-row{grid-template-columns:minmax(0,1fr)}html:root body.management-body.mg-workspace .coach-reminders-page .reminder-actions{justify-content:flex-start}}
+@container coach-editor (max-width:550px){html:root body.management-body.mg-workspace .coach-editor-v3 .training-exercise-name{flex-basis:100%}html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-controls{margin-left:24px}html:root body.management-body.mg-workspace .coach-editor-v3 .coach-exercise-card{overflow:auto}}
+@media(max-width:550px){html:root body.management-body.mg-workspace .coach-task-editor .reminder-field-row{grid-template-columns:minmax(0,1fr)}html:root body.management-body.mg-workspace .coach-task-fields{padding:18px}}
+
+html:root body.management-body.mg-workspace .coach-plans-workspace[data-plan-kind=training]{max-width:860px;margin-inline:auto;min-width:0;width:100%}
+html:root body.management-body.mg-workspace .coach-plans-workspace .planner-tabs{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+html:root body.management-body.mg-workspace .coach-editor-v3 .coach-programme-instructions{margin:0;padding:0 0 9px;font-size:11px}
+html:root body.management-body.mg-workspace dialog.coach-task-editor{min-height:0}
+/* Nutrition uses a day/meal rail and the existing, validated ingredient fields. */
+html:root body.management-body.mg-workspace .coach-plans-workspace[data-plan-kind=nutrition]{max-width:1060px;width:100%;margin-inline:auto;min-width:0}
+html:root body.management-body.mg-workspace .coach-nutrition-shell{min-width:0;container:coach-nutrition / inline-size}
+html:root body.management-body.mg-workspace .coach-nutrition-top{position:sticky;top:0;z-index:5;background:var(--panel,var(--bg));padding:0 0 12px}
+html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-modes{display:flex;flex-wrap:wrap;gap:14px;margin:0;padding:0 0 10px;border-bottom:1px solid var(--line)}
+html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals{position:static;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;margin:0;box-shadow:none;background:transparent;gap:14px}
+html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals small{font-size:10px}
+html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals strong{font-size:13px;font-weight:550;line-height:1.5}
+html:root body.management-body.mg-workspace .coach-nutrition-layout{display:grid;grid-template-columns:154px minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+html:root body.management-body.mg-workspace .coach-nutrition-rail{min-width:0;border-right:1px solid var(--line);padding:4px 12px 18px 0}
+html:root body.management-body.mg-workspace .coach-nutrition-rail h3{margin:0 0 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:500;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-nutrition-rail h3:not(:first-child){margin-top:24px}
+html:root body.management-body.mg-workspace .coach-nutrition-choice{display:block;width:100%;min-width:0;text-align:left;white-space:normal;margin:0 0 5px;padding:9px 8px;min-height:44px;background:transparent;border:1px solid transparent;border-radius:5px}
+html:root body.management-body.mg-workspace .coach-nutrition-choice[aria-pressed=true]{border-color:var(--line);background:var(--soft)}
+html:root body.management-body.mg-workspace .coach-nutrition-choice strong{display:block;font-size:12px;font-weight:550;line-height:1.5}
+html:root body.management-body.mg-workspace .coach-nutrition-choice small{display:block;font-size:9px;color:var(--muted);line-height:1.6;margin-top:3px}
+html:root body.management-body.mg-workspace .coach-nutrition-rail>.button,html:root body.management-body.mg-workspace .coach-nutrition-rail .planner-actions>.button{width:100%;justify-content:flex-start;font-size:11px;white-space:normal;text-align:left;margin:4px 0;padding:7px}
+html:root body.management-body.mg-workspace .coach-nutrition-rail .planner-actions{display:block;margin:12px 0}
+html:root body.management-body.mg-workspace .coach-day-options{font-size:11px;margin-top:20px;padding:0;border:0}
+html:root body.management-body.mg-workspace .coach-nutrition-main{min-width:0}
+html:root body.management-body.mg-workspace .coach-nutrition-main .planner-editor{margin:0;min-width:0;width:100%}
+html:root body.management-body.mg-workspace .coach-nutrition-main .planner-meal{margin:0 0 18px;padding:0;border:0;border-radius:0;background:transparent}
+html:root body.management-body.mg-workspace .coach-nutrition-main .planner-meal>summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 12px;list-style:none;border:0;background:transparent}
+html:root body.management-body.mg-workspace .coach-nutrition-main .planner-meal>summary:before,html:root body.management-body.mg-workspace .coach-nutrition-main .planner-meal>summary::marker{display:none;content:''}
+html:root body.management-body.mg-workspace .coach-nutrition-main .meal-name{font-size:19px;font-weight:550;min-height:30px;padding:0;border:0;background:transparent}
+html:root body.management-body.mg-workspace .coach-nutrition-main .meal-summary{display:flex;gap:9px;font-size:10px;color:var(--muted);margin-left:auto}
+html:root body.management-body.mg-workspace .coach-nutrition-main .planner-meal-body{padding:0}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-row{display:grid;grid-template-columns:minmax(110px,1fr) 102px minmax(150px,1fr) 24px;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;margin:0}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-name{min-width:0;display:block}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-name select{width:100%;min-width:0;font-size:12px;padding:7px 4px;min-height:33px;border-color:transparent;background:transparent;font-weight:550}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-alternatives{font-size:10px;padding:2px 4px;min-height:22px;border:0;background:transparent;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-quantity{display:flex;gap:4px;align-items:center;min-width:0}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-quantity input{width:53px;min-width:0;font-size:12px;min-height:32px;padding:6px 4px;text-align:right}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-quantity select{width:45px;min-width:0;font-size:11px;min-height:32px;padding:6px 3px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-macros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-size:10px;font-variant-numeric:tabular-nums;min-width:0;line-height:1.5}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-macros>.nutrient-value{white-space:normal}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-remove{padding:0;min-width:24px;width:24px;min-height:28px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-notes{grid-column:1/-1;margin:0;padding:0;border:0;font-size:10px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-notes>summary{padding:0;min-height:18px;font-size:10px;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-nutrition-main .audit-preparation{padding:10px 0;margin:6px 0 0;font-size:11px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .audit-preparation summary{margin:0;min-height:24px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .nutrition-meal-actions{display:flex;align-items:flex-start;gap:7px;padding:10px 0;min-width:0}
+html:root body.management-body.mg-workspace .coach-food-search{flex:1;min-width:0;position:relative}
+html:root body.management-body.mg-workspace .coach-food-search>input{width:100%;font-size:12px;min-height:37px;padding:8px 10px}
+html:root body.management-body.mg-workspace .coach-food-results{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:9;border:1px solid var(--line);border-radius:6px;padding:5px;background:var(--panel,var(--bg));box-shadow:0 10px 25px #0002;max-height:300px;overflow:auto}
+html:root body.management-body.mg-workspace .coach-food-result{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;white-space:normal;text-align:left;border:0;background:transparent;padding:10px 8px;font-size:12px;line-height:1.5}
+html:root body.management-body.mg-workspace .coach-food-result:hover,html:root body.management-body.mg-workspace .coach-food-result:focus-visible{background:var(--soft)}
+html:root body.management-body.mg-workspace .coach-food-result small{font-size:10px;color:var(--muted)}
+html:root body.management-body.mg-workspace .coach-food-browse{font-size:11px;min-height:37px;padding:7px 9px}
+html:root body.management-body.mg-workspace .coach-nutrition-options{padding:14px 0;margin-top:10px;border-top:1px solid var(--line);font-size:12px}
+html:root body.management-body.mg-workspace .coach-nutrition-options>div{padding-top:12px}
+html:root body.management-body.mg-workspace .coach-nutrition-options .planner-note{margin:0;padding:10px 0}
+html:root body.management-body.mg-workspace .coach-nutrition-main .audit-supplements{margin-top:20px;padding-top:16px}
+html:root body.management-body.mg-workspace .coach-nutrition-main .audit-supplements textarea{min-height:65px}
+@container coach-nutrition (max-width:700px){html:root body.management-body.mg-workspace .coach-nutrition-layout{grid-template-columns:130px minmax(0,1fr);gap:12px}html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-row{grid-template-columns:minmax(0,1fr) 102px 24px}html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-macros{grid-row:2;grid-column:1/3}html:root body.management-body.mg-workspace .coach-nutrition-main .ingredient-remove{grid-row:1;grid-column:3}html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals{gap:7px}html:root body.management-body.mg-workspace .coach-nutrition-main .meal-summary{margin-left:0}}
+@container coach-nutrition (max-width:480px){html:root body.management-body.mg-workspace .coach-nutrition-layout{grid-template-columns:minmax(0,1fr)}html:root body.management-body.mg-workspace .coach-nutrition-rail{display:flex;gap:6px;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);padding-bottom:10px}html:root body.management-body.mg-workspace .coach-nutrition-rail>div{display:flex;gap:4px;flex-wrap:wrap}html:root body.management-body.mg-workspace .coach-nutrition-choice{width:auto;min-width:100px}html:root body.management-body.mg-workspace .coach-nutrition-rail>h3{width:100%;margin:8px 0}html:root body.management-body.mg-workspace .coach-nutrition-rail .planner-actions{display:flex;flex-wrap:wrap;margin:0}html:root body.management-body.mg-workspace .coach-nutrition-rail>.button,html:root body.management-body.mg-workspace .coach-nutrition-rail .planner-actions>.button{width:auto}}
+html:root body.management-body.mg-workspace .coach-nutrition-shell[data-nutrition-mode=targets] .coach-nutrition-layout{grid-template-columns:minmax(0,1fr)}
+html:root body.management-body.mg-workspace .coach-nutrition-shell[data-nutrition-mode=targets] .coach-nutrition-rail{display:none}
+
+html:root body.management-body.mg-workspace .coach-food-browse{width:auto;flex:0 0 auto;margin:0}
+html:root body.management-body.mg-workspace .coach-food-search{flex:1 1 180px;width:auto}
+html:root body.management-body.mg-workspace .coach-food-search>input{box-sizing:border-box;min-width:0;max-width:100%}
+@container (max-width:850px){
+ html:root body.management-body.mg-workspace .workspace-client-nav{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 0;min-width:0}
+ html:root body.management-body.mg-workspace .workspace-client-nav>.button{flex:0 0 auto;white-space:nowrap;min-height:31px}
+ html:root body.management-body.mg-workspace .client-profile-heading{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px 10px;padding-block:12px;align-items:center}
+ html:root body.management-body.mg-workspace .client-profile-heading>.avatar{width:36px;height:36px;grid-column:1;grid-row:1}
+ html:root body.management-body.mg-workspace .client-profile-name{grid-column:2;grid-row:1;min-width:0}
+ html:root body.management-body.mg-workspace .client-profile-name h1{font-size:22px;line-height:1.3}
+ html:root body.management-body.mg-workspace .client-profile-name p{font-size:10px;margin:3px 0 0}
+ html:root body.management-body.mg-workspace .client-profile-heading>.client-status{grid-column:3;grid-row:1}
+ html:root body.management-body.mg-workspace .client-profile-heading>.client-send-menu{grid-column:2;grid-row:2;justify-self:start;margin:0}
+ html:root body.management-body.mg-workspace .client-profile-heading>button{grid-column:3;grid-row:2;justify-self:end;margin:0;font-size:11px;min-height:30px;padding:5px 8px}
+}
+html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container coach-nutrition (max-width:480px){html:root body.management-body.mg-workspace .coach-nutrition-top .audit-nutrition-totals strong{font-size:11px}}
+@container coach-editor (max-width:550px){html:root body.management-body.mg-workspace .coach-editor-v3 .training-exercise-name{flex:1 1 calc(100% - 32px);max-width:calc(100% - 32px)}}
+@container (max-width:850px){html:root body.management-body.mg-workspace .client-profile-heading>.client-status{justify-self:end;width:auto}}
+html:root body.management-body.mg-workspace .workspace-page.audit-coach-library{box-sizing:border-box;width:100%;padding:28px var(--pad,32px) 44px;min-width:0}

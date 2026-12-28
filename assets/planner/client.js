@@ -1,4 +1,5 @@
 import {clearSessionDrafts} from '../session-drafts.js';
+import {setPWAUpdateGuard} from '../pwa/update.js';
 import {nutritionText as _mgText, nutritionMessage as _mgFormat} from './nutrition/locale.js';
 import {createReadSession,clientReads,syncMessage,transientReadError} from '../read-session.js';
 import {captureView,restoreView} from '../view-state.js';
@@ -229,4 +230,7 @@ const syncInterval=setInterval(()=>{if(!document.hidden)void refreshOnReturn();}
 window.addEventListener('pagehide',()=>{if(dirty)void flush().catch(()=>{});});
 window.addEventListener('beforeunload',event=>{if(dirty||saving||saveFailure||trainingController?.pending()||nutritionController?.pending()){event.preventDefault();event.returnValue='';}});
 if(document.documentElement.dataset.mgApp==='true')pwa=createPWA({root,transport:rawApi,getBootstrap:()=>data,clearPrivate:()=>{readSession.reset();clearSessionDrafts();screenCache.clear();screenStates.clear();staleScreens.clear();preloaded=false;guides.dispose();settingsController.cancel();notificationController.dispose();notificationDetail=null;homeRecordOpener=null;trainingController?.dispose();trainingController=null;checkinsController?.dispose();checkinsController=null;nutritionController?.dispose();nutritionController=null;clearTimeout(saveTimer);loadGeneration++;nutritionRender++;data=null;personal=null;ownPlan=null;daily=null;editPlan=null;selected={};dirty=false;saveFailure=false;saving=false;saveStatus=null;signingOut=false;for(const dialog of document.querySelectorAll('dialog')){if(dialog.open)dialog.close();else dialog.remove();}root.replaceChildren();},onOpen:open,onLogin:login,onRefresh:async()=>{readSession.invalidate();invalidateScreens('bootstrap');await refreshOnReturn({force:true});}});
+// Stay on this version throughout editing, check-ins and active workouts,
+// including a workout minimized while another tab of the app is visible.
+setPWAUpdateGuard(()=>!signingOut&&!refreshing&&!navigation.busy()&&!mutationCount&&!dirty&&!saving&&!saveFailure&&!guides.active&&!trainingController?.pending()&&trainingController?.canUpdate()!==false&&!nutritionController?.pending()&&!nutritionController?.failed()&&pwa?.canUpdate()!==false&&(!data||['home','updates','documents'].includes(view)));
 export async function startClient(){if(pwa)await pwa.start();else if(new URLSearchParams(location.hash.slice(1)).has('setup'))await login();else await open();}

@@ -46,7 +46,7 @@ test('a submitted read is invalidated after a client edit without replaying the 
 test('Home cardio uses the Training form and reopening it restores an unfinished entry',async t=>{
  const f=await environment(t);f.button('Add Cardio').click();await until(()=>f.root.querySelector('.client-portal')?.dataset.view==='training'&&f.w.document.querySelector('dialog[open]'));
  const dialog=f.w.document.querySelector('dialog[open]'),input=dialog.querySelector('input[type=number]');assert.ok(input);input.value='23';input.dispatchEvent(new f.w.Event('input',{bubbles:true}));f.button('Close',dialog).click();await until(()=>!f.w.document.querySelector('dialog[open]'));
- f.button('+ Log cardio').click();await until(()=>f.w.document.querySelector('dialog[open]'));await new Promise(resolve=>setTimeout(resolve,0));assert.equal(f.w.document.querySelector('dialog[open] input[type=number]').value,'23');assert.equal(f.calls.filter(row=>row.action==='training-save').length,0);
+ const reopen=f.button('Log cardio');assert.ok(reopen,'The current cardio action must be accessible by its label');reopen.click();await until(()=>f.w.document.querySelector('dialog[open]'));await new Promise(resolve=>setTimeout(resolve,0));assert.equal(f.w.document.querySelector('dialog[open] input[type=number]').value,'23');assert.equal(f.calls.filter(row=>row.action==='training-save').length,0);assert.deepEqual(f.errors,[]);
 });
 
 test('a new app opening ignores the previous navigation fragment and starts on Home',async t=>{

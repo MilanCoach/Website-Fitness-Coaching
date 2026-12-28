@@ -1,4 +1,10 @@
 export const nutritionAuditRows=[
+ ['Loading…','Wird geladen…','Chargement…','Učitavanje…'],
+ ['Day templates','Tagesvorlagen','Journées','Šabloni dana'],
+ ['Meals for the day','Mahlzeiten des Tages','Repas de la journée','Obroci za dan'],
+ ['Plan settings','Planeinstellungen','Réglages du plan','Podešavanja plana'],
+ ['Food search results','Lebensmittelsuche','Résultats alimentaires','Rezultati pretrage namirnica'],
+
  ['Vegetables','Gemüse','Légumes','Povrće'],
  ['Technical details','Technische Details','Détails techniques','Tehnički detalji'],
  ['Day-specific supplements','Supplemente für diesen Tag','Suppléments de cette journée','Suplementi za ovaj dan'],

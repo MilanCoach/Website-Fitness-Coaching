@@ -23,6 +23,8 @@ test('nutrition source copy has four complete locale slots and nutrient labels c
  assert.equal(nt('Add food','de-DE'),'Lebensmittel hinzufügen');
  assert.equal(nt('Add food','fr-FR'),'Ajouter un aliment');
  assert.equal(nt('Add food','sr-Latn-RS'),'Dodaj namirnicu');
+ assert.equal(nt('Day templates','fr-FR'),'Journées');
+ for(const [language,label]of [['en','Loading…'],['de','Wird geladen…'],['fr','Chargement…'],['sr','Učitavanje…']])assert.equal(nt('Loading…',language),label);
  assert.equal(nt('A personal note that does not belong to interface copy','sr'),'A personal note that does not belong to interface copy');
 });
 
