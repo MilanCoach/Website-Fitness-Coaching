@@ -3,6 +3,7 @@ import {el as e,button,paragraph as p} from '../coaching/ui.js';
 import {renderApplications} from './applications.js';
 
 export async function renderInbox(ctx,page={}) {
+ ctx.content.classList.add('workspace-inbox-page');
  const tab=page.tab==='enquiries'?'enquiries':'applications',root=e('section',{class:'inbox-page','aria-label':_mgAdminText('Inbox')});
  const tabs=e('div',{class:'inbox-tabs',role:'group','aria-label':_mgAdminText('Inbox category')});
  for(const [id,label] of [['applications','Applications'],['enquiries','Enquiries']]) {

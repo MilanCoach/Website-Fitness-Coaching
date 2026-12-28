@@ -43,7 +43,7 @@ test('the current access screen keeps its three setup stages and machine values 
 test('the work desk separates future appointments from the chronological waiting dates',t=>{
  const content=page(t);setLanguage('en',{persist:false});t.mock.method(Date,'now',()=>Date.parse('2026-12-25T12:00Z'));
  const ctx={content,clients:[],applicants:[{id:'call',name:'Alex',created_at:Date.parse('2026-12-09T12:00Z'),appointment_at:Date.parse('2026-12-30T12:00Z')}],checkinData:{checkins:[],awaiting:[]},planReviews:[],requests:{pauses:[],cancellations:[]},billing:{accounts:[],invoices:[{id:'old',status:'open',amountRemaining:20000,created:Date.parse('2026-12-08T12:00Z')/1000}]},workspace:{recent:[]},workspaceState:{desk:{owner:'coach',kind:'All work',query:'',task:null,sort:'Priority'}},go(){},invite(){}};
- renderDesk(ctx);const tasks=[...content.querySelectorAll('[data-task-id]')];
+ renderDesk(ctx);assert.equal([...content.querySelectorAll('.heading button')].filter(row=>row.textContent==='Add task').length,1);assert.equal(content.querySelector('.workspace-future-tools'),null);const tasks=[...content.querySelectorAll('[data-task-id]')];
  assert.deepEqual(tasks.map(row=>row.dataset.taskId),['invoice:old','applicant:call']);
  assert.match(tasks[1].textContent,/Appointment: 30 Dec/);assert.match(tasks[1].textContent,/Waiting since 9 Dec/);assert.doesNotMatch(tasks[1].textContent,/Waiting since 30 Dec/);
 });
@@ -54,6 +54,7 @@ test('the current account menu changes language while retaining its actions and 
  const ctx={clients,applicants:[],planReviews:[],checkinData:{checkins:[],awaiting:[]},requests:{pauses:[],cancellations:[]},billing:{invoices:[],accounts:[]},workspaceRecords:{},retentionTasks:[],go(){},refresh(){},page:{view:'overview'}};
  setLanguage('en',{persist:false});const workspace=mountWorkspace({shell,sidebar,main,content,nav,footer,getContext:()=>ctx,signOut:()=>signedOut++,session});
  try{
+ assert.equal(footer.querySelector('.workspace-account-name').textContent,'Milan Grubor');assert.equal(footer.querySelector('.workspace-account-role').textContent,'Admin');assert.equal(footer.querySelector('.workspace-account-toggle').getAttribute('aria-expanded'),'false');
  for(const client of clients)workspace.remember({view:'client',id:client.id});assert.equal(workspace.recent.length,5);assert.equal(sidebar.querySelectorAll('.recent-work-link').length,5);
  for(const language of ['fr','de','sr']){
   setLanguage(language,{persist:false});assert.equal(footer.querySelector('.workspace-settings-toggle').getAttribute('aria-label'),adminText('Settings'));

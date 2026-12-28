@@ -1,4 +1,6 @@
 export const auditCopyRows={
+ 'From':['Von','Du','Od'],
+ 'To':['Bis','Au','Do'],
  'Account':['Konto','Compte','Nalog'],
  'Open contract':['Vertrag öffnen','Voir le contrat','Otvori ugovor'],
  'Open questionnaire':['Fragebogen öffnen','Voir le questionnaire','Otvori upitnik'],

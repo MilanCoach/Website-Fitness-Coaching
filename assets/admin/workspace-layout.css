@@ -1,0 +1,66 @@
+/* Workspace shell and real page boundaries. The consultation panes retain their
+   existing implementation and styles. Loaded after the original design sheets. */
+html:root body.management-body.mg-workspace .management-sidebar{overflow:hidden;min-height:0}
+html:root body.management-body.mg-workspace .management-sidebar>.brand,
+html:root body.management-body.mg-workspace .management-sidebar>.search-shortcut{flex:0 0 auto}
+html:root body.management-body.mg-workspace .search-shortcut>span{min-width:0;text-align:left}
+html:root body.management-body.mg-workspace .search-shortcut>kbd{flex:0 0 auto;white-space:nowrap}
+html:root body.management-body.mg-workspace .workspace-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+html:root body.management-body.mg-workspace .workspace-recent{flex:0 1 auto;max-height:150px;min-height:0;margin-top:12px;overflow:auto}
+html:root body.management-body.mg-workspace .management-sidebar-bottom.sidebar-bottom{display:grid;grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:34px auto;align-items:center;gap:8px;flex:0 0 auto;width:100%;margin:12px 0 0;padding:10px 0 0;box-sizing:border-box}
+html:root body.management-body.mg-workspace .sidebar-bottom>.session-countdown{grid-column:1;grid-row:1;padding:0 6px;font-size:11px;line-height:1.4;margin:0;min-width:0}
+html:root body.management-body.mg-workspace .sidebar-bottom>.workspace-settings-toggle{grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;justify-self:end;width:34px;min-width:34px;height:34px;min-height:34px;padding:8px;margin:0;border:1px solid transparent;border-radius:5px;background:transparent}
+html:root body.management-body.mg-workspace .workspace-settings-toggle svg{width:17px;height:17px;flex:none}
+html:root body.management-body.mg-workspace .sidebar-bottom>.workspace-account-toggle{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;max-width:100%;min-height:62px;padding:12px 6px 6px;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;white-space:normal}
+html:root body.management-body.mg-workspace .workspace-account-row.coach{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;width:100%;min-width:0;padding:0;border:0;margin:0}
+html:root body.management-body.mg-workspace .workspace-account-avatar.avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;min-width:32px;height:32px;border:1px solid var(--line);border-radius:50%;font-size:11px;line-height:1;margin:0}
+html:root body.management-body.mg-workspace .workspace-account-identity{display:block;flex:1;min-width:0;text-align:left}
+html:root body.management-body.mg-workspace .workspace-account-name{display:block;font-size:13px;font-weight:550;line-height:1.45;overflow-wrap:anywhere;letter-spacing:0}
+html:root body.management-body.mg-workspace .workspace-account-role{display:block;font-size:11px;line-height:1.45;margin-top:2px;color:var(--muted)}
+html:root body.management-body.mg-workspace .workspace-account-menu{left:0;right:0;bottom:calc(100% + 6px);min-width:0}
+html:root body.management-body.mg-workspace .workspace-desk-page{max-width:none;width:100%;box-sizing:border-box}
+html:root body.management-body.mg-workspace .audit-desk-layout{max-width:none;width:100%;grid-template-columns:minmax(0,1fr)}
+html:root body.management-body.mg-workspace .desk-queue .queue-list{max-height:none;overflow:visible}
+html:root body.management-body.mg-workspace .desk-queue .task-main{min-width:0;overflow-wrap:anywhere}
+html:root body.management-body.mg-workspace .desk-queue .task-object-link{max-width:100%;height:auto;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;text-align:left}
+html:root body.management-body.mg-workspace .coach-reminders-page{max-width:none;width:100%;box-sizing:border-box}
+html:root body.management-body.mg-workspace .coach-reminder-text{min-width:0;overflow-wrap:anywhere}
+html:root body.management-body.mg-workspace .reminder-context-link{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+/* The inbox has one bounded flex chain. The queue and the full review scroll
+   inside that available height instead of overflowing behind a clipped parent. */
+html:root body.management-body.mg-workspace .workspace-stage:has(.workspace-inbox-page){overflow:hidden;min-height:0}
+html:root body.management-body.mg-workspace .workspace-live-content:has(>.workspace-inbox-page){height:100%;min-height:0}
+html:root body.management-body.mg-workspace .workspace-page.workspace-inbox-page{display:flex;flex-direction:column;box-sizing:border-box;height:100%;min-height:0;max-height:100%;overflow:hidden;padding-bottom:24px}
+html:root body.management-body.mg-workspace .workspace-inbox-page>.inbox-page{display:flex;flex-direction:column;flex:1 1 0%;height:auto;min-height:0;max-height:none;overflow:hidden;padding:0}
+html:root body.management-body.mg-workspace .inbox-page>.workspace-heading,
+html:root body.management-body.mg-workspace .inbox-page>.inbox-tabs{flex:0 0 auto}
+html:root body.management-body.mg-workspace .inbox-page>.inbox-content{display:flex;flex-direction:column;flex:1 1 0%;min-height:0;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-content>.applications-page{display:flex;flex-direction:column;flex:1 1 0%;min-height:0;height:auto;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-heading,
+html:root body.management-body.mg-workspace .inbox-page .applications-toolbar,
+html:root body.management-body.mg-workspace .inbox-page .applications-feedback,
+html:root body.management-body.mg-workspace .inbox-page .applications-error{flex:0 0 auto}
+html:root body.management-body.mg-workspace .inbox-page .applications-inbox{flex:1 1 0%;height:auto;min-height:0;max-height:none;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-queue{min-height:0;overflow:hidden}
+html:root body.management-body.mg-workspace .inbox-page .applications-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+html:root body.management-body.mg-workspace .inbox-page .applications-detail{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+html:root body.management-body.mg-workspace .inbox-page .applications-list-heading,
+html:root body.management-body.mg-workspace .inbox-page .applications-detail>*{flex-shrink:0}
+html:root body.management-body.mg-workspace .inbox-page .applications-detail-actions{justify-content:flex-start;flex-wrap:wrap;gap:10px;margin:0;padding-top:14px;padding-bottom:14px}
+html:root body.management-body.mg-workspace .inbox-page .applications-detail-actions>.button{width:auto;margin:0}
+html:root body.management-body.mg-workspace .inbox-page .applications-management{flex:0 0 auto;margin:0;padding:18px 26px 24px}
+@media(max-width:1100px){html:root body.management-body.mg-workspace .management-sidebar-bottom.sidebar-bottom{grid-template-columns:minmax(0,1fr) 34px}}
+@media(max-width:1100px){
+ html:root body.management-body.mg-workspace .management-sidebar-bottom.sidebar-bottom{grid-template-columns:minmax(0,1fr);grid-template-rows:34px auto;padding-top:8px;gap:8px}
+ html:root body.management-body.mg-workspace .sidebar-bottom>.workspace-settings-toggle{display:inline-flex;grid-column:1;grid-row:1;justify-self:center}
+ html:root body.management-body.mg-workspace .sidebar-bottom>.workspace-account-toggle{grid-row:2;padding:10px 0 0;justify-content:center;min-height:44px}
+ html:root body.management-body.mg-workspace .workspace-account-row.coach{justify-content:center}
+ html:root body.management-body.mg-workspace .workspace-account-identity{display:none}
+ html:root body.management-body.mg-workspace .workspace-account-menu{position:fixed;left:var(--side);right:auto;bottom:12px;width:180px}
+}
+@media(max-width:700px){
+ html:root body.management-body.mg-workspace .workspace-page.workspace-inbox-page{padding:16px 14px}
+ html:root body.management-body.mg-workspace .inbox-page .applications-inbox{height:auto;min-height:0}
+ html:root body.management-body.mg-workspace .inbox-page .applications-inbox.applications-show-detail{height:auto;min-height:0}
+ html:root body.management-body.mg-workspace .inbox-page .applications-management{padding-inline:18px}
+}

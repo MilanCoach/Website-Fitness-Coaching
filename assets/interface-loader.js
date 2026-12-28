@@ -19,7 +19,7 @@ export const interfaceBootstrapSource=String.raw`async function bootInterface(en
   }));
  }
  if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
- if(root.hasAttribute('data-mg-administrator')||/^\/(?:admin(?:\/|$)|onboarding\/admin(?:\/|$))/.test(location.pathname))for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/coach-workspace.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css','/assets/admin/audit-workspace.css','/assets/admin/design-fidelity.css']){if(!document.querySelector('link[href="'+href+'"]')){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);}}
+ if(root.hasAttribute('data-mg-administrator')||/^\/(?:admin(?:\/|$)|onboarding\/admin(?:\/|$))/.test(location.pathname))for(const href of ['/assets/admin/design/styles.css','/assets/admin/design/workflows.css','/assets/admin/design/workspace.css','/assets/admin/workspace.css','/assets/admin/reminders.css','/assets/admin/coach-workspace.css','/assets/admin/applications.css','/assets/planner/nutrition/nutrition.css','/assets/planner/nutrition/addendum.css','/assets/admin/audit-workspace.css','/assets/admin/design-fidelity.css','/assets/admin/workspace-layout.css']){if(!document.querySelector('link[href="'+href+'"]')){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);}}
  for(let attempt=0;attempt<=5;attempt++){
   if(attempt)await wait([500,1000,2000,4000,8000][attempt-1]);
   try{

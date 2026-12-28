@@ -1,5 +1,6 @@
 import {getLanguage,normalizeLanguage} from './core.js';
 export const statusRows = {
+ "invalid": ["Invalid", "Ungültig", "Non valide", "Nevažeće"],
  "new": [
   "New",
   "Neu",
